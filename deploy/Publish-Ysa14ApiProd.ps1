@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
     Builds the YSA14 API and deploys it to the production IIS site on QUADITMAPP001
-    (api-ysa14.nuvol9.com, http://localhost:7170 on the server, reached through a Cloudflare Tunnel, published through Cloudflare).
+    (api-ysa14.nuvol9.com, http://localhost:7175 on the server, reached through a Cloudflare Tunnel, published through Cloudflare).
 
 .DESCRIPTION
     1. Runs the unit tests (skip with -SkipTests) and publishes a Release build locally.
@@ -27,7 +27,7 @@ param(
     [string]$AppPool = 'api-ysa14.nuvol9.com',
     [string]$SitePath = 'D:\Inetpub\api-ysa14.nuvol9.com',
     [string]$BackupRoot = 'D:\Inetpub\_backups\api-ysa14.nuvol9.com',
-    [int]$LocalPort = 7170,
+    [int]$LocalPort = 7175,
     [int]$KeepBackups = 5,
     [switch]$SkipTests,
     [switch]$Rollback,

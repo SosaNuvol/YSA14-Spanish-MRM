@@ -25,11 +25,12 @@ application's AUD tag), the issuer and the expiry. The verified email gets its r
 that is not listed is a **Member** and only receives the directory (current callings, and the people holding them
 with name, phone, email and photo). Writes also need the header `X-Requested-With: ysa14`.
 
-To make someone an admin (bishopric, clerks):
+Roles in `YSA.AppUsers`: **SuperAdmin** (everything, plus managing `YSA.AppUsers` through `/api/app-users`), **Admin**
+(bishopric, clerks: everything) and **Member** (anyone else: the directory only).
 
-```sql
-INSERT INTO YSA.AppUsers (Email, DisplayName, Role) VALUES (N'name@example.com', N'Name', 'Admin');
-```
+The admin list holds personal emails, so it never goes into git. It lives in a file outside the repository and is
+loaded with `Database/Scripts/admin/Set-AppUsers.ps1` (`-WhatIf` first). After that, a SuperAdmin can change it
+through the API.
 
 ## Running locally
 

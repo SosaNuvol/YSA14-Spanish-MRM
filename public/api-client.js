@@ -19,7 +19,9 @@
     .catch(() => null)
     .then((env) => {
       const p = env && env.payload;
-      me = p ? { email: p.email, role: String(p.role || '').toLowerCase() } : null;
+      // The page knows two roles: admin (SuperAdmin or Admin: everything) and member (directory only).
+      const role = String(p && p.role || '').toLowerCase();
+      me = p ? { email: p.email, role: role === 'admin' || role === 'superadmin' ? 'admin' : 'member', superAdmin: role === 'superadmin' } : null;
     });
 
   // 401/403 mean the session ended or the person may not do this; 400 is a rejected value (the page shows an error).

@@ -6,6 +6,7 @@ using Ysa14.Data.Repository;
 namespace Ysa14.Business.Services;
 
 /// <summary>Maps a signed-in email to its role through YSA.AppUsers. An email that is not listed is a Member.</summary>
+// A role change takes up to a minute to apply (the cache below).
 public interface IAppUserService
 {
     Task<AppUserAccess> GetAccessAsync(string email, CancellationToken cancellationToken = default);
@@ -30,7 +31,7 @@ public sealed class AppUserService(Ysa14DbContext db, IMemoryCache cache) : IApp
 
         var access = row is null
             ? new AppUserAccess(Roles.Member, null)
-            : new AppUserAccess(row.Role == Roles.Admin ? Roles.Admin : Roles.Member, row.UserKey);
+            : new AppUserAccess(row.Role is Roles.Admin or Roles.SuperAdmin ? row.Role : Roles.Member, row.UserKey);
 
         cache.Set(key, access, CacheFor);
         return access;

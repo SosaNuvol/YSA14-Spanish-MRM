@@ -155,6 +155,26 @@ public class PhotosController(IPhotosFacade facade, ILogger<PhotosController> lo
         RespondAsync(nameof(PhotosController), () => facade.DeleteAsync(id, ct));
 }
 
+/// <summary>Who is an admin (YSA.AppUsers). SuperAdmins only.</summary>
+[Authorize(Policy = Policies.SuperAdmin)]
+[Route("api/app-users")]
+public class AppUsersController(IAppUsersFacade facade, ILogger<AppUsersController> logger) : BaseApiController(logger)
+{
+    [HttpGet]
+    public Task<IActionResult> List(CancellationToken ct) =>
+        RespondAsync(nameof(AppUsersController), () => facade.ListAsync(ct));
+
+    /// <summary>Add a person or change their name, role (SuperAdmin, Admin, Member) or active flag, by email.</summary>
+    [HttpPut]
+    public Task<IActionResult> Save([FromBody] AppUserDoc body, CancellationToken ct) =>
+        RespondAsync(nameof(AppUsersController), () => facade.SaveAsync(body, ct));
+
+    /// <summary>Deactivate a person; they are a Member (directory only) from their next request on.</summary>
+    [HttpDelete("{email}")]
+    public Task<IActionResult> Delete(string email, CancellationToken ct) =>
+        RespondAsync(nameof(AppUsersController), () => facade.DeactivateAsync(email, ct));
+}
+
 /// <summary>Liveness for the tunnel and IIS. Says nothing about the data.</summary>
 [AllowAnonymous]
 [Route("api/health")]
