@@ -1,0 +1,165 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Ysa14.Business.Facades;
+using Ysa14.Business.Models;
+using Ysa14.Business.Security;
+using Ysa14.WebApi.Host.Authorization;
+using Ysa14.WebApi.Host.Controllers.Base;
+
+namespace Ysa14.WebApi.Host.Controllers.YSA;
+
+// Every response is a DSM envelope; the page reads "data". Ids are proxies (YSME:P123:guid, ...). Writes need the
+// X-Requested-With: ysa14 header (Filters/RequireAppHeaderFilter.cs).
+
+/// <summary>Who is signed in.</summary>
+[Authorize(Policy = Policies.SignedIn)]
+[Route("api/me")]
+public class MeController(IMeFacade facade, ILogger<MeController> logger) : BaseApiController(logger)
+{
+    /// <summary>The signed-in email and role (Admin or Member).</summary>
+    [HttpGet]
+    public Task<IActionResult> Get(CancellationToken ct) =>
+        RespondAsync(nameof(MeController), () => facade.GetAsync(ct));
+}
+
+/// <summary>The ward roster.</summary>
+[Authorize(Policy = Policies.SignedIn)]
+[Route("api/members")]
+public class MembersController(IMembersFacade facade, ILogger<MembersController> logger) : BaseApiController(logger)
+{
+    /// <summary>Admins: everyone. Members: only people who hold a calling, with name, phone, email and photo.</summary>
+    [HttpGet]
+    public Task<IActionResult> List(CancellationToken ct) =>
+        RespondAsync(nameof(MembersController), () => facade.ListAsync(ct));
+
+    /// <summary>Create or update a member.</summary>
+    [Authorize(Policy = Policies.Admin)]
+    [HttpPut("{id}")]
+    public Task<IActionResult> Save(string id, [FromBody] MemberDoc body, CancellationToken ct) =>
+        RespondAsync(nameof(MembersController), () => facade.SaveAsync(id, body, ct));
+
+    /// <summary>Deactivate a member.</summary>
+    [Authorize(Policy = Policies.Admin)]
+    [HttpDelete("{id}")]
+    public Task<IActionResult> Delete(string id, CancellationToken ct) =>
+        RespondAsync(nameof(MembersController), () => facade.DeleteAsync(id, ct));
+}
+
+/// <summary>The callings board, and (for Members) the current callings of the ward directory.</summary>
+[Authorize(Policy = Policies.SignedIn)]
+[Route("api/callings")]
+public class CallingsController(ICallingsFacade facade, ILogger<CallingsController> logger) : BaseApiController(logger)
+{
+    [HttpGet]
+    public Task<IActionResult> List(CancellationToken ct) =>
+        RespondAsync(nameof(CallingsController), () => facade.ListAsync(ct));
+
+    [Authorize(Policy = Policies.Admin)]
+    [HttpPut("{id}")]
+    public Task<IActionResult> Save(string id, [FromBody] CallingDoc body, CancellationToken ct) =>
+        RespondAsync(nameof(CallingsController), () => facade.SaveAsync(id, body, ct));
+
+    [Authorize(Policy = Policies.Admin)]
+    [HttpDelete("{id}")]
+    public Task<IActionResult> Delete(string id, CancellationToken ct) =>
+        RespondAsync(nameof(CallingsController), () => facade.DeleteAsync(id, ct));
+}
+
+/// <summary>The future missionaries board (admins only).</summary>
+[Authorize(Policy = Policies.Admin)]
+[Route("api/missionaries")]
+public class MissionariesController(IMissionariesFacade facade, ILogger<MissionariesController> logger) : BaseApiController(logger)
+{
+    [HttpGet]
+    public Task<IActionResult> List(CancellationToken ct) =>
+        RespondAsync(nameof(MissionariesController), () => facade.ListAsync(ct));
+
+    [HttpPut("{id}")]
+    public Task<IActionResult> Save(string id, [FromBody] MissionaryDoc body, CancellationToken ct) =>
+        RespondAsync(nameof(MissionariesController), () => facade.SaveAsync(id, body, ct));
+
+    [HttpDelete("{id}")]
+    public Task<IActionResult> Delete(string id, CancellationToken ct) =>
+        RespondAsync(nameof(MissionariesController), () => facade.DeleteAsync(id, ct));
+}
+
+/// <summary>The new converts board (admins only).</summary>
+[Authorize(Policy = Policies.Admin)]
+[Route("api/converts")]
+public class ConvertsController(IConvertsFacade facade, ILogger<ConvertsController> logger) : BaseApiController(logger)
+{
+    [HttpGet]
+    public Task<IActionResult> List(CancellationToken ct) =>
+        RespondAsync(nameof(ConvertsController), () => facade.ListAsync(ct));
+
+    [HttpPut("{id}")]
+    public Task<IActionResult> Save(string id, [FromBody] ConvertDoc body, CancellationToken ct) =>
+        RespondAsync(nameof(ConvertsController), () => facade.SaveAsync(id, body, ct));
+
+    [HttpDelete("{id}")]
+    public Task<IActionResult> Delete(string id, CancellationToken ct) =>
+        RespondAsync(nameof(ConvertsController), () => facade.DeleteAsync(id, ct));
+}
+
+/// <summary>Meeting agendas (admins only).</summary>
+[Authorize(Policy = Policies.Admin)]
+[Route("api/agendas")]
+public class AgendasController(IAgendasFacade facade, ILogger<AgendasController> logger) : BaseApiController(logger)
+{
+    [HttpGet]
+    public Task<IActionResult> List(CancellationToken ct) =>
+        RespondAsync(nameof(AgendasController), () => facade.ListAsync(ct));
+
+    [HttpPut("{id}")]
+    public Task<IActionResult> Save(string id, [FromBody] AgendaDoc body, CancellationToken ct) =>
+        RespondAsync(nameof(AgendasController), () => facade.SaveAsync(id, body, ct));
+
+    [HttpDelete("{id}")]
+    public Task<IActionResult> Delete(string id, CancellationToken ct) =>
+        RespondAsync(nameof(AgendasController), () => facade.DeleteAsync(id, ct));
+}
+
+/// <summary>Member photos.</summary>
+[Authorize(Policy = Policies.SignedIn)]
+[Route("api/photos")]
+public class PhotosController(IPhotosFacade facade, ILogger<PhotosController> logger) : BaseApiController(logger)
+{
+    /// <summary>Upload a photo: the raw image bytes as the body, with its image Content-Type.</summary>
+    [Authorize(Policy = Policies.Admin)]
+    [HttpPost]
+    [RequestSizeLimit(PhotosFacade.MaxBytes + 1024)]
+    public async Task<IActionResult> Upload(CancellationToken ct)
+    {
+        using var buffer = new MemoryStream();
+        await Request.Body.CopyToAsync(buffer, ct);
+        var bytes = buffer.ToArray();
+        return await RespondAsync(nameof(PhotosController), () => facade.UploadAsync(bytes, Request.ContentType, ct));
+    }
+
+    /// <summary>The image itself (not an envelope). Members only get photos shown in the directory.</summary>
+    [HttpGet("{id}")]
+    [Produces("image/jpeg", "image/png", "image/webp", "image/gif")]
+    public async Task<IActionResult> Get(string id, CancellationToken ct)
+    {
+        var result = await facade.GetAsync(id, ct);
+        if (!result.IsSuccessful() || result.Value is null) return NotFound();
+        Response.Headers.CacheControl = "private, max-age=86400";
+        Response.Headers.ETag = "\"" + result.Value.Sha256 + "\"";
+        Response.Headers["X-Content-Type-Options"] = "nosniff";
+        return File(result.Value.Content, result.Value.ContentType);
+    }
+
+    [Authorize(Policy = Policies.Admin)]
+    [HttpDelete("{id}")]
+    public Task<IActionResult> Delete(string id, CancellationToken ct) =>
+        RespondAsync(nameof(PhotosController), () => facade.DeleteAsync(id, ct));
+}
+
+/// <summary>Liveness for the tunnel and IIS. Says nothing about the data.</summary>
+[AllowAnonymous]
+[Route("api/health")]
+public class HealthController : ControllerBase
+{
+    [HttpGet]
+    public IActionResult Get() => Ok(new { status = "ok" });
+}

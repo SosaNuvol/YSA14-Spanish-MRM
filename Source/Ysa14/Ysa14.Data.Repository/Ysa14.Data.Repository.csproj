@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Ysa14.Data\Ysa14.Data.csproj" />
+    <ProjectReference Include="..\Ysa14.Data.Entity\Ysa14.Data.Entity.csproj" />
+  </ItemGroup>
+
+</Project>

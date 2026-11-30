@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Obispado YSA 14</title>
-<script src="/claude-shim.js"></script>
+<script src="/api-client.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -178,11 +178,13 @@ const chains={};
 function put(path,data){if(!db||!canWrite)return Promise.resolve();chains[path]=(chains[path]||Promise.resolve()).then(()=>db.doc(path).set(data)).catch(e=>{toast(t('err'));if(e&&e.code==='invalid_argument'){canWrite=false;render()}});return chains[path]}
 function drop(path){if(!db||!canWrite)return;chains[path]=(chains[path]||Promise.resolve()).then(()=>db.doc(path).delete()).catch(()=>toast(t('err')))}
 const strip=o=>{const c={...o};delete c.id;return c};
-const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+// New rows get a proxy id (Prefix:PartKey:GUID) the API accepts; prefixes are in Database/ProxyID-PrefixRegistry.md.
+const PFX={agendas:'YSAG',callings:'YSCA',missionaries:'YSMC',converts:'YSNC',members:'YSME'};
+const uid=k=>{const g=crypto.randomUUID();return PFX[k]+':P'+String(Math.abs(parseInt(g.slice(0,8),16)|0)%1000).padStart(3,'0')+':'+g};
 const mById=id=>S.members.find(m=>m.id===id);
 const mName=m=>m?(m.pref||((m.given||'').split(' ')[0]+' '+(m.surname||'').split(' ')[0])).trim():'';
 const mFull=m=>m?((m.given||'')+' '+(m.surname||'')).trim():'';
-function avatar(m,cls,fallbackName){const n=m?mName(m):(fallbackName||'?');if(m&&m.photo)return `<img class="av ${cls||''}" alt="" src="/_blob/${esc(encodeURIComponent(m.photo))}">`;const i=n.split(/\s+/).map(w=>w[0]||'').slice(0,2).join('').toUpperCase();return `<span class="av ${cls||''}" aria-hidden="true">${esc(i)}</span>`}
+function avatar(m,cls,fallbackName){const n=m?mName(m):(fallbackName||'?');if(m&&m.photo)return `<img class="av ${cls||''}" alt="" src="/api/photos/${esc(encodeURIComponent(m.photo))}">`;const i=n.split(/\s+/).map(w=>w[0]||'').slice(0,2).join('').toUpperCase();return `<span class="av ${cls||''}" aria-hidden="true">${esc(i)}</span>`}
 const stLabel=(b,k)=>{const s=BOARDS[b].stages.find(x=>x[0]===k);return s?(lang==='es'?s[1]:s[2]):k};
 function activeCallings(mid){return S.callings.filter(c=>c.kind!=='release'&&c.done&&!c.released&&c.memberId===mid)}
 
@@ -245,7 +247,7 @@ function agText(){
 function saveAg(now){editingAg=true;clearTimeout(saveT);const go=()=>{const d=JSON.parse(JSON.stringify(draft));put('agendas/'+d.id,strip(d)).then(()=>{if(!saveT)editingAg=false});saveT=null};if(now)go();else saveT=setTimeout(go,700)}
 function newAgenda(type){
  const prev=[...S.agendas].filter(a=>a.type===type).sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];
- const a={id:uid(),type,date:today(),presiding:prev?.presiding||'',conducting:'',attend:prev?.attend||'',op:'',cp:'',items:t(type==='council'?'councilItems':'bishItems').map(x=>({t:x,n:''})),actions:(prev?.actions||[]).filter(x=>!x.done).map(x=>({...x})),created:Date.now()};
+ const a={id:uid('agendas'),type,date:today(),presiding:prev?.presiding||'',conducting:'',attend:prev?.attend||'',op:'',cp:'',items:t(type==='council'?'councilItems':'bishItems').map(x=>({t:x,n:''})),actions:(prev?.actions||[]).filter(x=>!x.done).map(x=>({...x})),created:Date.now()};
  S.agendas.push(a);agId=a.id;editingAg=false;put('agendas/'+a.id,strip(a));render();
 }
 
@@ -278,7 +280,7 @@ render();
 }
 /* card dialog */
 function cardDlg(b,id,preset){
- const c=id?S[b].find(x=>x.id===id):{id:uid(),stage:BOARDS[b].stages[0][0],kind:'call',org:'other',...(preset||{})};
+ const c=id?S[b].find(x=>x.id===id):{id:uid(b),stage:BOARDS[b].stages[0][0],kind:'call',org:'other',...(preset||{})};
  if(!c)return;
  const m=mById(c.memberId),mv=m?mFull(m):(c.name||'');
  const opt=(arr,v)=>arr.map(([k,l])=>`<option value="${esc(k)}" ${k===v?'selected':''}>${esc(l)}</option>`).join('');
@@ -336,7 +338,7 @@ function rMembers(){
  $('filt').onchange=e=>{filt=e.target.value;rMembers()};
 }
 function memDlg(id){
- const m=id?{...mById(id)}:{id:uid(),given:'',surname:''};
+ const m=id?{...mById(id)}:{id:uid('members'),given:'',surname:''};
  if(!m.id)return;
  const ro=canWrite?'':'disabled';
  const f=(k,l,type)=>`<label class="f">${esc(t(l))}<input ${ro} id="m-${k}" ${type?`type="${type}"`:''} value="${esc(m[k])}"></label>`;
@@ -388,7 +390,7 @@ document.addEventListener('click',e=>{
  else if(a==='done')complete(b,id);
  else if(a==='restore'){const c=S[b].find(x=>x.id===id);c.done=false;c.updated=Date.now();put(b+'/'+id,strip(c));render()}
  else if(a==='addcur')cardDlg('callings',null,{stage:'setapart',done:true,since:today()});
- else if(a==='rel'){const o=S.callings.find(x=>x.id===id);if(!o)return;o.relPending=true;put('callings/'+o.id,strip(o));const r={id:uid(),kind:'release',stage:'proposed',linked:o.id,memberId:o.memberId,name:o.name,position:o.position,org:o.org,updated:Date.now()};S.callings.push(r);put('callings/'+r.id,strip(r));toast(t('saved'));render()}
+ else if(a==='rel'){const o=S.callings.find(x=>x.id===id);if(!o)return;o.relPending=true;put('callings/'+o.id,strip(o));const r={id:uid('callings'),kind:'release',stage:'proposed',linked:o.id,memberId:o.memberId,name:o.name,position:o.position,org:o.org,updated:Date.now()};S.callings.push(r);put('callings/'+r.id,strip(r));toast(t('saved'));render()}
  else if(a==='newmem')memDlg();
  else if(a==='editmem')memDlg(id);
 });

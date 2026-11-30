@@ -20,8 +20,8 @@ Browser ──► Cloudflare Access (email one-time PIN)
 |---|---|---|
 | Database | `Database/` | SQL Server `SOS_YSA14SP`, schema `YSA`. Database-first: every change is a hand-written, idempotent migration in `Database/Migrations`, deployed with a wrapper in `Database/Scripts/deploy` (Dev first, then Prod). |
 | API | `Source/` | ASP.NET Core API. Models are generated from the database by the AutoGenerator (AGC, `ysa14` profile). Responses use DSM envelopes from the `Source/Nuvol9-DSM` submodule. |
-| Page | `public/` | The single-page app (`index.html`). |
-| Worker | `src/worker.js`, `wrangler.toml` | Serves the page. Until the API is live, `/api/*` answers 503. |
+| Page | `public/` | The single-page app (`index.html`) and `api-client.js`, which connects it to the API. |
+| Worker | `src/worker.js`, `wrangler.toml` | Serves the page and forwards `/api/*` to the API (`API_ORIGIN`), passing the Access token on. Stores nothing. |
 
 ### Who sees what
 
@@ -38,6 +38,18 @@ The API filters the data before it is sent, so hiding it in the page is not what
 |---|---|---|
 | Database | Local SQL Server, `SOS_YSA14SP`, Windows auth | Production SQL Server, `SOS_YSA14SP`, SQL login from a DPAPI-saved credential |
 | When | While a PR is open | Only after the PR is merged, and only with the owner's explicit go |
+
+## Running it locally
+
+1. Start the API against Dev (see `Source/README.md`), on http://localhost:5094.
+2. Point the Worker at it and start it:
+
+```powershell
+Set-Content .dev.vars "API_ORIGIN=http://localhost:5094"   # .dev.vars is gitignored
+npx wrangler dev --port 8787
+```
+
+3. Open http://localhost:8787. Locally the API signs you in as `Access:DevEmail`. An email listed as Admin in `YSA.AppUsers` sees everything; any other email sees only the directory.
 
 ## Getting the code
 

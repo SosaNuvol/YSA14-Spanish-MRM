@@ -1,0 +1,38 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
+using Ysa14.Business.Security;
+using Ysa14.Data.Repository;
+
+namespace Ysa14.Business.Services;
+
+/// <summary>Maps a signed-in email to its role through YSA.AppUsers. An email that is not listed is a Member.</summary>
+public interface IAppUserService
+{
+    Task<AppUserAccess> GetAccessAsync(string email, CancellationToken cancellationToken = default);
+}
+
+/// <inheritdoc />
+public sealed class AppUserService(Ysa14DbContext db, IMemoryCache cache) : IAppUserService
+{
+    // Short, so a role change in YSA.AppUsers takes effect within a minute without a restart.
+    private static readonly TimeSpan CacheFor = TimeSpan.FromMinutes(1);
+
+    public async Task<AppUserAccess> GetAccessAsync(string email, CancellationToken cancellationToken = default)
+    {
+        var key = "ysa14-access:" + email.Trim().ToLowerInvariant();
+        if (cache.TryGetValue(key, out AppUserAccess? cached) && cached is not null) return cached;
+
+        var normalized = email.Trim().ToLowerInvariant();
+        var row = await db.AppUsers.AsNoTracking()
+            .Where(u => u.Email == normalized && u.IsActive)
+            .Select(u => new { u.Role, u.UserKey })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        var access = row is null
+            ? new AppUserAccess(Roles.Member, null)
+            : new AppUserAccess(row.Role == Roles.Admin ? Roles.Admin : Roles.Member, row.UserKey);
+
+        cache.Set(key, access, CacheFor);
+        return access;
+    }
+}
