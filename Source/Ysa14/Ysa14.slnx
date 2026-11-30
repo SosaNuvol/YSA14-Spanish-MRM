@@ -6,4 +6,7 @@
   <Project Path="Ysa14.Data.Entity/Ysa14.Data.Entity.csproj" />
   <Project Path="Ysa14.Data.Repository/Ysa14.Data.Repository.csproj" />
   <Project Path="Ysa14.DataAccess/Ysa14.DataAccess.csproj" />
+  <Project Path="Ysa14.Business/Ysa14.Business.csproj" />
+  <Project Path="Ysa14.WebApi.Host/Ysa14.WebApi.Host.csproj" />
+  <Project Path="Ysa14.Tests/Ysa14.Tests.csproj" />
 </Solution>

@@ -1,0 +1,78 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.EntityFrameworkCore;
+using Ysa14.Business.Facades;
+using Ysa14.Business.Security;
+using Ysa14.Business.Services;
+using Ysa14.Data.Repository;
+using Ysa14.DataAccess;
+using Ysa14.WebApi.Host.Authorization;
+
+namespace Ysa14.WebApi.Host.Extensions;
+
+public static class ServiceCollectionExtensions
+{
+    /// <summary>DbContext, unit of work, facades and the current user.</summary>
+    public static IServiceCollection AddYsa14Services(this IServiceCollection services, IConfiguration configuration)
+    {
+        // Read when the first DbContext is built, so every configuration source (user secrets, IIS environment,
+        // test hosts) is in place by then.
+        services.AddDbContext<Ysa14DbContext>((sp, o) =>
+        {
+            var connectionString = sp.GetRequiredService<IConfiguration>().GetConnectionString("DefaultConnection");
+            if (string.IsNullOrWhiteSpace(connectionString))
+                throw new InvalidOperationException(
+                    "ConnectionStrings:DefaultConnection is not set. Use dotnet user-secrets (Development) or the IIS app pool environment (Production).");
+            o.UseSqlServer(connectionString);
+        });
+        services.AddHttpContextAccessor();
+        services.AddMemoryCache();
+        services.AddScoped<ICurrentUser, HttpContextCurrentUser>();
+
+        // The unit of work writes CreatedById/ModifiedById as the signed-in person (YSA.AppUsers.UserKey).
+        services.AddScoped<IUnitOfWork>(sp =>
+        {
+            var context = sp.GetRequiredService<Ysa14DbContext>();
+            context.CurrentUserKey = sp.GetRequiredService<ICurrentUser>().UserKey;
+            return new UnitOfWork(context);
+        });
+
+        services.AddScoped<IAppUserService, AppUserService>();
+        services.AddScoped<IMeFacade, MeFacade>();
+        services.AddScoped<IMembersFacade, MembersFacade>();
+        services.AddScoped<ICallingsFacade, CallingsFacade>();
+        services.AddScoped<IMissionariesFacade, MissionariesFacade>();
+        services.AddScoped<IConvertsFacade, ConvertsFacade>();
+        services.AddScoped<IAgendasFacade, AgendasFacade>();
+        services.AddScoped<IPhotosFacade, PhotosFacade>();
+        return services;
+    }
+
+    /// <summary>Cloudflare Access sign-in and the SignedIn/Admin policies. Every endpoint needs a signed-in user unless it says otherwise.</summary>
+    public static IServiceCollection AddAccessAuthentication(this IServiceCollection services, IConfiguration configuration,
+        IHostEnvironment environment)
+    {
+        var access = configuration.GetSection(AccessOptions.Section).Get<AccessOptions>() ?? new AccessOptions();
+        if (!string.IsNullOrWhiteSpace(access.DevEmail) && !environment.IsDevelopment())
+            throw new InvalidOperationException(
+                "Access:DevEmail is set outside the Development environment. It skips sign-in and must never be used on a server.");
+
+        services.Configure<AccessOptions>(configuration.GetSection(AccessOptions.Section));
+        services.AddHttpClient(nameof(AccessKeyStore), c => c.Timeout = TimeSpan.FromSeconds(10));
+        services.AddSingleton<IAccessKeyStore, AccessKeyStore>();
+
+        services.AddAuthentication(CloudflareAccessHandler.SchemeName)
+            .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, CloudflareAccessHandler>(
+                CloudflareAccessHandler.SchemeName, _ => { });
+
+        services.AddAuthorization(options =>
+        {
+            var signedIn = new AuthorizationPolicyBuilder(CloudflareAccessHandler.SchemeName).RequireAuthenticatedUser().Build();
+            options.AddPolicy(Policies.SignedIn, signedIn);
+            options.AddPolicy(Policies.Admin, p => p.AddAuthenticationSchemes(CloudflareAccessHandler.SchemeName)
+                .RequireAuthenticatedUser().RequireClaim(Ysa14Claims.Role, Roles.Admin));
+            options.DefaultPolicy = signedIn;
+            options.FallbackPolicy = signedIn;
+        });
+        return services;
+    }
+}

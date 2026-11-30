@@ -1,0 +1,46 @@
+namespace Ysa14.Business.Security;
+
+/// <summary>Roles stored in YSA.AppUsers.Role.</summary>
+public static class Roles
+{
+    /// <summary>Bishopric and clerks: read and edit everything.</summary>
+    public const string Admin = "Admin";
+
+    /// <summary>Anyone else Cloudflare Access lets in: the ward directory only.</summary>
+    public const string Member = "Member";
+}
+
+/// <summary>Claim types the host puts on the signed-in principal.</summary>
+public static class Ysa14Claims
+{
+    public const string Email = "email";
+    public const string Role = "ysa14_role";
+    public const string UserKey = "ysa14_user_key";
+}
+
+/// <summary>The person making the current request.</summary>
+public interface ICurrentUser
+{
+    /// <summary>Lower-case email Cloudflare Access verified.</summary>
+    string Email { get; }
+
+    /// <summary><see cref="Roles.Admin"/> or <see cref="Roles.Member"/>.</summary>
+    string Role { get; }
+
+    /// <summary>YSA.AppUsers.UserKey, or null for a signed-in email that has no AppUsers row.</summary>
+    Guid? UserKey { get; }
+
+    bool IsAdmin { get; }
+}
+
+/// <summary>A fixed <see cref="ICurrentUser"/> (tests, background work).</summary>
+public sealed record StaticCurrentUser(string Email, string Role, Guid? UserKey) : ICurrentUser
+{
+    public bool IsAdmin => Role == Roles.Admin;
+}
+
+/// <summary>What <c>GET /api/me</c> returns.</summary>
+public sealed record MeDto(string Email, string Role);
+
+/// <summary>An AppUsers lookup result.</summary>
+public sealed record AppUserAccess(string Role, Guid? UserKey);

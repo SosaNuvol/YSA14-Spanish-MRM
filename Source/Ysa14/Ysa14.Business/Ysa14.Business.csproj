@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.2" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.2" />
+    <PackageReference Include="Microsoft.Extensions.Caching.Memory" Version="10.0.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Nuvol9-DSM\NVL9.DSM.Core\NVL9.DSM.Core.csproj" />
+    <ProjectReference Include="..\Ysa14.Data\Ysa14.Data.csproj" />
+    <ProjectReference Include="..\Ysa14.Data.Entity\Ysa14.Data.Entity.csproj" />
+    <ProjectReference Include="..\Ysa14.Data.Repository\Ysa14.Data.Repository.csproj" />
+    <ProjectReference Include="..\Ysa14.DataAccess\Ysa14.DataAccess.csproj" />
+  </ItemGroup>
+
+</Project>
