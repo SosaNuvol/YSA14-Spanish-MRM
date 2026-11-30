@@ -35,6 +35,24 @@ Prod, after the merge and a backup:
 
 **Never run `Deploy_Migrations.ps1` on its own against Prod.** Always go through the change's wrapper.
 
+## Loading the ward roster
+
+The roster export (`roster-members.json`, a JSON array of `{id, given, surname, gender, age}`) is member data. Keep it
+outside this repository, for example `D:\CodeBaseYSA14\roster-members.json`. The script refuses a file inside the
+repository.
+
+```powershell
+cd Database\Scripts\import
+.\Import-Roster.ps1 -Path D:\CodeBaseYSA14\roster-members.json -Environment Dev -WhatIf
+.\Import-Roster.ps1 -Path D:\CodeBaseYSA14\roster-members.json -Environment Dev
+```
+
+- Rows match on `ExternalSource = 'ROSTER'` and the roster id, so running it again never makes duplicates.
+- New people are inserted with a `YSME` proxy. For existing people, only the roster's fields (names, gender, age) are updated.
+- Phone, email, photo, preferred name and notes are never touched.
+- People missing from the file are reported, not deactivated.
+- The whole file loads in one transaction, and the script prints only counts.
+
 ## Rules (from the Solasta database standards)
 
 - Tables: PK `<Singular>ID`, then FKs (`<RefTable>Id`), `Proxy`/`PartKey`, business columns, then the audit tail
