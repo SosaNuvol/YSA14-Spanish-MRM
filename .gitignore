@@ -2,9 +2,22 @@ node_modules/
 .wrangler/
 .dev.vars
 *.sql
-!migrations/*.sql
-data/
+!Database/**/*.sql
+/data/
 roster*.json
-
-## CoPilot
 .specstory/
+
+# Internal context files for AI sessions. They describe private infrastructure; never commit them (this repo is public).
+AI-Context/
+
+# .NET build output
+bin/
+obj/
+*.user
+.vs/
+TestResults/
+
+# Deploy logs and local settings
+Database/Scripts/deploy/logs/*
+!Database/Scripts/deploy/logs/.gitkeep
+appsettings.*.local.json
