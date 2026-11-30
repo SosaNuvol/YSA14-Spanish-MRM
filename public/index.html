@@ -128,7 +128,7 @@ const T={es:{
  add:'+ Agregar',search:'Buscar…',save:'Guardar',cancel:'Cancelar',edit:'Editar',name:'Nombre',member:'Miembro',stage:'Etapa',
  position:'Llamamiento',org:'Organización',kind:'Tipo',call:'Llamamiento',release:'Relevo',extender:'Quién lo extiende',target:'Fecha',
  complete:'Completar',restore:'Restaurar',archived:'Completados',mission:'Misión asignada',helper:'Quién le ayuda',baptism:'Fecha de bautismo',ministers:'Ministrantes / amigos',
- photo:'Foto',uploadPhoto:'Subir foto',removePhoto:'Quitar foto',given:'Nombres',surname:'Apellidos',pref:'Nombre preferido',phone:'Teléfono',email:'Correo',age:'Edad',
+ photo:'Foto',uploadPhoto:'Subir foto',removePhoto:'Quitar foto',given:'Nombres',surname:'Apellidos',pref:'Nombre preferido',birth:'Fecha de nacimiento',addr:'Dirección (solo obispado y secretarios)',street1:'Calle y número',street2:'Apto / unidad',city:'Ciudad',state:'Estado',postal:'Código postal',country:'País',phone:'Teléfono',email:'Correo',age:'Edad',
  addMember:'+ Miembro',allM:'Todos',noCall:'Sin llamamiento',withCall:'Con llamamiento',addCurrent:'+ Llamamiento actual',releaseBtn:'Relevar',relPending:'Relevo en proceso',
  since:'desde',empty:'Nada aquí todavía.',loading:'Cargando…',offline:'No se pudo conectar con los datos todavía. Lo que ves puede no estar al día.',
  nodb:'No se pudo verificar tu acceso. Vuelve a iniciar sesión.',saved:'Guardado',err:'No se pudo guardar',readonly:'Solo lectura',
@@ -147,7 +147,7 @@ const T={es:{
  add:'+ Add',search:'Search…',save:'Save',cancel:'Cancel',edit:'Edit',name:'Name',member:'Member',stage:'Stage',
  position:'Calling',org:'Organization',kind:'Type',call:'Calling',release:'Release',extender:'Who extends it',target:'Date',
  complete:'Complete',restore:'Restore',archived:'Completed',mission:'Assigned mission',helper:'Who is helping',baptism:'Baptism date',ministers:'Ministers / friends',
- photo:'Photo',uploadPhoto:'Upload photo',removePhoto:'Remove photo',given:'Given names',surname:'Surnames',pref:'Preferred name',phone:'Phone',email:'Email',age:'Age',
+ photo:'Photo',uploadPhoto:'Upload photo',removePhoto:'Remove photo',given:'Given names',surname:'Surnames',pref:'Preferred name',birth:'Birth date',addr:'Address (bishopric and clerks only)',street1:'Street',street2:'Apt / unit',city:'City',state:'State',postal:'Postal code',country:'Country',phone:'Phone',email:'Email',age:'Age',
  addMember:'+ Member',allM:'Everyone',noCall:'No calling',withCall:'Has a calling',addCurrent:'+ Current calling',releaseBtn:'Release',relPending:'Release in progress',
  since:'since',empty:'Nothing here yet.',loading:'Loading…',offline:'Could not reach the data yet. What you see may be out of date.',
  nodb:'Could not verify your access. Please sign in again.',saved:'Saved',err:'Could not save',readonly:'Read only',
@@ -347,12 +347,14 @@ function memDlg(id){
  <div style="display:flex;gap:14px;align-items:center;margin-bottom:12px"><span id="m-av">${avatar(m,'xl')}</span><div style="display:grid;gap:6px">${canWrite&&assets?`<label class="f"><span>${esc(t('uploadPhoto'))}</span><input type="file" id="m-file" accept="image/*"></label>${m.photo?`<button class="sm ghost" id="m-rm">${esc(t('removePhoto'))}</button>`:''}`:`<span class="small mut">${esc(t('photoNA'))}</span>`}</div></div>
  ${cs.length?`<div class="small" style="margin-bottom:10px"><b>${esc(t('callings'))}:</b> ${esc(cs.map(c=>c.position).join(', '))}</div>`:''}
  <div style="display:grid;gap:10px"><div class="f2" style="margin:0">${f('given','given')}${f('surname','surname')}${f('pref','pref')}${f('phone','phone','tel')}${f('email','email','email')}${f('age','age','number')}</div>
+ <div class="f2" style="margin:0">${f('birthDate','birth','date')}</div>
+ <h4 class="sec">${esc(t('addr'))}</h4><div class="f2" style="margin:0">${['street1','street2','city','state','postalCode','country'].map(k=><label class="f">${esc(t(k==='postalCode'?'postal':k))}<input ${ro} id="m-a-${k}" value="${esc((m.address||{})[k])}"></label>`).join('')}</div>
  <label class="f">${esc(t('notes'))}<textarea ${ro} id="m-notes" rows="3">${esc(m.notes)}</textarea></label></div>
  <div class="row">${id&&canWrite?`<button class="danger" id="m-del">${esc(t('del'))}</button>`:''}<span class="sp"></span><button data-act="close">${esc(t('cancel'))}</button>${canWrite?`<button class="pri" id="m-save">${esc(t('save'))}</button>`:''}</div>`;
  openDlg();
  if($('m-file'))$('m-file').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const blob=await shrink(file);const r=await assets.upload(blob);const old=m.photo;m.photo=r.id;$('m-av').innerHTML=avatar(m,'xl');if(old)try{await assets.delete(old)}catch(_){}}catch(err){toast(t('err'))}};
  if($('m-rm'))$('m-rm').onclick=async()=>{const old=m.photo;delete m.photo;$('m-av').innerHTML=avatar(m,'xl');if(old)try{await assets.delete(old)}catch(_){}};
- if($('m-save'))$('m-save').onclick=()=>{['given','surname','pref','phone','email'].forEach(k=>m[k]=$('m-'+k).value.trim());const a=parseInt($('m-age').value,10);m.age=isNaN(a)?'':a;m.notes=$('m-notes').value;
+ if($('m-save'))$('m-save').onclick=()=>{['given','surname','pref','phone','email'].forEach(k=>m[k]=$('m-'+k).value.trim());const a=parseInt($('m-age').value,10);m.age=isNaN(a)?'':a;m.notes=$('m-notes').value;const bd=$('m-birthDate').value;if(bd)m.birthDate=bd;else delete m.birthDate;const ad={};['street1','street2','city','state','postalCode','country'].forEach(k=>{const v=$('m-a-'+k).value.trim();if(v)ad[k]=v});if(Object.keys(ad).length)m.address=ad;else delete m.address;
   const i=S.members.findIndex(x=>x.id===m.id);if(i>=0)S.members[i]=m;else S.members.push(m);put('members/'+m.id,strip(m));closeDlg();render()};
  if($('m-del'))$('m-del').onclick=e=>{if(e.target.dataset.sure){S.members=S.members.filter(x=>x.id!==m.id);drop('members/'+m.id);closeDlg();render()}else{e.target.dataset.sure=1;e.target.textContent=t('sure')}};
 }

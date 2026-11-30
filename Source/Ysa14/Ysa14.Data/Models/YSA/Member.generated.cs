@@ -4,7 +4,7 @@
 // </copyright>
 // <summary>
 //     Document created on 11/30/2026 9:08:40 AM -07:00
-//     Document Modified on 11/30/2026 9:08:40 AM -07:00
+//     Document Modified on 11/30/2026 11:53:46 AM -07:00
 // </summary>
 // <author>Andrés Sosa</author>
 // <email>andres@nuvol9.com</email>
@@ -74,6 +74,27 @@ public partial class Member : HistoricalEntity
 
 	[Column("Notes", TypeName="nvarchar")]
 	public virtual string? Notes { get; set; }
+
+	[Column("BirthDate", TypeName="date")]
+	public virtual DateTime? BirthDate { get; set; }
+
+	[Column("AddressStreet1", TypeName="nvarchar")]
+	public virtual string? AddressStreet1 { get; set; }
+
+	[Column("AddressStreet2", TypeName="nvarchar")]
+	public virtual string? AddressStreet2 { get; set; }
+
+	[Column("AddressCity", TypeName="nvarchar")]
+	public virtual string? AddressCity { get; set; }
+
+	[Column("AddressState", TypeName="nvarchar")]
+	public virtual string? AddressState { get; set; }
+
+	[Column("AddressPostalCode", TypeName="nvarchar")]
+	public virtual string? AddressPostalCode { get; set; }
+
+	[Column("AddressCountry", TypeName="nvarchar")]
+	public virtual string? AddressCountry { get; set; }
 
 	#endregion Columns
 

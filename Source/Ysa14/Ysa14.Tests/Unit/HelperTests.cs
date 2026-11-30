@@ -51,6 +51,17 @@ public class PhonesTests
     public void ToE164(string? typed, string? expected) => Assert.Equal(expected, Phones.ToE164(typed));
 }
 
+public class AgeTests
+{
+    [Theory]
+    [InlineData("2004-11-30", "2026-11-30", 22)]
+    [InlineData("2004-12-01", "2026-11-30", 21)]
+    [InlineData("2004-02-29", "2026-02-28", 21)]
+    [InlineData("2004-02-29", "2026-03-01", 22)]
+    public void AgeOn(string born, string today, int expected) =>
+        Assert.Equal(expected, MembersFacade.AgeOn(DateTime.Parse(born), DateTime.Parse(today)));
+}
+
 public class PhotoSniffTests
 {
     [Fact]
