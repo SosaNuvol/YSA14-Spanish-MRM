@@ -14,21 +14,3 @@ routes = [
 directory = "./public"
 binding = "ASSETS"
 run_worker_first = ["/api/*", "/_blob/*"]
-
-[[d1_databases]]
-binding = "DB"
-database_name = "ysa14-mrm"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
-migrations_dir = "migrations"
-
-[[r2_buckets]]
-binding = "PHOTOS"
-bucket_name = "ysa14-mrm-photos"
-
-[vars]
-# Your Cloudflare Zero Trust team domain, e.g. https://nuvol9.cloudflareaccess.com
-ACCESS_TEAM_DOMAIN = "https://REPLACE_WITH_TEAM.cloudflareaccess.com"
-
-# Secrets (set with `npx wrangler secret put NAME`, never committed):
-#   ACCESS_AUD    - the Application Audience (AUD) tag of the Access application
-#   ADMIN_EMAILS  - comma-separated emails of the bishopric/clerks who can edit everything

@@ -5,8 +5,6 @@
   "description": "Bishopric tool for the Orem YSA 14th Ward: agendas, callings, missionaries, converts and ward directory.",
   "scripts": {
     "dev": "wrangler dev",
-    "db:migrate:local": "wrangler d1 migrations apply ysa14-mrm --local",
-    "db:migrate": "wrangler d1 migrations apply ysa14-mrm --remote",
     "deploy": "wrangler deploy"
   },
   "devDependencies": {
