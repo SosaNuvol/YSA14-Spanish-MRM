@@ -5,3 +5,6 @@ node_modules/
 !migrations/*.sql
 data/
 roster*.json
+
+## CoPilot
+.specstory/
