@@ -38,6 +38,8 @@ public sealed class ApiFixture : WebApplicationFactory<Program>
     public AccessTokens Tokens { get; } = new();
     public string AdminEmail { get; } = $"ysa14-test-admin-{Guid.NewGuid():N}@example.test";
     public string MemberEmail { get; } = $"ysa14-test-member-{Guid.NewGuid():N}@example.test";
+    public string SuperAdminEmail { get; } = $"ysa14-test-super-{Guid.NewGuid():N}@example.test";
+    public string ManagedEmail { get; } = $"ysa14-test-managed-{Guid.NewGuid():N}@example.test";
 
     private readonly List<string> _proxies = [];
     private bool _adminSeeded;
@@ -88,8 +90,9 @@ public sealed class ApiFixture : WebApplicationFactory<Program>
         if (_adminSeeded) return;
         using var cn = new SqlConnection(ConnectionString);
         cn.Open();
-        using var cmd = new SqlCommand("INSERT INTO YSA.AppUsers (Email, DisplayName, Role) VALUES (@e, N'Test admin', 'Admin');", cn);
+        using var cmd = new SqlCommand("INSERT INTO YSA.AppUsers (Email, DisplayName, Role) VALUES (@e, N'Test admin', 'Admin'), (@s, N'Test super', 'SuperAdmin');", cn);
         cmd.Parameters.AddWithValue("@e", AdminEmail);
+        cmd.Parameters.AddWithValue("@s", SuperAdminEmail);
         cmd.ExecuteNonQuery();
         _adminSeeded = true;
     }
@@ -112,12 +115,14 @@ public sealed class ApiFixture : WebApplicationFactory<Program>
                 DELETE FROM YSA.NewConverts WHERE Proxy IN (SELECT Proxy FROM @p);
                 DELETE FROM YSA.Members WHERE Proxy IN (SELECT Proxy FROM @p);
                 DELETE FROM YSA.Photos WHERE Proxy IN (SELECT Proxy FROM @p);
-                DELETE FROM YSA.AppUsers WHERE Email IN (@admin, @member);
+                DELETE FROM YSA.AppUsers WHERE Email IN (@admin, @member, @super, @managed);
                 """;
             await using var cmd = new SqlCommand(sql, cn);
             cmd.Parameters.AddWithValue("@list", System.Text.Json.JsonSerializer.Serialize(_proxies));
             cmd.Parameters.AddWithValue("@admin", AdminEmail);
             cmd.Parameters.AddWithValue("@member", MemberEmail);
+            cmd.Parameters.AddWithValue("@super", SuperAdminEmail);
+            cmd.Parameters.AddWithValue("@managed", ManagedEmail);
             await cmd.ExecuteNonQueryAsync();
         }
         await base.DisposeAsync();

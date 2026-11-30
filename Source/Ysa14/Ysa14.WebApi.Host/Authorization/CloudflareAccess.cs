@@ -186,11 +186,13 @@ public sealed class HttpContextCurrentUser(IHttpContextAccessor accessor) : ICur
 
     public string Email => User?.FindFirst(Ysa14Claims.Email)?.Value ?? "";
 
-    public string Role => User?.FindFirst(Ysa14Claims.Role)?.Value == Roles.Admin ? Roles.Admin : Roles.Member;
+    public string Role => User?.FindFirst(Ysa14Claims.Role)?.Value is { } r && (r == Roles.Admin || r == Roles.SuperAdmin) ? r : Roles.Member;
 
     public Guid? UserKey => Guid.TryParse(User?.FindFirst(Ysa14Claims.UserKey)?.Value, out var k) ? k : null;
 
-    public bool IsAdmin => User?.Identity?.IsAuthenticated == true && Role == Roles.Admin;
+    public bool IsAdmin => User?.Identity?.IsAuthenticated == true && Role is Roles.Admin or Roles.SuperAdmin;
+
+    public bool IsSuperAdmin => User?.Identity?.IsAuthenticated == true && Role == Roles.SuperAdmin;
 }
 
 /// <summary>Authorization policy names.</summary>
@@ -199,6 +201,9 @@ public static class Policies
     /// <summary>Anyone Cloudflare Access let in (the ward directory).</summary>
     public const string SignedIn = "SignedIn";
 
-    /// <summary>Bishopric and clerks (YSA.AppUsers.Role = Admin).</summary>
+    /// <summary>Bishopric and clerks (YSA.AppUsers.Role = Admin or SuperAdmin).</summary>
     public const string Admin = "Admin";
+
+    /// <summary>Manages YSA.AppUsers (YSA.AppUsers.Role = SuperAdmin).</summary>
+    public const string SuperAdmin = "SuperAdmin";
 }

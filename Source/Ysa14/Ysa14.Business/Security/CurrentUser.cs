@@ -3,6 +3,9 @@ namespace Ysa14.Business.Security;
 /// <summary>Roles stored in YSA.AppUsers.Role.</summary>
 public static class Roles
 {
+    /// <summary>Everything an Admin can do, plus managing YSA.AppUsers (who is an admin).</summary>
+    public const string SuperAdmin = "SuperAdmin";
+
     /// <summary>Bishopric and clerks: read and edit everything.</summary>
     public const string Admin = "Admin";
 
@@ -24,19 +27,24 @@ public interface ICurrentUser
     /// <summary>Lower-case email Cloudflare Access verified.</summary>
     string Email { get; }
 
-    /// <summary><see cref="Roles.Admin"/> or <see cref="Roles.Member"/>.</summary>
+    /// <summary><see cref="Roles.SuperAdmin"/>, <see cref="Roles.Admin"/> or <see cref="Roles.Member"/>.</summary>
     string Role { get; }
 
     /// <summary>YSA.AppUsers.UserKey, or null for a signed-in email that has no AppUsers row.</summary>
     Guid? UserKey { get; }
 
+    /// <summary>Admin or SuperAdmin: may read and edit everything.</summary>
     bool IsAdmin { get; }
+
+    /// <summary>May manage YSA.AppUsers.</summary>
+    bool IsSuperAdmin { get; }
 }
 
 /// <summary>A fixed <see cref="ICurrentUser"/> (tests, background work).</summary>
 public sealed record StaticCurrentUser(string Email, string Role, Guid? UserKey) : ICurrentUser
 {
-    public bool IsAdmin => Role == Roles.Admin;
+    public bool IsAdmin => Role is Roles.Admin or Roles.SuperAdmin;
+    public bool IsSuperAdmin => Role == Roles.SuperAdmin;
 }
 
 /// <summary>What <c>GET /api/me</c> returns.</summary>

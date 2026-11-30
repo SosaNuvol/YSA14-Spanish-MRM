@@ -6,7 +6,7 @@ Description: People who can sign in, by the email Cloudflare Access verifies, an
 Dependencies: None
 Author: Andres Sosa (with Claude)
 Created: 2026-11-30 (20261130_1600_CreateYSA_Schema)
-Modified: 2026-11-30
+Modified: 2026-11-30 (20261130_1700_AlterYSA_AppUsersSuperAdmin: SuperAdmin role)
 */
 
 CREATE TABLE [YSA].[AppUsers]
@@ -17,7 +17,7 @@ CREATE TABLE [YSA].[AppUsers]
     -- Lower-case email as Cloudflare Access reports it.
     [Email] [nvarchar](254) NOT NULL,
     [DisplayName] [nvarchar](150) NULL,
-    -- Admin (bishopric, clerks: read and edit everything) or Member (ward directory only).
+    -- SuperAdmin (Admin rights, plus managing AppUsers), Admin (bishopric, clerks: read and edit everything) or Member (ward directory only).
     [Role] [varchar](10) NOT NULL CONSTRAINT [DF_AppUsers_Role] DEFAULT ('Member'),
     [LastSignInDate] [datetimeoffset](7) NULL,
     [IsActive]     [bit]               NOT NULL CONSTRAINT [DF_AppUsers_IsActive]     DEFAULT ((1)),
@@ -30,7 +30,7 @@ CREATE TABLE [YSA].[AppUsers]
     CONSTRAINT [PK_AppUsers] PRIMARY KEY CLUSTERED ([AppUserID] ASC),
     CONSTRAINT [UQ_AppUsers_Email] UNIQUE ([Email]),
     CONSTRAINT [UQ_AppUsers_UserKey] UNIQUE ([UserKey]),
-    CONSTRAINT [CK_AppUsers_Role] CHECK ([Role] IN ('Admin', 'Member')),
+    CONSTRAINT [CK_AppUsers_Role] CHECK ([Role] IN ('SuperAdmin', 'Admin', 'Member')),
     CONSTRAINT [CK_AppUsers_Email] CHECK ([Email] LIKE N'%_@_%')
 );
 GO

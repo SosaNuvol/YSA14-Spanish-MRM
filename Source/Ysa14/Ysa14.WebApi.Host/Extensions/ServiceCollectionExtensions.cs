@@ -44,6 +44,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IConvertsFacade, ConvertsFacade>();
         services.AddScoped<IAgendasFacade, AgendasFacade>();
         services.AddScoped<IPhotosFacade, PhotosFacade>();
+        services.AddScoped<IAppUsersFacade, AppUsersFacade>();
         return services;
     }
 
@@ -69,7 +70,9 @@ public static class ServiceCollectionExtensions
             var signedIn = new AuthorizationPolicyBuilder(CloudflareAccessHandler.SchemeName).RequireAuthenticatedUser().Build();
             options.AddPolicy(Policies.SignedIn, signedIn);
             options.AddPolicy(Policies.Admin, p => p.AddAuthenticationSchemes(CloudflareAccessHandler.SchemeName)
-                .RequireAuthenticatedUser().RequireClaim(Ysa14Claims.Role, Roles.Admin));
+                .RequireAuthenticatedUser().RequireClaim(Ysa14Claims.Role, Roles.Admin, Roles.SuperAdmin));
+            options.AddPolicy(Policies.SuperAdmin, p => p.AddAuthenticationSchemes(CloudflareAccessHandler.SchemeName)
+                .RequireAuthenticatedUser().RequireClaim(Ysa14Claims.Role, Roles.SuperAdmin));
             options.DefaultPolicy = signedIn;
             options.FallbackPolicy = signedIn;
         });
