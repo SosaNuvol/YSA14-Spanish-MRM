@@ -84,6 +84,22 @@ npm run dev                      # http://localhost:8787
 
 To see the member (directory-only) view, set `DEV_EMAIL` to an address that is not in `ADMIN_EMAILS`. Never add `DEV_EMAIL` to the deployed Worker.
 
+## Copying the data into SQL Server
+
+Cloudflare D1 is the live database. `scripts/backup-to-sqlserver.ps1` copies it into SQL Server on `DESKTOP-GAHBRKG` for backup and reporting (Windows authentication, SQL Server 2016 SP1+):
+
+| `-Environment` | Reads from | Writes to |
+|---|---|---|
+| `Dev` | local D1 (`npm run dev`) | `SOS_YSA14SP` |
+| `Prod` | remote D1 (the live site) | `SOLITMDB001` |
+
+```powershell
+.\scripts\backup-to-sqlserver.ps1 -Environment Prod -CreateDatabase   # first time, creates SOLITMDB001
+.\scripts\backup-to-sqlserver.ps1 -Environment Prod                   # after that
+```
+
+Each run replaces `dbo.Ysa14Docs` with exactly what D1 holds, in one transaction, and refreshes these views: `vw_Ysa14Members`, `vw_Ysa14Callings`, `vw_Ysa14Missionaries`, `vw_Ysa14Converts` and `vw_Ysa14Agendas`. Photos stay in R2. To run it on a schedule, point a Windows Task Scheduler job at the script, with the repo folder as the start-in directory. That copy is church member data, so keep the SQL Server access as tight as the site's.
+
 ## Adding people and changing access
 
 - **To give someone access**, add their email to the Access policy.
