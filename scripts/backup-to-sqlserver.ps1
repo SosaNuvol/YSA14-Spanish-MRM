@@ -9,7 +9,7 @@
     -Environment Dev   local D1 (npm run dev)   -> SOS_YSA14SP
     -Environment Prod  remote D1 (live site)    -> SOLITMDB001
 
-  Each run replaces the copy in dbo.Ysa14Docs with exactly what D1 holds (inside one transaction),
+  Each run rebuilds dbo.Ysa14Docs with exactly what D1 holds (inside one transaction),
   then refreshes reporting views (dbo.vw_Ysa14Members, dbo.vw_Ysa14Callings, dbo.vw_Ysa14Missionaries,
   dbo.vw_Ysa14Converts, dbo.vw_Ysa14Agendas). Photos stay in R2 and are not copied.
 
@@ -61,10 +61,14 @@ try {
 Write-Host "Reading $Environment data from D1 ($D1Name $where)..."
 # Windows PowerShell 5.1 turns native stderr (wrangler warnings) into errors under 'Stop', so relax it here.
 $ErrorActionPreference = 'Continue'
-$raw = & npx --yes wrangler d1 execute $D1Name $where --json --command "SELECT col, id, data, updated FROM docs" 2>$null
+# Call npx.cmd: in Windows PowerShell the npx.ps1 shim mangles this argument list.
+$errFile = [System.IO.Path]::GetTempFileName()
+$raw = & npx.cmd --yes wrangler d1 execute $D1Name $where --json --command "SELECT col, id, data, updated FROM docs" 2>$errFile
 $exit = $LASTEXITCODE
+$errText = Get-Content $errFile -Raw -ErrorAction SilentlyContinue
+Remove-Item $errFile -ErrorAction SilentlyContinue
 $ErrorActionPreference = 'Stop'
-if ($exit -ne 0) { throw "wrangler d1 execute failed (exit $exit). Run 'npx wrangler login' and try again." }
+if ($exit -ne 0) { throw "wrangler d1 execute failed (exit $exit):`n$errText" }
 $text = ($raw -join "`n")
 $text = $text.Substring($text.IndexOf('['))
 $rows = @((ConvertFrom-Json $text)[0].results)
@@ -73,21 +77,21 @@ Write-Host ("  {0} documents" -f $rows.Count)
 # 3. Mirror into SQL Server.
 $cn = Open-Sql $Database
 try {
-  Invoke-Sql $cn @"
-IF OBJECT_ID('dbo.Ysa14Docs') IS NULL
+  $tx = $cn.BeginTransaction()
+  try {
+    # The copy is a full mirror, so the table is rebuilt on every run (this also applies schema changes).
+    Invoke-Sql $cn @"
+DROP TABLE IF EXISTS dbo.Ysa14Docs;
 CREATE TABLE dbo.Ysa14Docs (
   Col        NVARCHAR(40)  NOT NULL,
   Id         NVARCHAR(200) NOT NULL,
   Data       NVARCHAR(MAX) NOT NULL,
   UpdatedMs  BIGINT        NOT NULL,
-  UpdatedUtc AS DATEADD(SECOND, CAST(UpdatedMs / 1000 AS INT), CAST('1970-01-01' AS DATETIME2)),
+  UpdatedUtc AS DATEADD(MILLISECOND, CAST(UpdatedMs % 60000 AS INT), DATEADD(MINUTE, CAST(UpdatedMs / 60000 AS INT), CAST('1970-01-01' AS DATETIME2))),
   SyncedUtc  DATETIME2     NOT NULL,
   CONSTRAINT PK_Ysa14Docs PRIMARY KEY (Col, Id)
 );
-"@
-  $tx = $cn.BeginTransaction()
-  try {
-    Invoke-Sql $cn 'DELETE FROM dbo.Ysa14Docs' $tx
+"@ $tx
     $now = [DateTime]::UtcNow
     foreach ($r in $rows) {
       $cmd = $cn.CreateCommand(); $cmd.Transaction = $tx
