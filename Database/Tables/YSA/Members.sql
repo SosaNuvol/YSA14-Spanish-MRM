@@ -6,7 +6,7 @@ Description: Ward members (the roster). ExternalSource/ExternalId keep the id fr
 Dependencies: YSA.Photos
 Author: Andres Sosa (with Claude)
 Created: 2026-11-30 (20261130_1600_CreateYSA_Schema)
-Modified: 2026-11-30
+Modified: 2026-11-30 (20261130_1900_AddYSA_MembersBirthDateAddress: birth date and address)
 */
 
 CREATE TABLE [YSA].[Members]
@@ -28,6 +28,14 @@ CREATE TABLE [YSA].[Members]
     -- The same number normalized to E.164 (+18015551234) when the API could parse it; used for tel: links.
     [PhoneE164] [varchar](16) NULL,
     [Email] [nvarchar](254) NULL,
+    -- Admins only (never in vwDirectory or sent to Members). Age is computed from BirthDate when known.
+    [BirthDate] [date] NULL,
+    [AddressStreet1] [nvarchar](150) NULL,
+    [AddressStreet2] [nvarchar](150) NULL,
+    [AddressCity] [nvarchar](100) NULL,
+    [AddressState] [nvarchar](100) NULL,
+    [AddressPostalCode] [nvarchar](20) NULL,
+    [AddressCountry] [nvarchar](100) NULL,
     [Notes] [nvarchar](2000) NULL,
     [IsActive]     [bit]               NOT NULL CONSTRAINT [DF_Members_IsActive]     DEFAULT ((1)),
     [IsDeleted]    [bit]               NOT NULL CONSTRAINT [DF_Members_IsDeleted]    DEFAULT ((0)),
@@ -41,7 +49,8 @@ CREATE TABLE [YSA].[Members]
     CONSTRAINT [UQ_Members_Proxy] UNIQUE ([Proxy]),
     CONSTRAINT [CK_Members_ExternalSource] CHECK ([ExternalId] IS NULL OR [ExternalSource] IS NOT NULL),
     CONSTRAINT [CK_Members_PhoneE164] CHECK ([PhoneE164] IS NULL OR [PhoneE164] LIKE '+[1-9]%'),
-    CONSTRAINT [CK_Members_Age] CHECK ([Age] IS NULL OR [Age] <= 120)
+    CONSTRAINT [CK_Members_Age] CHECK ([Age] IS NULL OR [Age] <= 120),
+    CONSTRAINT [CK_Members_BirthDate] CHECK ([BirthDate] IS NULL OR [BirthDate] >= '1900-01-01')
 );
 GO
 CREATE UNIQUE NONCLUSTERED INDEX [UQ_Members_External] ON [YSA].[Members] ([ExternalSource], [ExternalId]) WHERE [ExternalId] IS NOT NULL;

@@ -112,6 +112,41 @@ public class ApiTests(ApiFixture api) : IClassFixture<ApiFixture>
     }
 
     [DbFact]
+    public async Task BirthDateAndAddress_AdminsOnly()
+    {
+        var admin = api.ClientFor(api.AdminEmail);
+        var (holder, _) = await SeedHolderAsync(admin);
+        (await admin.PutAsJsonAsync($"/api/members/{holder}", new
+        {
+            given = "Prueba", surname = "Directorio", phone = "(801) 555-0199", email = "prueba@example.test", age = 99,
+            birthDate = "2004-02-29",
+            address = new { street1 = "123 N Test St", street2 = "Apt 4", city = "Orem", state = "Utah", postalCode = "84057", country = "United States" },
+        })).EnsureSuccessStatusCode();
+
+        var m = (await Data(await admin.GetAsync("/api/members"))).AsArray().Single(x => (string?)x!["id"] == holder)!;
+        Assert.Equal("2004-02-29", (string?)m["birthDate"]);
+        Assert.Equal("Orem", (string?)m["address"]!["city"]);
+        Assert.Equal("Apt 4", (string?)m["address"]!["street2"]);
+        Assert.NotEqual(99, (int?)m["age"]); // the birth date drives the age
+
+        // A Member never receives them, even for someone shown in the directory.
+        var member = api.ClientFor(api.MemberEmail);
+        var raw = await (await member.GetAsync("/api/members")).Content.ReadAsStringAsync();
+        Assert.Contains(holder, raw);
+        Assert.DoesNotContain("2004-02-29", raw);
+        Assert.DoesNotContain("Test St", raw);
+        Assert.DoesNotContain("84057", raw);
+        var callings = await (await member.GetAsync("/api/callings")).Content.ReadAsStringAsync();
+        Assert.DoesNotContain("Test St", callings);
+
+        // Bad values are refused.
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync($"/api/members/{holder}",
+            new { given = "P", surname = "D", birthDate = "2999-01-01" })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync($"/api/members/{holder}",
+            new { given = "P", surname = "D", address = new { postalCode = new string('9', 21) } })).StatusCode);
+    }
+
+    [DbFact]
     public async Task Release_LinksToTheCallingItReleases()
     {
         var admin = api.ClientFor(api.AdminEmail);

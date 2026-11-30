@@ -53,7 +53,7 @@ public sealed class MembersFacade(IUnitOfWork uow, ICurrentUser user) : IMembers
 
             var rows = await uow.Members.Query()
                 .Where(m => m.IsActive)
-                .Select(m => new MemberDoc
+                .Select(m => new
                 {
                     Id = m.Proxy,
                     Given = m.GivenNames,
@@ -65,10 +65,36 @@ public sealed class MembersFacade(IUnitOfWork uow, ICurrentUser user) : IMembers
                     Email = m.Email,
                     Notes = m.Notes,
                     Photo = m.Photo != null && m.Photo.IsActive ? m.Photo.Proxy : null,
+                    BirthDate = m.BirthDate,
+                    Street1 = m.AddressStreet1,
+                    Street2 = m.AddressStreet2,
+                    City = m.AddressCity,
+                    State = m.AddressState,
+                    PostalCode = m.AddressPostalCode,
+                    Country = m.AddressCountry,
                     Updated = m.ModifiedDate.ToUnixTimeMilliseconds(),
                 })
                 .ToListAsync(cancellationToken);
-            return envelope.Succeed(rows);
+
+            // Birth date and address are only ever sent to admins (this branch).
+            return envelope.Succeed(rows.Select(m => new MemberDoc
+            {
+                Id = m.Id,
+                Given = m.Given,
+                Surname = m.Surname,
+                Pref = m.Pref,
+                Gender = m.Gender,
+                Age = m.BirthDate is { } b ? AgeOn(b, DateTime.Today) : m.Age,
+                Phone = m.Phone,
+                Email = m.Email,
+                Notes = m.Notes,
+                Photo = m.Photo,
+                BirthDate = FacadeKit.Day(m.BirthDate),
+                Address = m.Street1 is null && m.Street2 is null && m.City is null && m.State is null && m.PostalCode is null && m.Country is null
+                    ? null
+                    : new AddressDoc { Street1 = m.Street1, Street2 = m.Street2, City = m.City, State = m.State, PostalCode = m.PostalCode, Country = m.Country },
+                Updated = m.Updated,
+            }).ToList());
         });
 
     public Task<DSMEnvelope<SavedDto>> SaveAsync(string id, MemberDoc doc, CancellationToken cancellationToken = default) =>
@@ -87,6 +113,14 @@ public sealed class MembersFacade(IUnitOfWork uow, ICurrentUser user) : IMembers
             var notes = errors.Text(doc.Notes, "notes", 2000);
             if (email is not null && !email.Contains('@')) errors.AddError("email", "email is not an email address.");
             if (doc.Age is < 0 or > 120) errors.AddError("age", "age must be between 0 and 120.");
+            var birthDate = errors.Date(doc.BirthDate, "birthDate");
+            if (birthDate is { } bd && (bd.Year < 1900 || bd > DateTime.Today)) errors.AddError("birthDate", "birthDate is not a plausible date of birth.");
+            var street1 = errors.Text(doc.Address?.Street1, "address.street1", 150);
+            var street2 = errors.Text(doc.Address?.Street2, "address.street2", 150);
+            var city = errors.Text(doc.Address?.City, "address.city", 100);
+            var state = errors.Text(doc.Address?.State, "address.state", 100);
+            var postal = errors.Text(doc.Address?.PostalCode, "address.postalCode", 20);
+            var country = errors.Text(doc.Address?.Country, "address.country", 100);
 
             int? photoId = null;
             if (!string.IsNullOrEmpty(doc.Photo))
@@ -112,7 +146,14 @@ public sealed class MembersFacade(IUnitOfWork uow, ICurrentUser user) : IMembers
             member.Surnames = surname!;
             member.PreferredName = pref;
             member.Gender = gender;
-            member.Age = doc.Age is null ? null : (byte)doc.Age.Value;
+            member.BirthDate = birthDate;
+            member.Age = birthDate is { } born ? (byte)AgeOn(born, DateTime.Today) : doc.Age is null ? null : (byte)doc.Age.Value;
+            member.AddressStreet1 = street1;
+            member.AddressStreet2 = street2;
+            member.AddressCity = city;
+            member.AddressState = state;
+            member.AddressPostalCode = postal;
+            member.AddressCountry = country;
             member.Phone = phone;
             member.PhoneE164 = Phones.ToE164(phone);
             member.Email = email;
@@ -122,6 +163,14 @@ public sealed class MembersFacade(IUnitOfWork uow, ICurrentUser user) : IMembers
             await uow.SaveChangesAsync(cancellationToken);
             return envelope.Succeed(new SavedDto(member.Proxy, member.ModifiedDate.ToUnixTimeMilliseconds()));
         });
+
+    /// <summary>Whole years from <paramref name="born"/> to <paramref name="today"/>.</summary>
+    public static int AgeOn(DateTime born, DateTime today)
+    {
+        var age = today.Year - born.Year;
+        if (today.Month < born.Month || (today.Month == born.Month && today.Day < born.Day)) age--;
+        return Math.Clamp(age, 0, 120);
+    }
 
     public Task<DSMEnvelope<bool>> DeleteAsync(string id, CancellationToken cancellationToken = default) =>
         FacadeKit.Run<bool>(nameof(MembersFacade), async envelope =>

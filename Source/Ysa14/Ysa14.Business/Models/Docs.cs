@@ -18,7 +18,22 @@ public sealed class MemberDoc
     public string? Notes { get; set; }
     /// <summary>Photo proxy (YSPH:...), served at /api/photos/{photo}.</summary>
     public string? Photo { get; set; }
+    /// <summary>"yyyy-MM-dd". Admins only; when set, it drives <see cref="Age"/>.</summary>
+    public string? BirthDate { get; set; }
+    /// <summary>Home address. Admins only.</summary>
+    public AddressDoc? Address { get; set; }
     public long? Updated { get; set; }
+}
+
+/// <summary>A member's home address (admins only; never in the ward directory).</summary>
+public sealed class AddressDoc
+{
+    public string? Street1 { get; set; }
+    public string? Street2 { get; set; }
+    public string? City { get; set; }
+    public string? State { get; set; }
+    public string? PostalCode { get; set; }
+    public string? Country { get; set; }
 }
 
 /// <summary>A calling or release on the callings board (YSA.Callings).</summary>
