@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Obispado YSA 14</title>
+<script src="/claude-shim.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, orderly, a clerk's working tool for sacred, private work.
+   IDEA: the bishopric's meeting binder: tabbed sections, ruled agenda sheets, cards moved across a board.
+   PICTURE: the working board or agenda sheet itself, right under a modest header.
+   COLOUR and TYPE: white ground, ink #15181d, deep binder blue #1d4f91 band, coral accent #e0603a for actions; Manrope.
+   LAYOUT: blue tab band, then one full-width working surface; columns scroll sideways on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121418);--ink:light-dark(#15181d,#e9ebef);--mut:light-dark(#5b626d,#9aa2ad);--line:light-dark(#e3e6ea,#2a2e35);--col:light-dark(#f4f5f7,#1a1d22);--card:light-dark(#ffffff,#22262d);--blue:#1d4f91;--blue2:light-dark(#1d4f91,#7fb0ee);--acc:#e0603a;--ok:light-dark(#2d7a4b,#6fcf97)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{font-size:16px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 11px;width:100%}
+textarea{resize:vertical;min-height:44px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--blue2);outline-offset:1px}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:9px 14px;min-height:40px;font-weight:600}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.ghost{background:none;border-color:transparent;color:var(--mut)}
+button.sm{min-height:32px;padding:4px 10px;font-size:14px}
+button.danger{color:#c0392b}
+header{background:var(--blue);color:#fff;padding:14px max(4vw,16px) 0}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.top h1{font-size:22px;font-weight:800;margin:0;flex:1;line-height:1.1}
+.top h1 small{display:block;font-size:13px;font-weight:600;opacity:.75}
+.lang{display:flex;border:1px solid rgba(255,255,255,.5);border-radius:8px;overflow:hidden}
+.lang button{background:none;border:0;border-radius:0;color:#fff;min-height:34px;padding:4px 12px}
+.lang button[aria-pressed=true]{background:#fff;color:var(--blue)}
+nav{display:flex;gap:2px;overflow-x:auto;margin-top:12px}
+nav a{flex:none;color:#fff;text-decoration:none;padding:10px 14px;border-radius:8px 8px 0 0;font-weight:600;opacity:.85;white-space:nowrap}
+nav a.on{background:var(--bg);color:var(--ink);opacity:1}
+main{padding:20px max(4vw,16px) 60px;max-width:1500px;margin:0 auto}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.bar h2{font-size:26px;margin:0;flex:1;line-height:1.1;min-width:200px}
+.bar input[type=search]{max-width:260px}
+.bar select{width:auto}
+.mut{color:var(--mut)}.small{font-size:14px}
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(250px,1fr);gap:12px;overflow-x:auto;padding-bottom:10px;scroll-snap-type:x proximity}
+.colm{background:var(--col);border-radius:12px;padding:10px;min-height:300px;scroll-snap-align:start;display:flex;flex-direction:column;gap:8px}
+.colm.over{outline:2px dashed var(--blue2)}
+.colm h3{font-size:14px;margin:2px 4px 4px;display:flex;justify-content:space-between;gap:6px}
+.colm h3 span{color:var(--mut);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.card[draggable=true]{cursor:grab}
+.card .who{display:flex;gap:9px;align-items:center}
+.card .who b{display:block;line-height:1.25}
+.card .pos{font-size:14px;color:var(--blue2);font-weight:700}
+.card .note{font-size:14px;color:var(--mut);margin-top:6px;white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.card .meta{font-size:13px;color:var(--mut);margin-top:4px}
+.card .acts{display:flex;gap:4px;margin-top:8px;flex-wrap:wrap}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:99px;background:var(--acc);color:#fff;vertical-align:1px}
+.tag.alt{background:var(--col);color:var(--mut);border:1px solid var(--line)}
+.av{width:40px;height:40px;border-radius:50%;flex:none;object-fit:cover;background:var(--col);display:grid;place-items:center;font-weight:700;font-size:14px;color:var(--mut);border:1px solid var(--line)}
+.av.lg{width:72px;height:72px;font-size:22px}
+.av.xl{width:120px;height:120px;font-size:34px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.person{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:start;font-weight:400;width:100%}
+.person b{display:block}
+.person .c{display:block;font-size:13px;color:var(--mut);overflow-wrap:anywhere}
+.org{margin:22px 0 10px;font-size:18px;border-bottom:2px solid var(--line);padding-bottom:6px}
+.ag{display:grid;grid-template-columns:260px minmax(0,1fr);gap:20px}
+.aglist{display:flex;flex-direction:column;gap:6px}
+.aglist button{text-align:start;font-weight:400;display:block;width:100%}
+.aglist button.on{border-color:var(--blue2);box-shadow:inset 3px 0 0 var(--blue2)}
+.aglist b{display:block;font-weight:700}
+.sheet{border:1px solid var(--line);border-radius:12px;padding:clamp(14px,3vw,28px);background:var(--card)}
+.sheet h3{font-size:30px;margin:0 0 4px;line-height:1.1}
+.f2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:14px 0}
+label.f{display:block;font-size:13px;font-weight:700;color:var(--mut)}
+label.f input,label.f select,label.f textarea{margin-top:3px;color:var(--ink);font-weight:400}
+.item{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:start;padding:10px 0;border-top:1px solid var(--line)}
+.item .n{font-weight:800;color:var(--blue2);padding-top:9px;text-align:right}
+.item .t{font-weight:700}
+.item textarea{margin-top:6px}
+.item .ctl{display:flex;flex-direction:column;gap:2px}
+.act{display:grid;grid-template-columns:32px minmax(0,2fr) minmax(0,1fr) 36px;gap:8px;align-items:center;padding:6px 0}
+.act input[type=checkbox]{width:22px;height:22px}
+.sec{font-size:18px;margin:26px 0 6px}
+.feed{background:var(--col);border-radius:10px;padding:12px 14px;margin-top:10px;font-size:15px}
+.feed ul{margin:4px 0 0;padding-left:20px}
+.ov{position:fixed;inset:0;background:rgba(10,14,20,.55);display:none;align-items:flex-start;justify-content:center;padding:4vh 12px;overflow:auto;z-index:20}
+.ov.show{display:flex}
+.dlg{background:var(--bg);border-radius:14px;padding:20px;width:min(560px,100%);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.dlg h3{margin:0 0 12px;font-size:22px}
+.dlg .row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+.dlg .row .sp{flex:1}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30}
+.toast.show{opacity:1}
+.empty{padding:30px;text-align:center;color:var(--mut);border:1px dashed var(--line);border-radius:12px}
+.status{font-size:13px;color:var(--mut);margin:-8px 0 12px}
+details.arch{margin-top:16px}details.arch summary{cursor:pointer;color:var(--mut);font-weight:600}
+@media(max-width:800px){.ag{grid-template-columns:1fr}.aglist{flex-direction:row;overflow-x:auto}.aglist button{flex:none;width:auto}}
+@media(max-width:600px){.act{grid-template-columns:32px minmax(0,1fr) 36px}.act .who2{grid-column:2}.bar h2{font-size:22px}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1 id="ttl">Obispado<small>Barrio YSA 14 de Orem</small></h1>
+    <div class="lang" role="group" aria-label="Idioma / Language"><button id="l-es" data-lang="es">ES</button><button id="l-en" data-lang="en">EN</button></div>
+  </div>
+  <nav id="nav"></nav>
+</header>
+<main>
+  <div class="status" id="status">Cargando…</div>
+  <section id="view"></section>
+</main>
+<div class="ov" id="ov"><div class="dlg" id="dlg" role="dialog" aria-modal="true"></div></div>
+<datalist id="dl-mem"></datalist><datalist id="dl-pos"></datalist>
+<div class="toast" id="toast"></div>
+<script>
+{
+const T={es:{
+ agendas:'Agendas',callings:'Llamamientos',missionaries:'Futuros misioneros',converts:'Nuevos conversos',directory:'Directorio',members:'Miembros',
+ sub:'Barrio YSA 14 de Orem',bish:'Reunión de obispado',council:'Consejo de barrio',newBish:'+ Obispado',newCouncil:'+ Consejo',
+ date:'Fecha',presiding:'Preside',conducting:'Dirige',attend:'Asistentes',op:'Oración inicial',cp:'Oración final',thought:'Pensamiento espiritual',
+ items:'Temas',actions:'Asignaciones',addItem:'+ Tema',addAct:'+ Asignación',task:'Asignación',who:'Responsable',notes:'Notas',
+ copy:'Copiar como texto',copied:'Copiado',del:'Eliminar',sure:'¿Seguro? Eliminar',noAg:'Aún no hay agendas. Crea la primera con los botones de arriba.',
+ pickAg:'Elige una agenda o crea una nueva.',fromBoard:'Del tablero',toDiscuss:'Por considerar',toSustain:'Por sostener',toSetApart:'Por apartar',toExtend:'Por extender',
+ add:'+ Agregar',search:'Buscar…',save:'Guardar',cancel:'Cancelar',edit:'Editar',name:'Nombre',member:'Miembro',stage:'Etapa',
+ position:'Llamamiento',org:'Organización',kind:'Tipo',call:'Llamamiento',release:'Relevo',extender:'Quién lo extiende',target:'Fecha',
+ complete:'Completar',restore:'Restaurar',archived:'Completados',mission:'Misión asignada',helper:'Quién le ayuda',baptism:'Fecha de bautismo',ministers:'Ministrantes / amigos',
+ photo:'Foto',uploadPhoto:'Subir foto',removePhoto:'Quitar foto',given:'Nombres',surname:'Apellidos',pref:'Nombre preferido',phone:'Teléfono',email:'Correo',age:'Edad',
+ addMember:'+ Miembro',allM:'Todos',noCall:'Sin llamamiento',withCall:'Con llamamiento',addCurrent:'+ Llamamiento actual',releaseBtn:'Relevar',relPending:'Relevo en proceso',
+ since:'desde',empty:'Nada aquí todavía.',loading:'Cargando…',offline:'No se pudo conectar con los datos todavía. Lo que ves puede no estar al día.',
+ nodb:'No se pudo verificar tu acceso. Vuelve a iniciar sesión.',saved:'Guardado',err:'No se pudo guardar',readonly:'Solo lectura',
+ monthsAgo:'meses desde el bautismo',yearOn:'1 año',photoNA:'Las fotos solo se pueden subir como editor.',count:'miembros',
+ bishItems:['Pensamiento espiritual','Revisión de asignaciones','Llamamientos y relevos','Reunión sacramental: discursantes, oraciones y música','Miembros que necesitan atención','Entrevistas y recomendaciones','Obra misional y del templo','Calendario y actividades','Otros asuntos'],
+ councilItems:['Pensamiento espiritual','Revisión de asignaciones anteriores','Necesidades de miembros y ministración','Amigos y nuevos conversos','Futuros misioneros','Templo e historia familiar','Actividades y calendario','Informes de las organizaciones','Nuevas asignaciones'],
+ orgs:{bishopric:'Obispado',clerks:'Secretarios',eq:'Cuórum de élderes',rs:'Sociedad de Socorro',ss:'Escuela Dominical',mission:'Obra misional',temple:'Templo e historia familiar',activities:'Actividades',music:'Música',other:'Otros'},
+ pos:['Obispo','Primer consejero del obispado','Segundo consejero del obispado','Secretario de barrio','Secretario ejecutivo','Secretario auxiliar','Presidente del cuórum de élderes','Consejero del cuórum de élderes','Secretario del cuórum de élderes','Presidenta de la Sociedad de Socorro','Consejera de la Sociedad de Socorro','Secretaria de la Sociedad de Socorro','Presidente de la Escuela Dominical','Maestro de la Escuela Dominical','Líder misional del barrio','Misionero de barrio','Líder de templo e historia familiar','Consultor de historia familiar','Director de música','Pianista','Organista','Líder de actividades','Coordinador de noche de hogar','Representante de instituto','Especialista en comunicaciones']
+},en:{
+ agendas:'Agendas',callings:'Callings',missionaries:'Future missionaries',converts:'New converts',directory:'Directory',members:'Members',
+ sub:'Orem YSA 14th Ward',bish:'Bishopric meeting',council:'Ward council',newBish:'+ Bishopric',newCouncil:'+ Council',
+ date:'Date',presiding:'Presiding',conducting:'Conducting',attend:'Attending',op:'Opening prayer',cp:'Closing prayer',thought:'Spiritual thought',
+ items:'Topics',actions:'Assignments',addItem:'+ Topic',addAct:'+ Assignment',task:'Assignment',who:'Who',notes:'Notes',
+ copy:'Copy as text',copied:'Copied',del:'Delete',sure:'Sure? Delete',noAg:'No agendas yet. Start one with the buttons above.',
+ pickAg:'Pick an agenda or start a new one.',fromBoard:'From the board',toDiscuss:'To discuss',toSustain:'To sustain',toSetApart:'To set apart',toExtend:'To extend',
+ add:'+ Add',search:'Search…',save:'Save',cancel:'Cancel',edit:'Edit',name:'Name',member:'Member',stage:'Stage',
+ position:'Calling',org:'Organization',kind:'Type',call:'Calling',release:'Release',extender:'Who extends it',target:'Date',
+ complete:'Complete',restore:'Restore',archived:'Completed',mission:'Assigned mission',helper:'Who is helping',baptism:'Baptism date',ministers:'Ministers / friends',
+ photo:'Photo',uploadPhoto:'Upload photo',removePhoto:'Remove photo',given:'Given names',surname:'Surnames',pref:'Preferred name',phone:'Phone',email:'Email',age:'Age',
+ addMember:'+ Member',allM:'Everyone',noCall:'No calling',withCall:'Has a calling',addCurrent:'+ Current calling',releaseBtn:'Release',relPending:'Release in progress',
+ since:'since',empty:'Nothing here yet.',loading:'Loading…',offline:'Could not reach the data yet. What you see may be out of date.',
+ nodb:'Could not verify your access. Please sign in again.',saved:'Saved',err:'Could not save',readonly:'Read only',
+ monthsAgo:'months since baptism',yearOn:'1 year',photoNA:'Only editors can upload photos.',count:'members',
+ bishItems:['Spiritual thought','Review of assignments','Callings and releases','Sacrament meeting: speakers, prayers and music','Members needing attention','Interviews and recommends','Missionary and temple work','Calendar and activities','Other business'],
+ councilItems:['Spiritual thought','Review of prior assignments','Member needs and ministering','Friends and new converts','Future missionaries','Temple and family history','Activities and calendar','Organization reports','New assignments'],
+ orgs:{bishopric:'Bishopric',clerks:'Clerks',eq:'Elders quorum',rs:'Relief Society',ss:'Sunday School',mission:'Missionary work',temple:'Temple and family history',activities:'Activities',music:'Music',other:'Other'},
+ pos:['Bishop','Bishopric first counselor','Bishopric second counselor','Ward clerk','Executive secretary','Assistant clerk','Elders quorum president','Elders quorum counselor','Elders quorum secretary','Relief Society president','Relief Society counselor','Relief Society secretary','Sunday School president','Sunday School teacher','Ward mission leader','Ward missionary','Temple and family history leader','Family history consultant','Music director','Pianist','Organist','Activities leader','FHE coordinator','Institute representative','Communication specialist']
+}};
+const BOARDS={
+ callings:{stages:[['proposed','Propuesto','Proposed'],['approved','Aprobado, por extender','Approved, to extend'],['extended','Extendido','Extended'],['accepted','Aceptado','Accepted'],['sustained','Sostenido','Sustained'],['setapart','Apartado','Set apart']]},
+ missionaries:{stages:[['interested','Interesado','Interested'],['preparing','Preparándose','Preparing'],['papers','Papeles en proceso','Papers in progress'],['submitted','Papeles enviados','Papers submitted'],['called','Llamamiento recibido','Call received'],['endowed','Investido','Endowed'],['field','En el campo','In the field']]},
+ converts:{stages:[['baptized','Bautizado','Baptized'],['confirmed','Confirmado','Confirmed'],['aaronic','Sacerdocio Aarónico','Aaronic Priesthood'],['limited','Recomendación de uso limitado','Limited-use recommend'],['serving','Con llamamiento','Serving in a calling'],['melch','Sacerdocio de Melquisedec','Melchizedek Priesthood'],['prep','Preparación para el templo','Temple preparation'],['endowed','Investido','Endowed']]}
+};
+const ORGS=['bishopric','clerks','eq','rs','ss','mission','temple','activities','music','other'];
+let VIEWS=['agendas','callings','missionaries','converts','directory','members'];
+let lang='es';try{lang=localStorage.getItem('bp-lang')||'es'}catch(e){}
+const t=k=>T[lang][k]??k;
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
+const fmtD=s=>{if(!s)return'';const d=new Date(s+'T12:00:00');return isNaN(d)?s:d.toLocaleDateString(lang==='es'?'es':'en-US',{day:'numeric',month:'short',year:'numeric'})};
+const S={members:[],callings:[],missionaries:[],converts:[],agendas:[]};
+let db=null,assets=null,canWrite=true,view='agendas',agId=null,q={},filt='all',draft=null,saveT=null,editingAg=false;
+const loaded={};
+function toast(m){const e=$('toast');e.textContent=m;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),1800)}
+const chains={};
+function put(path,data){if(!db||!canWrite)return Promise.resolve();chains[path]=(chains[path]||Promise.resolve()).then(()=>db.doc(path).set(data)).catch(e=>{toast(t('err'));if(e&&e.code==='invalid_argument'){canWrite=false;render()}});return chains[path]}
+function drop(path){if(!db||!canWrite)return;chains[path]=(chains[path]||Promise.resolve()).then(()=>db.doc(path).delete()).catch(()=>toast(t('err')))}
+const strip=o=>{const c={...o};delete c.id;return c};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const mById=id=>S.members.find(m=>m.id===id);
+const mName=m=>m?(m.pref||((m.given||'').split(' ')[0]+' '+(m.surname||'').split(' ')[0])).trim():'';
+const mFull=m=>m?((m.given||'')+' '+(m.surname||'')).trim():'';
+function avatar(m,cls,fallbackName){const n=m?mName(m):(fallbackName||'?');if(m&&m.photo)return `<img class="av ${cls||''}" alt="" src="/_blob/${esc(encodeURIComponent(m.photo))}">`;const i=n.split(/\s+/).map(w=>w[0]||'').slice(0,2).join('').toUpperCase();return `<span class="av ${cls||''}" aria-hidden="true">${esc(i)}</span>`}
+const stLabel=(b,k)=>{const s=BOARDS[b].stages.find(x=>x[0]===k);return s?(lang==='es'?s[1]:s[2]):k};
+function activeCallings(mid){return S.callings.filter(c=>c.kind!=='release'&&c.done&&!c.released&&c.memberId===mid)}
+
+/* ---------- shell ---------- */
+function shell(){
+ document.documentElement.lang=lang;
+ $('ttl').innerHTML=`${lang==='es'?'Obispado':'Bishopric'}<small>${esc(t('sub'))}</small>`;
+ $('l-es').setAttribute('aria-pressed',lang==='es');$('l-en').setAttribute('aria-pressed',lang==='en');
+ $('nav').innerHTML=VIEWS.map(v=>`<a href="#${v}" class="${v===view?'on':''}">${esc(t(v))}</a>`).join('');
+ $('dl-mem').innerHTML=S.members.map(m=>`<option value="${esc(mFull(m))}">`).join('');
+ $('dl-pos').innerHTML=t('pos').map(p=>`<option value="${esc(p)}">`).join('');
+ document.title=(lang==='es'?'Obispado':'Bishopric')+' YSA 14';
+}
+function render(){shell();({agendas:rAgendas,callings:()=>rBoard('callings'),missionaries:()=>rBoard('missionaries'),converts:()=>rBoard('converts'),directory:rDir,members:rMembers})[view]()}
+function route(){const h=location.hash.slice(1);view=VIEWS.includes(h)?h:VIEWS[0];editingAg=false;render()}
+
+/* ---------- agendas ---------- */
+function rAgendas(){
+ const list=[...S.agendas].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+ if(agId&&!list.find(a=>a.id===agId))agId=null;
+ if(!agId&&list.length)agId=list[0].id;
+ const cur=list.find(a=>a.id===agId);
+ if(!editingAg)draft=cur?JSON.parse(JSON.stringify(cur)):null;
+ $('view').innerHTML=`<div class="bar"><h2>${esc(t('agendas'))}</h2>${canWrite?`<button class="pri" data-act="newag" data-type="bishopric">${esc(t('newBish'))}</button><button data-act="newag" data-type="council">${esc(t('newCouncil'))}</button>`:''}</div>
+ ${list.length?`<div class="ag"><div class="aglist">${list.map(a=>`<button data-act="pickag" data-id="${esc(a.id)}" class="${a.id===agId?'on':''}"><b>${esc(fmtD(a.date))}</b><span class="small mut">${esc(t(a.type==='council'?'council':'bish'))}</span></button>`).join('')}</div><div id="sheet">${draft?sheet():''}</div></div>`:`<div class="empty">${esc(t('noAg'))}</div>`}`;
+}
+function sheet(){
+ const a=draft,ro=canWrite?'':'disabled';
+ const fld=(k,l,type)=>`<label class="f">${esc(t(l))}<input ${ro} data-f="${k}" ${type?`type="${type}"`:''} value="${esc(a[k])}"></label>`;
+ return `<div class="sheet"><h3>${esc(t(a.type==='council'?'council':'bish'))}</h3><div class="mut">${esc(fmtD(a.date))}</div>
+ <div class="f2">${fld('date','date','date')}${fld('presiding','presiding')}${fld('conducting','conducting')}${fld('attend','attend')}${fld('op','op')}${fld('cp','cp')}</div>
+ <h4 class="sec">${esc(t('items'))}</h4>
+ ${(a.items||[]).map((it,i)=>`<div class="item"><span class="n">${i+1}</span><div><input ${ro} class="t" data-it="${i}" data-k="t" value="${esc(it.t)}" aria-label="${esc(t('items'))} ${i+1}"><textarea ${ro} data-it="${i}" data-k="n" rows="2" placeholder="${esc(t('notes'))}">${esc(it.n)}</textarea>${feed(it.t,a.type)}</div>${canWrite?`<div class="ctl"><button class="ghost sm" data-act="itup" data-i="${i}" aria-label="↑">↑</button><button class="ghost sm" data-act="itdel" data-i="${i}" aria-label="${esc(t('del'))}">✕</button></div>`:'<span></span>'}</div>`).join('')}
+ ${canWrite?`<button class="sm" data-act="itadd">${esc(t('addItem'))}</button>`:''}
+ <h4 class="sec">${esc(t('actions'))}</h4>
+ ${(a.actions||[]).map((x,i)=>`<div class="act"><input ${ro} type="checkbox" data-ac="${i}" data-k="done" ${x.done?'checked':''} aria-label="✓"><input ${ro} data-ac="${i}" data-k="t" value="${esc(x.t)}" placeholder="${esc(t('task'))}"><input ${ro} class="who2" data-ac="${i}" data-k="who" value="${esc(x.who)}" placeholder="${esc(t('who'))}" list="dl-mem">${canWrite?`<button class="ghost sm" data-act="acdel" data-i="${i}" aria-label="${esc(t('del'))}">✕</button>`:''}</div>`).join('')}
+ ${canWrite?`<button class="sm" data-act="acadd">${esc(t('addAct'))}</button>`:''}
+ <div class="bar" style="margin-top:26px"><span style="flex:1"></span><button data-act="copyag">${esc(t('copy'))}</button>${canWrite?`<button class="danger" data-act="delag">${esc(t('del'))}</button>`:''}</div></div>`;
+}
+function feedList(arr,fn){return arr.length?`<ul>${arr.map(fn).join('')}</ul>`:`<div class="mut small">${esc(t('empty'))}</div>`}
+function feed(title,type){
+ const low=(title||'').toLowerCase();
+ const nm=c=>esc(c.memberId?mName(mById(c.memberId)):c.name);
+ if(/llamamiento|calling/.test(low)){
+  const g=st=>S.callings.filter(c=>!c.done&&st.includes(c.stage));
+  const li=c=>`<li>${c.kind==='release'?`<span class="tag">${esc(t('release'))}</span> `:''}${nm(c)}: ${esc(c.position)} <span class="mut">(${esc(stLabel('callings',c.stage))})</span></li>`;
+  return `<div class="feed"><b>${esc(t('fromBoard'))}</b><div class="small" style="margin-top:4px"><b>${esc(t('toDiscuss'))}</b>${feedList(g(['proposed']),li)}<b>${esc(t('toExtend'))}</b>${feedList(g(['approved','extended']),li)}<b>${esc(t('toSustain'))}</b>${feedList(g(['accepted']),li)}<b>${esc(t('toSetApart'))}</b>${feedList(g(['sustained']),li)}</div></div>`;
+ }
+ const bd=/misioner|missionar/.test(low)?'missionaries':/convers|convert/.test(low)?'converts':null;
+ if(bd){const arr=S[bd].filter(c=>!c.done);return `<div class="feed"><b>${esc(t('fromBoard'))}: ${esc(t(bd))}</b>${feedList(arr,c=>`<li>${nm(c)} <span class="mut">(${esc(stLabel(bd,c.stage))})</span></li>`)}</div>`}
+ return '';
+}
+function agText(){
+ const a=draft,L=[t(a.type==='council'?'council':'bish')+' — '+fmtD(a.date)];
+ [['presiding','presiding'],['conducting','conducting'],['attend','attend'],['op','op'],['cp','cp']].forEach(([k,l])=>{if(a[k])L.push(t(l)+': '+a[k])});
+ L.push('',t('items')+':');(a.items||[]).forEach((it,i)=>{L.push(`${i+1}. ${it.t}`);if(it.n)L.push('   '+it.n.replace(/\n/g,'\n   '))});
+ if((a.actions||[]).length){L.push('',t('actions')+':');a.actions.forEach(x=>L.push(`[${x.done?'x':' '}] ${x.t}${x.who?' — '+x.who:''}`))}
+ return L.join('\n');
+}
+function saveAg(now){editingAg=true;clearTimeout(saveT);const go=()=>{const d=JSON.parse(JSON.stringify(draft));put('agendas/'+d.id,strip(d)).then(()=>{if(!saveT)editingAg=false});saveT=null};if(now)go();else saveT=setTimeout(go,700)}
+function newAgenda(type){
+ const prev=[...S.agendas].filter(a=>a.type===type).sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];
+ const a={id:uid(),type,date:today(),presiding:prev?.presiding||'',conducting:'',attend:prev?.attend||'',op:'',cp:'',items:t(type==='council'?'councilItems':'bishItems').map(x=>({t:x,n:''})),actions:(prev?.actions||[]).filter(x=>!x.done).map(x=>({...x})),created:Date.now()};
+ S.agendas.push(a);agId=a.id;editingAg=false;put('agendas/'+a.id,strip(a));render();
+}
+
+/* ---------- boards ---------- */
+function rBoard(b){
+ const st=BOARDS[b].stages,srch=(q[b]||'').toLowerCase();
+ const all=S[b].filter(c=>!srch||JSON.stringify([c.name,c.position,c.notes,mFull(mById(c.memberId))]).toLowerCase().includes(srch));
+ const open=all.filter(c=>!c.done),arch=all.filter(c=>c.done&&b!=='callings');
+ $('view').innerHTML=`<div class="bar"><h2>${esc(t(b))}</h2><input type="search" id="srch" data-b="${b}" placeholder="${esc(t('search'))}" value="${esc(q[b]||'')}">${canWrite?`<button class="pri" data-act="newcard" data-b="${b}">${esc(t('add'))}</button>`:''}</div>
+ <div class="board">${st.map(([k],si)=>{const cs=open.filter(c=>c.stage===k).sort((x,y)=>(y.updated||0)-(x.updated||0));return `<div class="colm" data-drop="${k}" data-b="${b}"><h3>${esc(stLabel(b,k))}<span>${cs.length}</span></h3>${cs.map(c=>card(b,c,si,st.length)).join('')}</div>`}).join('')}</div>
+ ${arch.length?`<details class="arch"><summary>${esc(t('archived'))} (${arch.length})</summary><div class="grid" style="margin-top:10px">${arch.map(c=>`<div class="card"><b>${esc(c.memberId?mName(mById(c.memberId)):c.name)}</b><div class="meta">${esc(stLabel(b,c.stage))}</div>${canWrite?`<div class="acts"><button class="sm" data-act="restore" data-b="${b}" data-id="${esc(c.id)}">${esc(t('restore'))}</button></div>`:''}</div>`).join('')}</div></details>`:''}`;
+ const s=$('srch');s.oninput=()=>{q[b]=s.value;const p=s.selectionStart;rBoard(b);const n=$('srch');n.focus();n.setSelectionRange(p,p)};
+}
+function card(b,c,si,n){
+ const m=mById(c.memberId),nm=m?mName(m):c.name;
+ let line='',meta=[];
+ if(b==='callings'){line=`<div class="pos">${c.kind==='release'?`<span class="tag">${esc(t('release'))}</span> `:''}${esc(c.position)}</div>`;if(c.extender)meta.push(t('extender')+': '+c.extender)}
+ if(b==='missionaries'){if(c.mission)line=`<div class="pos">${esc(c.mission)}</div>`;if(c.extender)meta.push(t('helper')+': '+c.extender)}
+ if(b==='converts'&&c.date){const mo=Math.floor((Date.now()-new Date(c.date+'T12:00:00'))/2.63e9);line=`<div class="pos">${esc(mo)} ${esc(t('monthsAgo'))}</div>`;const y=new Date(c.date+'T12:00:00');y.setFullYear(y.getFullYear()+1);meta.push(t('yearOn')+': '+fmtD(y.toISOString().slice(0,10)));if(c.extender)meta.push(t('ministers')+': '+c.extender)}
+ if(b!=='converts'&&c.date)meta.push(fmtD(c.date));
+ const last=b==='callings'?(c.kind==='release'?si>=4:si===n-1):si===n-1;
+ return `<div class="card" ${canWrite?'draggable="true"':''} data-card="${esc(c.id)}" data-b="${b}"><div class="who">${avatar(m,'',c.name)}<div><b>${esc(nm||'—')}</b>${line}</div></div>${meta.length?`<div class="meta">${esc(meta.join(' · '))}</div>`:''}${c.notes?`<div class="note">${esc(c.notes)}</div>`:''}
+ ${canWrite?`<div class="acts">${si>0?`<button class="sm" data-act="mv" data-d="-1" data-b="${b}" data-id="${esc(c.id)}" aria-label="←">←</button>`:''}${si<n-1?`<button class="sm" data-act="mv" data-d="1" data-b="${b}" data-id="${esc(c.id)}" aria-label="→">→</button>`:''}<button class="sm ghost" data-act="editcard" data-b="${b}" data-id="${esc(c.id)}">${esc(t('edit'))}</button>${last?`<button class="sm pri" data-act="done" data-b="${b}" data-id="${esc(c.id)}">${esc(t('complete'))}</button>`:''}</div>`:''}</div>`;
+}
+function setStage(b,id,stage){const c=S[b].find(x=>x.id===id);if(!c||c.stage===stage)return;c.stage=stage;c.updated=Date.now();put(b+'/'+id,strip(c));render()}
+function complete(b,id){
+ const c=S[b].find(x=>x.id===id);if(!c)return;c.done=true;c.doneAt=today();c.updated=Date.now();if(b==='callings'&&c.kind!=='release'&&!c.since)c.since=today();put(b+'/'+id,strip(c));
+ if(b==='callings'&&c.kind==='release'&&c.linked){const o=S.callings.find(x=>x.id===c.linked);if(o){o.released=true;o.releasedAt=today();delete o.relPending;put('callings/'+o.id,strip(o))}}
+render();
+}
+/* card dialog */
+function cardDlg(b,id,preset){
+ const c=id?S[b].find(x=>x.id===id):{id:uid(),stage:BOARDS[b].stages[0][0],kind:'call',org:'other',...(preset||{})};
+ if(!c)return;
+ const m=mById(c.memberId),mv=m?mFull(m):(c.name||'');
+ const opt=(arr,v)=>arr.map(([k,l])=>`<option value="${esc(k)}" ${k===v?'selected':''}>${esc(l)}</option>`).join('');
+ let ex='';
+ if(b==='callings')ex=`<label class="f">${esc(t('position'))}<input id="c-pos" list="dl-pos" value="${esc(c.position)}"></label><div class="f2" style="margin:0"><label class="f">${esc(t('org'))}<select id="c-org">${opt(ORGS.map(o=>[o,t('orgs')[o]]),c.org)}</select></label><label class="f">${esc(t('kind'))}<select id="c-kind">${opt([['call',t('call')],['release',t('release')]],c.kind)}</select></label></div><label class="f">${esc(t('extender'))}<input id="c-ext" value="${esc(c.extender)}"></label>`;
+ if(b==='missionaries')ex=`<label class="f">${esc(t('mission'))}<input id="c-mis" value="${esc(c.mission)}"></label><label class="f">${esc(t('helper'))}<input id="c-ext" value="${esc(c.extender)}"></label>`;
+ if(b==='converts')ex=`<label class="f">${esc(t('ministers'))}<input id="c-ext" value="${esc(c.extender)}"></label>`;
+ const showStage=!(b==='callings'&&c.done);
+ $('dlg').innerHTML=`<h3>${esc(t(b))}</h3><div style="display:grid;gap:10px">
+ <label class="f">${esc(t('member'))}<input id="c-mem" list="dl-mem" value="${esc(mv)}" autocomplete="off"></label>${ex}
+ <div class="f2" style="margin:0">${showStage?`<label class="f">${esc(t('stage'))}<select id="c-st">${opt(BOARDS[b].stages.map(s=>[s[0],lang==='es'?s[1]:s[2]]),c.stage)}</select></label>`:''}<label class="f">${esc(t(b==='converts'?'baptism':'target'))}<input id="c-date" type="date" value="${esc(b==='callings'&&c.done?c.since:c.date)}"></label></div>
+ <label class="f">${esc(t('notes'))}<textarea id="c-notes" rows="3">${esc(c.notes)}</textarea></label></div>
+ <div class="row">${id?`<button class="danger" data-act="delcard" data-b="${b}" data-id="${esc(c.id)}">${esc(t('del'))}</button>`:''}<span class="sp"></span><button data-act="close">${esc(t('cancel'))}</button><button class="pri" id="c-save">${esc(t('save'))}</button></div>`;
+ openDlg();
+ $('c-save').onclick=()=>{
+  const nv=$('c-mem').value.trim(),mm=S.members.find(x=>mFull(x).toLowerCase()===nv.toLowerCase());
+  c.memberId=mm?mm.id:'';c.name=mm?mFull(mm):nv;
+  const g=i=>$(i)?$(i).value.trim():undefined;
+  if(b==='callings'){c.position=g('c-pos');c.org=g('c-org');c.kind=g('c-kind')}
+  if(b==='missionaries')c.mission=g('c-mis');
+  if($('c-ext'))c.extender=g('c-ext');
+  if($('c-st'))c.stage=g('c-st');
+  if(b==='callings'&&c.done)c.since=g('c-date');else c.date=g('c-date');
+  c.notes=$('c-notes').value;c.updated=Date.now();
+  if(!S[b].includes(c))S[b].push(c);
+  put(b+'/'+c.id,strip(c));closeDlg();render();
+ };
+}
+
+/* ---------- directory ---------- */
+function rDir(){
+ const srch=(q.dir||'').toLowerCase();
+ const act=S.callings.filter(c=>c.kind!=='release'&&c.done&&!c.released).filter(c=>!srch||(c.position+' '+c.name+' '+mFull(mById(c.memberId))).toLowerCase().includes(srch));
+ $('view').innerHTML=`<div class="bar"><h2>${esc(t('directory'))}</h2><input type="search" id="srch" placeholder="${esc(t('search'))}" value="${esc(q.dir||'')}">${canWrite?`<button class="pri" data-act="addcur">${esc(t('addCurrent'))}</button>`:''}</div>
+ ${act.length?ORGS.map(o=>{const cs=act.filter(c=>(c.org||'other')===o);return cs.length?`<h3 class="org">${esc(t('orgs')[o])}</h3><div class="grid">${cs.map(dirCard).join('')}</div>`:''}).join(''):`<div class="empty">${esc(t('empty'))}</div>`}`;
+ const s=$('srch');s.oninput=()=>{q.dir=s.value;const p=s.selectionStart;rDir();const n=$('srch');n.focus();n.setSelectionRange(p,p)};
+}
+function dirCard(c){
+ const m=mById(c.memberId);
+ return `<div class="card"><div class="who">${avatar(m,'lg',c.name)}<div><b>${esc(m?mName(m):c.name)}</b><div class="pos">${esc(c.position)}</div>${c.since?`<div class="meta">${esc(t('since'))} ${esc(fmtD(c.since))}</div>`:''}</div></div>
+ <div class="meta" style="margin-top:8px">${m&&m.phone?`${esc(t('phone'))}: <a href="tel:${esc(m.phone.replace(/[^0-9+]/g,''))}">${esc(m.phone)}</a><br>`:''}${m&&m.email?`${esc(t('email'))}: <a href="mailto:${esc(m.email)}">${esc(m.email)}</a>`:''}</div>
+ ${c.relPending?`<div style="margin-top:6px"><span class="tag alt">${esc(t('relPending'))}</span></div>`:''}
+ ${canWrite?`<div class="acts">${m?`<button class="sm ghost" data-act="editmem" data-id="${esc(m.id)}">${esc(t('member'))}</button>`:''}<button class="sm ghost" data-act="editcard" data-b="callings" data-id="${esc(c.id)}">${esc(t('edit'))}</button>${c.relPending?'':`<button class="sm" data-act="rel" data-id="${esc(c.id)}">${esc(t('releaseBtn'))}</button>`}</div>`:''}</div>`;
+}
+
+/* ---------- members ---------- */
+function rMembers(){
+ const srch=(q.mem||'').toLowerCase();
+ let ms=[...S.members].sort((a,b)=>mFull(a).localeCompare(mFull(b)));
+ if(srch)ms=ms.filter(m=>(mFull(m)+' '+(m.pref||'')+' '+(m.phone||'')+' '+(m.email||'')).toLowerCase().includes(srch));
+ if(filt!=='all')ms=ms.filter(m=>(activeCallings(m.id).length>0)===(filt==='with'));
+ $('view').innerHTML=`<div class="bar"><h2>${esc(t('members'))} <span class="mut small">${ms.length} ${esc(t('count'))}</span></h2><input type="search" id="srch" placeholder="${esc(t('search'))}" value="${esc(q.mem||'')}"><select id="filt"><option value="all">${esc(t('allM'))}</option><option value="none" ${filt==='none'?'selected':''}>${esc(t('noCall'))}</option><option value="with" ${filt==='with'?'selected':''}>${esc(t('withCall'))}</option></select>${canWrite?`<button class="pri" data-act="newmem">${esc(t('addMember'))}</button>`:''}</div>
+ ${ms.length?`<div class="grid">${ms.map(m=>{const cs=activeCallings(m.id);return `<button class="person" data-act="editmem" data-id="${esc(m.id)}">${avatar(m,'lg')}<span><b>${esc(mFull(m))}</b><span class="c">${esc([m.gender,m.age?m.age+' '+(lang==='es'?'años':'yrs'):''].filter(Boolean).join(' · '))}${m.phone?' · '+esc(m.phone):''}</span>${cs.length?`<span class="c" style="color:var(--blue2);font-weight:700">${esc(cs.map(c=>c.position).join(', '))}</span>`:''}</span></button>`}).join('')}</div>`:`<div class="empty">${esc(t('empty'))}</div>`}`;
+ const s=$('srch');s.oninput=()=>{q.mem=s.value;const p=s.selectionStart;rMembers();const n=$('srch');n.focus();n.setSelectionRange(p,p)};
+ $('filt').onchange=e=>{filt=e.target.value;rMembers()};
+}
+function memDlg(id){
+ const m=id?{...mById(id)}:{id:uid(),given:'',surname:''};
+ if(!m.id)return;
+ const ro=canWrite?'':'disabled';
+ const f=(k,l,type)=>`<label class="f">${esc(t(l))}<input ${ro} id="m-${k}" ${type?`type="${type}"`:''} value="${esc(m[k])}"></label>`;
+ const cs=activeCallings(m.id);
+ $('dlg').innerHTML=`<h3>${esc(mFull(m)||t('member'))}</h3>
+ <div style="display:flex;gap:14px;align-items:center;margin-bottom:12px"><span id="m-av">${avatar(m,'xl')}</span><div style="display:grid;gap:6px">${canWrite&&assets?`<label class="f"><span>${esc(t('uploadPhoto'))}</span><input type="file" id="m-file" accept="image/*"></label>${m.photo?`<button class="sm ghost" id="m-rm">${esc(t('removePhoto'))}</button>`:''}`:`<span class="small mut">${esc(t('photoNA'))}</span>`}</div></div>
+ ${cs.length?`<div class="small" style="margin-bottom:10px"><b>${esc(t('callings'))}:</b> ${esc(cs.map(c=>c.position).join(', '))}</div>`:''}
+ <div style="display:grid;gap:10px"><div class="f2" style="margin:0">${f('given','given')}${f('surname','surname')}${f('pref','pref')}${f('phone','phone','tel')}${f('email','email','email')}${f('age','age','number')}</div>
+ <label class="f">${esc(t('notes'))}<textarea ${ro} id="m-notes" rows="3">${esc(m.notes)}</textarea></label></div>
+ <div class="row">${id&&canWrite?`<button class="danger" id="m-del">${esc(t('del'))}</button>`:''}<span class="sp"></span><button data-act="close">${esc(t('cancel'))}</button>${canWrite?`<button class="pri" id="m-save">${esc(t('save'))}</button>`:''}</div>`;
+ openDlg();
+ if($('m-file'))$('m-file').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const blob=await shrink(file);const r=await assets.upload(blob);const old=m.photo;m.photo=r.id;$('m-av').innerHTML=avatar(m,'xl');if(old)try{await assets.delete(old)}catch(_){}}catch(err){toast(t('err'))}};
+ if($('m-rm'))$('m-rm').onclick=async()=>{const old=m.photo;delete m.photo;$('m-av').innerHTML=avatar(m,'xl');if(old)try{await assets.delete(old)}catch(_){}};
+ if($('m-save'))$('m-save').onclick=()=>{['given','surname','pref','phone','email'].forEach(k=>m[k]=$('m-'+k).value.trim());const a=parseInt($('m-age').value,10);m.age=isNaN(a)?'':a;m.notes=$('m-notes').value;
+  const i=S.members.findIndex(x=>x.id===m.id);if(i>=0)S.members[i]=m;else S.members.push(m);put('members/'+m.id,strip(m));closeDlg();render()};
+ if($('m-del'))$('m-del').onclick=e=>{if(e.target.dataset.sure){S.members=S.members.filter(x=>x.id!==m.id);drop('members/'+m.id);closeDlg();render()}else{e.target.dataset.sure=1;e.target.textContent=t('sure')}};
+}
+async function shrink(file){
+ const url=URL.createObjectURL(file);
+ try{const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url});
+  const s=Math.min(1,480/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  return await new Promise(r=>c.toBlob(r,'image/jpeg',.85))}finally{URL.revokeObjectURL(url)}
+}
+
+/* ---------- dialog + events ---------- */
+let lastFocus=null;
+function openDlg(){lastFocus=document.activeElement;$('ov').classList.add('show');const f=$('dlg').querySelector('input,select,textarea');if(f)f.focus()}
+function closeDlg(){$('ov').classList.remove('show');$('dlg').innerHTML='';if(lastFocus&&document.contains(lastFocus))lastFocus.focus()}
+$('ov').addEventListener('click',e=>{if(e.target.id==='ov')closeDlg()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('ov').classList.contains('show'))closeDlg()});
+document.addEventListener('click',e=>{
+ const l=e.target.closest('[data-lang]');if(l){lang=l.dataset.lang;try{localStorage.setItem('bp-lang',lang)}catch(_){}render();return}
+ const el=e.target.closest('[data-act]');if(!el)return;
+ const a=el.dataset.act,b=el.dataset.b,id=el.dataset.id,i=+el.dataset.i;
+ if(a==='close')closeDlg();
+ else if(a==='newag')newAgenda(el.dataset.type);
+ else if(a==='pickag'){if(saveT)saveAg(true);agId=id;editingAg=false;rAgendas()}
+ else if(a==='itadd'){draft.items.push({t:'',n:''});saveAg(true);rSheet()}
+ else if(a==='itdel'){draft.items.splice(i,1);saveAg(true);rSheet()}
+ else if(a==='itup'&&i>0){const x=draft.items.splice(i,1)[0];draft.items.splice(i-1,0,x);saveAg(true);rSheet()}
+ else if(a==='acadd'){(draft.actions=draft.actions||[]).push({t:'',who:'',done:false});saveAg(true);rSheet()}
+ else if(a==='acdel'){draft.actions.splice(i,1);saveAg(true);rSheet()}
+ else if(a==='copyag'){navigator.clipboard.writeText(agText()).then(()=>toast(t('copied')),()=>{$('dlg').innerHTML=`<h3>${esc(t('copy'))}</h3><textarea rows="14" readonly>${esc(agText())}</textarea><div class="row"><button data-act="close">OK</button></div>`;openDlg()})}
+ else if(a==='delag'){if(el.dataset.sure){S.agendas=S.agendas.filter(x=>x.id!==draft.id);drop('agendas/'+draft.id);clearTimeout(saveT);saveT=null;agId=null;editingAg=false;render()}else{el.dataset.sure=1;el.textContent=t('sure')}}
+ else if(a==='newcard')cardDlg(b);
+ else if(a==='editcard')cardDlg(b,id);
+ else if(a==='delcard'){if(el.dataset.sure){S[b]=S[b].filter(x=>x.id!==id);drop(b+'/'+id);closeDlg();render()}else{el.dataset.sure=1;el.textContent=t('sure')}}
+ else if(a==='mv'){const st=BOARDS[b].stages.map(s=>s[0]),c=S[b].find(x=>x.id===id);const j=st.indexOf(c.stage)+(+el.dataset.d);if(j>=0&&j<st.length)setStage(b,id,st[j])}
+ else if(a==='done')complete(b,id);
+ else if(a==='restore'){const c=S[b].find(x=>x.id===id);c.done=false;c.updated=Date.now();put(b+'/'+id,strip(c));render()}
+ else if(a==='addcur')cardDlg('callings',null,{stage:'setapart',done:true,since:today()});
+ else if(a==='rel'){const o=S.callings.find(x=>x.id===id);if(!o)return;o.relPending=true;put('callings/'+o.id,strip(o));const r={id:uid(),kind:'release',stage:'proposed',linked:o.id,memberId:o.memberId,name:o.name,position:o.position,org:o.org,updated:Date.now()};S.callings.push(r);put('callings/'+r.id,strip(r));toast(t('saved'));render()}
+ else if(a==='newmem')memDlg();
+ else if(a==='editmem')memDlg(id);
+});
+function rSheet(){const s=$('sheet');if(s)s.innerHTML=sheet()}
+document.addEventListener('input',e=>{
+ if(!draft||!e.target.closest('#sheet'))return;const x=e.target;
+ if(x.dataset.f){draft[x.dataset.f]=x.value}
+ else if(x.dataset.it!==undefined){draft.items[+x.dataset.it][x.dataset.k]=x.value}
+ else if(x.dataset.ac!==undefined){draft.actions[+x.dataset.ac][x.dataset.k]=x.type==='checkbox'?x.checked:x.value}
+ else return;
+ saveAg(x.type==='checkbox'||x.type==='date');
+ if(x.dataset.f==='date'){const b=document.querySelector('.aglist button.on b');if(b)b.textContent=fmtD(x.value)}
+});
+document.addEventListener('dragstart',e=>{const c=e.target.closest&&e.target.closest('[data-card]');if(c){e.dataTransfer.setData('text/plain',c.dataset.b+'|'+c.dataset.card);e.dataTransfer.effectAllowed='move'}});
+document.addEventListener('dragover',e=>{const z=e.target.closest&&e.target.closest('[data-drop]');if(z){e.preventDefault();z.classList.add('over')}});
+document.addEventListener('dragleave',e=>{const z=e.target.closest&&e.target.closest('[data-drop]');if(z&&!z.contains(e.relatedTarget))z.classList.remove('over')});
+document.addEventListener('drop',e=>{const z=e.target.closest&&e.target.closest('[data-drop]');if(!z)return;e.preventDefault();z.classList.remove('over');const [b,id]=(e.dataTransfer.getData('text/plain')||'').split('|');if(b===z.dataset.b&&id)setStage(b,id,z.dataset.drop)});
+window.addEventListener('hashchange',route);
+
+/* ---------- data ---------- */
+function setStatus(m){$('status').textContent=m||''}
+async function boot(){
+ route();
+ db=await claude.use('db');
+ if(!db){setStatus(t('nodb'));canWrite=false;render();return}
+ try{const u=await claude.use('user');if(u&&u.role==='member'){VIEWS=['directory'];canWrite=false;route()}else if(u&&u.can){const w=await u.can('data.write');if(w===false)canWrite=false}}catch(_){}
+ try{assets=await claude.use('assets')}catch(_){assets=null}
+ const timer=setTimeout(()=>{if(Object.keys(loaded).length<5)setStatus(t('offline'))},10000);
+ ['members','callings','missionaries','converts','agendas'].forEach(col=>{
+  db.collection(col).onSnapshot(s=>{
+   S[col]=s.docs.map(d=>({id:d.id,...JSON.parse(JSON.stringify(d.data()))}));
+   if(!s.metadata.fromCache)loaded[col]=1;
+   if(Object.keys(loaded).length>=5){clearTimeout(timer);setStatus(canWrite?'':t('readonly'))}
+   if(col==='agendas'&&view==='agendas'){const f=document.activeElement;if(editingAg||(f&&f.closest&&f.closest('#sheet')))return}
+   if($('ov').classList.contains('show')){shell();return}
+   const f=document.activeElement;if(f&&f.id==='srch')return;
+   render();
+  },err=>{clearTimeout(timer);setStatus(t('offline'))});
+ });
+}
+setStatus(t('loading'));
+boot();
+}
+</script>
+</body>
+</html>
