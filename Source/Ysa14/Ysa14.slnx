@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/Nuvol9-DSM/">
+    <Project Path="../Nuvol9-DSM/NVL9.DSM.Core/NVL9.DSM.Core.csproj" />
+  </Folder>
+  <Project Path="Ysa14.Data/Ysa14.Data.csproj" />
+  <Project Path="Ysa14.Data.Entity/Ysa14.Data.Entity.csproj" />
+  <Project Path="Ysa14.Data.Repository/Ysa14.Data.Repository.csproj" />
+  <Project Path="Ysa14.DataAccess/Ysa14.DataAccess.csproj" />
+</Solution>
