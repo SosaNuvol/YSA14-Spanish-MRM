@@ -21,3 +21,6 @@ TestResults/
 Database/Scripts/deploy/logs/*
 !Database/Scripts/deploy/logs/.gitkeep
 appsettings.*.local.json
+
+# Local publish output (deploy/Publish-Ysa14ApiProd.ps1)
+Deployments/

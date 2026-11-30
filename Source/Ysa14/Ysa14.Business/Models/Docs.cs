@@ -1,0 +1,125 @@
+namespace Ysa14.Business.Models;
+
+// The page works with one JSON document per row. These DTOs keep the page's field names (camelCase on the wire),
+// so the page's data model does not change; the facades map them to and from the YSA tables. Dates are
+// "yyyy-MM-dd" strings, as the page uses them; "updated" and "created" are Unix milliseconds.
+
+/// <summary>A ward member (YSA.Members). Members (non-admins) only receive name, phone, email and photo.</summary>
+public sealed class MemberDoc
+{
+    public string Id { get; set; } = "";
+    public string? Given { get; set; }
+    public string? Surname { get; set; }
+    public string? Pref { get; set; }
+    public string? Gender { get; set; }
+    public int? Age { get; set; }
+    public string? Phone { get; set; }
+    public string? Email { get; set; }
+    public string? Notes { get; set; }
+    /// <summary>Photo proxy (YSPH:...), served at /api/photos/{photo}.</summary>
+    public string? Photo { get; set; }
+    public long? Updated { get; set; }
+}
+
+/// <summary>A calling or release on the callings board (YSA.Callings).</summary>
+public sealed class CallingDoc
+{
+    public string Id { get; set; } = "";
+    /// <summary>Member proxy, or empty when the person is not in the roster (then <see cref="Name"/>).</summary>
+    public string? MemberId { get; set; }
+    public string? Name { get; set; }
+    public string? Position { get; set; }
+    /// <summary>Organization code: bishopric, clerks, eq, rs, ss, mission, temple, activities, music, other.</summary>
+    public string? Org { get; set; }
+    /// <summary>call or release.</summary>
+    public string? Kind { get; set; }
+    public string? Stage { get; set; }
+    public string? Extender { get; set; }
+    public string? Date { get; set; }
+    public string? Since { get; set; }
+    public bool? Done { get; set; }
+    public string? DoneAt { get; set; }
+    public bool? Released { get; set; }
+    public string? ReleasedAt { get; set; }
+    public bool? RelPending { get; set; }
+    /// <summary>For a release: the calling proxy being released.</summary>
+    public string? Linked { get; set; }
+    public string? Notes { get; set; }
+    public long? Updated { get; set; }
+}
+
+/// <summary>A future missionary (YSA.MissionaryCandidates).</summary>
+public sealed class MissionaryDoc
+{
+    public string Id { get; set; } = "";
+    public string? MemberId { get; set; }
+    public string? Name { get; set; }
+    public string? Stage { get; set; }
+    public string? Mission { get; set; }
+    /// <summary>Who is helping them prepare.</summary>
+    public string? Extender { get; set; }
+    public string? Date { get; set; }
+    public bool? Done { get; set; }
+    public string? DoneAt { get; set; }
+    public string? Notes { get; set; }
+    public long? Updated { get; set; }
+}
+
+/// <summary>A new convert (YSA.NewConverts).</summary>
+public sealed class ConvertDoc
+{
+    public string Id { get; set; } = "";
+    public string? MemberId { get; set; }
+    public string? Name { get; set; }
+    public string? Stage { get; set; }
+    /// <summary>Baptism date.</summary>
+    public string? Date { get; set; }
+    /// <summary>Ministering brothers/sisters.</summary>
+    public string? Extender { get; set; }
+    public bool? Done { get; set; }
+    public string? DoneAt { get; set; }
+    public string? Notes { get; set; }
+    public long? Updated { get; set; }
+}
+
+/// <summary>A meeting agenda (YSA.Agendas with its items and actions).</summary>
+public sealed class AgendaDoc
+{
+    public string Id { get; set; } = "";
+    /// <summary>bishopric or council.</summary>
+    public string? Type { get; set; }
+    public string? Date { get; set; }
+    public string? Presiding { get; set; }
+    public string? Conducting { get; set; }
+    public string? Attend { get; set; }
+    public string? Op { get; set; }
+    public string? Cp { get; set; }
+    public List<AgendaItemDoc> Items { get; set; } = [];
+    public List<AgendaActionDoc> Actions { get; set; } = [];
+    public long? Created { get; set; }
+    public long? Updated { get; set; }
+}
+
+/// <summary>A topic: title and notes.</summary>
+public sealed class AgendaItemDoc
+{
+    public string? T { get; set; }
+    public string? N { get; set; }
+}
+
+/// <summary>An assignment: task, who, done.</summary>
+public sealed class AgendaActionDoc
+{
+    public string? T { get; set; }
+    public string? Who { get; set; }
+    public bool? Done { get; set; }
+}
+
+/// <summary>A stored photo.</summary>
+public sealed record PhotoDto(string Id, string Url, int SizeBytes, string ContentType);
+
+/// <summary>Photo bytes to send back.</summary>
+public sealed record PhotoContent(byte[] Content, string ContentType, string Sha256);
+
+/// <summary>The result of a save: the row's id and when it changed.</summary>
+public sealed record SavedDto(string Id, long Updated);

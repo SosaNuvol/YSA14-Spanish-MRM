@@ -1,0 +1,125 @@
+using System.Net.Http.Headers;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Ysa14.Business.Helpers;
+using Ysa14.WebApi.Host.Authorization;
+using Xunit;
+
+namespace Ysa14.Tests.Support;
+
+/// <summary>
+/// A fact that needs the Dev database. Set YSA14_TEST_DB to its connection string (Windows auth, for example
+/// Server=DESKTOP-GAHBRKG;Database=SOS_YSA14SP;Integrated Security=True;TrustServerCertificate=True) to run it.
+/// Never point it at Prod: the tests write rows and then delete them.
+/// </summary>
+public sealed class DbFactAttribute : FactAttribute
+{
+    public DbFactAttribute()
+    {
+        if (string.IsNullOrWhiteSpace(ApiFixture.ConnectionString))
+            Skip = "Set YSA14_TEST_DB to the Dev database connection string to run the integration tests.";
+        else if (ApiFixture.ConnectionString.Contains("SOLITMDB001", StringComparison.OrdinalIgnoreCase))
+            Skip = "YSA14_TEST_DB points at Prod. The integration tests only run against Dev.";
+    }
+}
+
+/// <summary>
+/// Runs the real API in memory against the Dev database, with the real Cloudflare Access handler checking tokens
+/// signed by a test key. Every row a test creates is tracked and deleted at the end.
+/// </summary>
+public sealed class ApiFixture : WebApplicationFactory<Program>
+{
+    public static string? ConnectionString => Environment.GetEnvironmentVariable("YSA14_TEST_DB");
+
+    public AccessTokens Tokens { get; } = new();
+    public string AdminEmail { get; } = $"ysa14-test-admin-{Guid.NewGuid():N}@example.test";
+    public string MemberEmail { get; } = $"ysa14-test-member-{Guid.NewGuid():N}@example.test";
+
+    private readonly List<string> _proxies = [];
+    private bool _adminSeeded;
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment("Testing");
+        builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["ConnectionStrings:DefaultConnection"] = ConnectionString,
+            ["Access:TeamDomain"] = AccessTokens.TeamDomain,
+            ["Access:Audience"] = AccessTokens.Audience,
+            ["Access:DevEmail"] = "",
+        }));
+        builder.ConfigureServices(services =>
+        {
+            services.RemoveAll<IAccessKeyStore>();
+            services.AddSingleton<IAccessKeyStore>(new TestKeyStore(Tokens));
+        });
+    }
+
+    /// <summary>A client signed in as <paramref name="email"/>; writes carry the app header unless told not to.</summary>
+    public HttpClient ClientFor(string? email, bool appHeader = true)
+    {
+        EnsureAdmin();
+        var client = CreateClient();
+        if (email is not null) client.DefaultRequestHeaders.Add(CloudflareAccessHandler.TokenHeader, Tokens.Create(email));
+        if (appHeader) client.DefaultRequestHeaders.Add("X-Requested-With", "ysa14");
+        client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+        return client;
+    }
+
+    /// <summary>A new proxy, remembered for cleanup.</summary>
+    public string NewProxy(string prefix)
+    {
+        var p = ProxyIds.New(prefix);
+        lock (_proxies) _proxies.Add(p);
+        return p;
+    }
+
+    public void Track(string proxy)
+    {
+        lock (_proxies) _proxies.Add(proxy);
+    }
+
+    private void EnsureAdmin()
+    {
+        if (_adminSeeded) return;
+        using var cn = new SqlConnection(ConnectionString);
+        cn.Open();
+        using var cmd = new SqlCommand("INSERT INTO YSA.AppUsers (Email, DisplayName, Role) VALUES (@e, N'Test admin', 'Admin');", cn);
+        cmd.Parameters.AddWithValue("@e", AdminEmail);
+        cmd.ExecuteNonQuery();
+        _adminSeeded = true;
+    }
+
+    public override async ValueTask DisposeAsync()
+    {
+        if (!string.IsNullOrWhiteSpace(ConnectionString))
+        {
+            await using var cn = new SqlConnection(ConnectionString);
+            await cn.OpenAsync();
+            const string sql = """
+                DECLARE @p TABLE (Proxy varchar(100) PRIMARY KEY);
+                INSERT INTO @p SELECT value FROM OPENJSON(@list);
+                DELETE i FROM YSA.AgendaItems i JOIN YSA.Agendas a ON a.AgendaID = i.AgendaId WHERE a.Proxy IN (SELECT Proxy FROM @p);
+                DELETE x FROM YSA.AgendaActions x JOIN YSA.Agendas a ON a.AgendaID = x.AgendaId WHERE a.Proxy IN (SELECT Proxy FROM @p);
+                DELETE FROM YSA.Agendas WHERE Proxy IN (SELECT Proxy FROM @p);
+                UPDATE YSA.Callings SET LinkedCallingId = NULL WHERE Proxy IN (SELECT Proxy FROM @p);
+                DELETE FROM YSA.Callings WHERE Proxy IN (SELECT Proxy FROM @p);
+                DELETE FROM YSA.MissionaryCandidates WHERE Proxy IN (SELECT Proxy FROM @p);
+                DELETE FROM YSA.NewConverts WHERE Proxy IN (SELECT Proxy FROM @p);
+                DELETE FROM YSA.Members WHERE Proxy IN (SELECT Proxy FROM @p);
+                DELETE FROM YSA.Photos WHERE Proxy IN (SELECT Proxy FROM @p);
+                DELETE FROM YSA.AppUsers WHERE Email IN (@admin, @member);
+                """;
+            await using var cmd = new SqlCommand(sql, cn);
+            cmd.Parameters.AddWithValue("@list", System.Text.Json.JsonSerializer.Serialize(_proxies));
+            cmd.Parameters.AddWithValue("@admin", AdminEmail);
+            cmd.Parameters.AddWithValue("@member", MemberEmail);
+            await cmd.ExecuteNonQueryAsync();
+        }
+        await base.DisposeAsync();
+    }
+}
