@@ -61,3 +61,19 @@ rows to Dev and delete them at the end. They refuse to run against SOLITMDB001.
 `app_offline.htm`, health check, `-Rollback`). Settings live in the app pool's environment, set with
 `deploy/Set-Ysa14ApiProdSecret.ps1`: `ConnectionStrings__DefaultConnection`, `Access__TeamDomain`,
 `Access__Audience`. Production deploys happen only with the owner's explicit go.
+
+### IIS app pool requirements
+
+The app pool `api-ysa14.nuvol9.com` must run **No Managed Code** with **Load User Profile = True**
+(Advanced Settings → Process Model). With it off, ASP.NET Core can't create its data-protection key ring and the
+site answers 404 for every route. To check or fix it on QUADITMAPP001:
+
+```powershell
+Import-Module WebAdministration
+Get-ItemProperty 'IIS:\AppPools\api-ysa14.nuvol9.com' -Name processModel.loadUserProfile
+Set-ItemProperty 'IIS:\AppPools\api-ysa14.nuvol9.com' -Name processModel.loadUserProfile -Value True
+Restart-WebAppPool 'api-ysa14.nuvol9.com'
+```
+
+The site listens on `http://localhost:7175` (7170 belongs to another site). The Cloudflare Tunnel route
+`api-ysa14.nuvol9.com → http://localhost:7175` publishes it.
