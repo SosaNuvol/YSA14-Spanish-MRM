@@ -1,0 +1,180 @@
+// Connects the page to the YSA14 API (SQL Server SOS_YSA14SP behind ASP.NET Core on IIS).
+// It provides the small `claude.use("db" | "user" | "assets")` interface the page was written against:
+//   db      collections members, callings, missionaries, converts, agendas (GET /api/{col}, PUT/DELETE /api/{col}/{id})
+//   user    GET /api/me (role "admin" or "member")
+//   assets  photos (POST /api/photos, DELETE /api/photos/{id}); admins only
+// Every API response is a DSM envelope; the data is in "payload". Ids are proxies made by the page (see uid() in
+// index.html). Writes send X-Requested-With: ysa14, which the API requires (CSRF guard).
+// When the page runs as a claude.ai artifact, the platform already defines window.claude and this file does nothing.
+(function () {
+  if (window.claude) return;
+
+  const COLLECTIONS = ['members', 'callings', 'missionaries', 'converts', 'agendas'];
+  const JSON_HEADERS = { 'Content-Type': 'application/json', 'X-Requested-With': 'ysa14' };
+  const POLL_MS = 20000;
+
+  let me = null;
+  const ready = fetch('/api/me', { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+    .then((r) => (r.ok ? r.json() : null))
+    .catch(() => null)
+    .then((env) => {
+      const p = env && env.payload;
+      me = p ? { email: p.email, role: String(p.role || '').toLowerCase() } : null;
+    });
+
+  // 401/403 mean the session ended or the person may not do this; 400 is a rejected value (the page shows an error).
+  const err = (status, body) => ({
+    code: status === 401 || status === 403 ? 'revoked' : status === 400 ? 'failed_precondition' : 'unavailable',
+    message: (body && body.message) || 'HTTP ' + status,
+    validationErrors: body && body.validationErrors,
+  });
+
+  async function call(method, url, body, headers) {
+    const r = await fetch(url, { method, headers: headers || JSON_HEADERS, body, credentials: 'same-origin' });
+    let env = null;
+    try {
+      env = await r.json();
+    } catch (_) {
+      env = null;
+    }
+    if (!r.ok) throw err(r.status, env);
+    return env ? env.payload : null;
+  }
+
+  // The API sends null for empty fields; the page expects them to be absent.
+  const clean = (o) => {
+    const r = {};
+    for (const [k, v] of Object.entries(o)) if (v !== null && v !== undefined) r[k] = v;
+    return r;
+  };
+
+  // Values the API would reject as the wrong type: the page keeps an empty age as ''.
+  const outgoing = (col, data) => {
+    const d = { ...data };
+    delete d.id;
+    if (col === 'members') d.age = d.age === '' || d.age === undefined || d.age === null ? null : Number(d.age);
+    return JSON.stringify(d);
+  };
+
+  const snapDoc = (x) => {
+    const { id, ...rest } = x;
+    const data = clean(rest);
+    return { id, exists: true, data: () => data, metadata: { fromCache: false, hasPendingWrites: false } };
+  };
+  const snapList = (rows) => {
+    const docs = rows.map(snapDoc);
+    return { docs, size: docs.length, empty: !docs.length, metadata: { fromCache: false, hasPendingWrites: false }, docChanges: () => [] };
+  };
+  const split = (path) => {
+    const p = path.split('/');
+    if (p.length !== 2 || !COLLECTIONS.includes(p[0])) throw new TypeError('Only collection/doc paths are supported: ' + path);
+    return p;
+  };
+  const listUrl = (col) => '/api/' + encodeURIComponent(col);
+  const docUrl = (col, id) => listUrl(col) + '/' + encodeURIComponent(id);
+
+  // Boards only admins may read. A member's page still subscribes to them, so it gets empty lists instead of 403s
+  // (the API refuses them either way).
+  const ADMIN_ONLY = ['missionaries', 'converts', 'agendas'];
+
+  const listeners = {}; // collection -> Set<{next, error, first}>
+  async function refresh(col) {
+    const set = listeners[col];
+    if (!set || !set.size) return;
+    let rows;
+    try {
+      rows = me && me.role !== 'admin' && ADMIN_ONLY.includes(col) ? [] : (await call('GET', listUrl(col))) || [];
+    } catch (e) {
+      set.forEach((l) => {
+        if (l.first && l.error) {
+          l.error(e);
+          set.delete(l);
+        }
+      });
+      return;
+    }
+    set.forEach((l) => {
+      l.first = false;
+      l.next(snapList(rows));
+    });
+  }
+  setInterval(() => Object.keys(listeners).forEach(refresh), POLL_MS);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') Object.keys(listeners).forEach(refresh);
+  });
+
+  function docRef(path) {
+    const [col, id] = split(path);
+    return {
+      id,
+      path,
+      async get() {
+        const rows = (await call('GET', listUrl(col))) || [];
+        const x = rows.find((r) => r.id === id);
+        return x ? snapDoc(x) : { id, exists: false, data: () => undefined, metadata: { fromCache: false, hasPendingWrites: false } };
+      },
+      async set(data) {
+        await call('PUT', docUrl(col, id), outgoing(col, data));
+        refresh(col);
+      },
+      async update(data) {
+        const cur = await this.get();
+        if (!cur.exists) throw { code: 'invalid_argument', message: 'document does not exist' };
+        await this.set({ ...cur.data(), ...data });
+      },
+      async delete() {
+        await call('DELETE', docUrl(col, id));
+        refresh(col);
+      },
+    };
+  }
+
+  const db = {
+    doc: docRef,
+    collection(col) {
+      return {
+        path: col,
+        doc: (id) => docRef(col + '/' + id),
+        onSnapshot(next, error) {
+          const l = { next, error, first: true };
+          (listeners[col] = listeners[col] || new Set()).add(l);
+          refresh(col);
+          return () => listeners[col].delete(l);
+        },
+      };
+    },
+  };
+
+  const user = {
+    get role() {
+      return me && me.role;
+    },
+    get email() {
+      return me && me.email;
+    },
+    id: async () => (me ? me.email : null),
+    can: async () => !!(me && me.role === 'admin'),
+    canEdit: async () => !!(me && me.role === 'admin'),
+    isOwner: async () => !!(me && me.role === 'admin'),
+  };
+
+  const assets = {
+    async upload(blob) {
+      return call('POST', '/api/photos', blob, { 'Content-Type': blob.type || 'image/jpeg', 'X-Requested-With': 'ysa14' });
+    },
+    async delete(id) {
+      await call('DELETE', '/api/photos/' + encodeURIComponent(id), null, { 'X-Requested-With': 'ysa14' });
+    },
+  };
+
+  window.claude = {
+    use: async (name) => {
+      await ready;
+      if (!me) return null;
+      if (name === 'db') return db;
+      if (name === 'user') return user;
+      if (name === 'assets') return me.role === 'admin' ? assets : null;
+      return null;
+    },
+  };
+})();
