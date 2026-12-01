@@ -348,7 +348,7 @@ function memDlg(id){
  ${cs.length?`<div class="small" style="margin-bottom:10px"><b>${esc(t('callings'))}:</b> ${esc(cs.map(c=>c.position).join(', '))}</div>`:''}
  <div style="display:grid;gap:10px"><div class="f2" style="margin:0">${f('given','given')}${f('surname','surname')}${f('pref','pref')}${f('phone','phone','tel')}${f('email','email','email')}${f('age','age','number')}</div>
  <div class="f2" style="margin:0">${f('birthDate','birth','date')}</div>
- <h4 class="sec">${esc(t('addr'))}</h4><div class="f2" style="margin:0">${['street1','street2','city','state','postalCode','country'].map(k=><label class="f">${esc(t(k==='postalCode'?'postal':k))}<input ${ro} id="m-a-${k}" value="${esc((m.address||{})[k])}"></label>`).join('')}</div>
+ <h4 class="sec">${esc(t('addr'))}</h4><div class="f2" style="margin:0">${['street1','street2','city','state','postalCode','country'].map(k=>`<label class="f">${esc(t(k==='postalCode'?'postal':k))}<input ${ro} id="m-a-${k}" value="${esc((m.address||{})[k])}"></label>`).join('')}</div>
  <label class="f">${esc(t('notes'))}<textarea ${ro} id="m-notes" rows="3">${esc(m.notes)}</textarea></label></div>
  <div class="row">${id&&canWrite?`<button class="danger" id="m-del">${esc(t('del'))}</button>`:''}<span class="sp"></span><button data-act="close">${esc(t('cancel'))}</button>${canWrite?`<button class="pri" id="m-save">${esc(t('save'))}</button>`:''}</div>`;
  openDlg();
