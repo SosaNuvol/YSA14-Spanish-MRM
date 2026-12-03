@@ -16,3 +16,13 @@ public class DirectoryViewConfiguration : IEntityTypeConfiguration<DirectoryView
         builder.ToView("vwDirectory", "YSA");
     }
 }
+
+/// <summary>YSA.vwSpeakerStats (admins only): last talk and recent count per active member.</summary>
+public class SpeakerStatsViewConfiguration : IEntityTypeConfiguration<SpeakerStatsView>
+{
+    public void Configure(EntityTypeBuilder<SpeakerStatsView> builder)
+    {
+        builder.HasNoKey();
+        builder.ToView("vwSpeakerStats", "YSA");
+    }
+}

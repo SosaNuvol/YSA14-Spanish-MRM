@@ -4,7 +4,7 @@
 // </copyright>
 // <summary>
 //     Document created on 11/30/2026 9:08:40 AM -07:00
-//     Document Modified on 11/30/2026 9:08:40 AM -07:00
+//     Document Modified on 12/3/2026 9:59:34 AM -07:00
 // </summary>
 // <author>Andrés Sosa</author>
 // <email>andres@nuvol9.com</email>
@@ -39,6 +39,7 @@ public partial class UnitOfWork : IUnitOfWork
     private INewConvertRepository? _newConverts;
     private IOrganizationRepository? _organizations;
     private IPhotoRepository? _photos;
+    private ITalkRepository? _talks;
 
     #endregion YSA Repositories
     // AUTO GEN-END: YSA Repositories
@@ -78,6 +79,9 @@ public partial class UnitOfWork : IUnitOfWork
 
     /// <inheritdoc />
     public IPhotoRepository Photos => _photos ??= new PhotoRepository(_context);
+
+    /// <inheritdoc />
+    public ITalkRepository Talks => _talks ??= new TalkRepository(_context);
 
     #endregion
 

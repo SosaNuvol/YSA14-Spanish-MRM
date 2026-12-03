@@ -4,7 +4,7 @@
 // </copyright>
 // <summary>
 //     Document created on 11/30/2026 9:08:40 AM -07:00
-//     Document Modified on 11/30/2026 9:08:40 AM -07:00
+//     Document Modified on 12/3/2026 9:59:34 AM -07:00
 // </summary>
 // <author>Andrés Sosa</author>
 // <email>andres@nuvol9.com</email>
@@ -75,6 +75,11 @@ public partial class Ysa14DbContext
         /// Gets or sets the Photos DbSet.
         /// </summary>
         public virtual DbSet<Photo> Photos { get; set; }
+
+        /// <summary>
+        /// Gets or sets the Talks DbSet.
+        /// </summary>
+        public virtual DbSet<Talk> Talks { get; set; }
 
     #endregion DbSets - YSA (Schema)
 }

@@ -155,6 +155,32 @@ public class PhotosController(IPhotosFacade facade, ILogger<PhotosController> lo
         RespondAsync(nameof(PhotosController), () => facade.DeleteAsync(id, ct));
 }
 
+/// <summary>The sacrament meeting talk tracker (admins only).</summary>
+[Authorize(Policy = Policies.Admin)]
+[Route("api/talks")]
+public class TalksController(ITalksFacade facade, ILogger<TalksController> logger) : BaseApiController(logger)
+{
+    [HttpGet]
+    public Task<IActionResult> List(CancellationToken ct) =>
+        RespondAsync(nameof(TalksController), () => facade.ListAsync(ct));
+
+    /// <summary>
+    /// Members ranked for the next talk: never spoken first, then the oldest last talk. <paramref name="within"/>
+    /// leaves out people who gave a talk in that many months.
+    /// </summary>
+    [HttpGet("suggestions")]
+    public Task<IActionResult> Suggestions([FromQuery] int? within, [FromQuery] int? limit, CancellationToken ct) =>
+        RespondAsync(nameof(TalksController), () => facade.SuggestionsAsync(within, limit, ct));
+
+    [HttpPut("{id}")]
+    public Task<IActionResult> Save(string id, [FromBody] TalkDoc body, CancellationToken ct) =>
+        RespondAsync(nameof(TalksController), () => facade.SaveAsync(id, body, ct));
+
+    [HttpDelete("{id}")]
+    public Task<IActionResult> Delete(string id, CancellationToken ct) =>
+        RespondAsync(nameof(TalksController), () => facade.DeleteAsync(id, ct));
+}
+
 /// <summary>Who is an admin (YSA.AppUsers). SuperAdmins only.</summary>
 [Authorize(Policy = Policies.SuperAdmin)]
 [Route("api/app-users")]
