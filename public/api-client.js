@@ -3,13 +3,15 @@
 //   db      collections members, callings, missionaries, converts, agendas (GET /api/{col}, PUT/DELETE /api/{col}/{id})
 //   user    GET /api/me (role "admin" or "member")
 //   assets  photos (POST /api/photos, DELETE /api/photos/{id}); admins only
+//   speakers  talk suggestions (GET /api/talks/suggestions); admins only
+// The talks collection (sacrament meeting talks) is admins only, like missionaries, converts and agendas.
 // Every API response is a DSM envelope; the data is in "payload". Ids are proxies made by the page (see uid() in
 // index.html). Writes send X-Requested-With: ysa14, which the API requires (CSRF guard).
 // When the page runs as a claude.ai artifact, the platform already defines window.claude and this file does nothing.
 (function () {
   if (window.claude) return;
 
-  const COLLECTIONS = ['members', 'callings', 'missionaries', 'converts', 'agendas'];
+  const COLLECTIONS = ['members', 'callings', 'missionaries', 'converts', 'agendas', 'talks'];
   const JSON_HEADERS = { 'Content-Type': 'application/json', 'X-Requested-With': 'ysa14' };
   const POLL_MS = 20000;
 
@@ -77,7 +79,7 @@
 
   // Boards only admins may read. A member's page still subscribes to them, so it gets empty lists instead of 403s
   // (the API refuses them either way).
-  const ADMIN_ONLY = ['missionaries', 'converts', 'agendas'];
+  const ADMIN_ONLY = ['missionaries', 'converts', 'agendas', 'talks'];
 
   const listeners = {}; // collection -> Set<{next, error, first}>
   async function refresh(col) {
@@ -169,6 +171,16 @@
     },
   };
 
+  const speakers = {
+    // Members ranked for the next talk (never spoken first, then oldest). within: hide who spoke in that many months.
+    async suggestions(within, limit) {
+      const q = new URLSearchParams();
+      if (within) q.set('within', String(within));
+      if (limit) q.set('limit', String(limit));
+      return (await call('GET', '/api/talks/suggestions' + (q.toString() ? '?' + q : ''))) || [];
+    },
+  };
+
   window.claude = {
     use: async (name) => {
       await ready;
@@ -176,6 +188,7 @@
       if (name === 'db') return db;
       if (name === 'user') return user;
       if (name === 'assets') return me.role === 'admin' ? assets : null;
+      if (name === 'speakers') return me.role === 'admin' ? speakers : null;
       return null;
     },
   };

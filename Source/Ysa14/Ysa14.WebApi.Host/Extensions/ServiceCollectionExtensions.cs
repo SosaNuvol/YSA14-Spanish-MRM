@@ -45,6 +45,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IAgendasFacade, AgendasFacade>();
         services.AddScoped<IPhotosFacade, PhotosFacade>();
         services.AddScoped<IAppUsersFacade, AppUsersFacade>();
+        services.AddScoped<ITalksFacade, TalksFacade>();
         return services;
     }
 

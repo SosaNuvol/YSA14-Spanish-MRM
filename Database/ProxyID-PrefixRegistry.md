@@ -15,6 +15,7 @@ deployed**.
 | `YSMC` | `YSA.MissionaryCandidates` | `20261130_1610_AddYSA_Boards` |
 | `YSNC` | `YSA.NewConverts` | `20261130_1610_AddYSA_Boards` |
 | `YSAG` | `YSA.Agendas` | `20261130_1620_AddYSA_Agendas` |
+| `YSTK` | `YSA.Talks` | `20261203_1700_AddYSA_Talks` |
 
 No proxy: `YSA.AppUsers` (internal; looked up by email), `YSA.Organizations` (addressed by `Code`),
 `YSA.AgendaItems` and `YSA.AgendaActions` (children, addressed through their agenda).

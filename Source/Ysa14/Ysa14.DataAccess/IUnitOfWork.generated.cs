@@ -4,7 +4,7 @@
 // </copyright>
 // <summary>
 //     Document created on 11/30/2026 9:08:40 AM -07:00
-//     Document Modified on 11/30/2026 9:08:40 AM -07:00
+//     Document Modified on 12/3/2026 9:59:34 AM -07:00
 // </summary>
 // <author>Andrés Sosa</author>
 // <email>andres@nuvol9.com</email>
@@ -74,6 +74,11 @@ public partial interface IUnitOfWork : IDisposable
     /// Gets the Photo repository.
     /// </summary>
     IPhotoRepository Photos { get; }
+
+    /// <summary>
+    /// Gets the Talk repository.
+    /// </summary>
+    ITalkRepository Talks { get; }
 
     #endregion
 
