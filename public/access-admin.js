@@ -33,6 +33,7 @@
       roles: {
         SuperAdmin: ['Obispado', 've y edita todo, y administra los accesos'],
         Admin: ['Administrador', 've y edita todo (secretarios)'],
+        Leader: ['Líder', 've y edita todo, menos Llamamientos'],
         Member: ['Miembro', 'solo el directorio del barrio'],
       },
       noTitle: 'Todavía no tienes acceso',
@@ -67,14 +68,16 @@
       roles: {
         SuperAdmin: ['Bishopric', 'sees and edits everything, and manages access'],
         Admin: ['Admin', 'sees and edits everything (clerks)'],
+        Leader: ['Leader', 'sees and edits everything except Callings'],
         Member: ['Member', 'the ward directory only'],
       },
       noTitle: "You don't have access yet",
       noBody: 'You signed in as {email}, but that email is not on the app\'s list. Ask a member of the bishopric to give you access. They can already see your request; once they approve it, reload this page.',
     },
   };
-  const ROLES = ['SuperAdmin', 'Admin', 'Member'];
-  const ORDER = { SuperAdmin: 0, Admin: 1, Member: 2 };
+  // Roles live in YSA.AppUsers.Role; what each may do is in the API (Business/Security/CurrentUser.cs) and the page.
+  const ROLES = ['SuperAdmin', 'Admin', 'Leader', 'Member'];
+  const ORDER = { SuperAdmin: 0, Admin: 1, Leader: 2, Member: 3 };
 
   let rows = null; // null: not loaded yet
   let loadErr = false;

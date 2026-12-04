@@ -195,11 +195,13 @@ public sealed class HttpContextCurrentUser(IHttpContextAccessor accessor) : ICur
 
     public string Email => User?.FindFirst(Ysa14Claims.Email)?.Value ?? "";
 
-    public string Role => User?.FindFirst(Ysa14Claims.Role)?.Value is { } r && r is Roles.Admin or Roles.SuperAdmin or Roles.None ? r : Roles.Member;
+    public string Role => User?.FindFirst(Ysa14Claims.Role)?.Value is { } r && r is Roles.Admin or Roles.SuperAdmin or Roles.Leader or Roles.None ? r : Roles.Member;
 
     public Guid? UserKey => Guid.TryParse(User?.FindFirst(Ysa14Claims.UserKey)?.Value, out var k) ? k : null;
 
-    public bool IsAdmin => User?.Identity?.IsAuthenticated == true && Role is Roles.Admin or Roles.SuperAdmin;
+    public bool IsAdmin => User?.Identity?.IsAuthenticated == true && Role is Roles.Admin or Roles.SuperAdmin or Roles.Leader;
+
+    public bool CanManageCallings => User?.Identity?.IsAuthenticated == true && Role is Roles.Admin or Roles.SuperAdmin;
 
     public bool IsSuperAdmin => User?.Identity?.IsAuthenticated == true && Role == Roles.SuperAdmin;
 }
@@ -213,8 +215,11 @@ public static class Policies
     /// <summary>Anyone with a valid Access token, listed or not. Only GET /api/me uses it.</summary>
     public const string Authenticated = "Authenticated";
 
-    /// <summary>Bishopric and clerks (YSA.AppUsers.Role = Admin or SuperAdmin).</summary>
+    /// <summary>Bishopric, clerks and leaders (YSA.AppUsers.Role = SuperAdmin, Admin or Leader).</summary>
     public const string Admin = "Admin";
+
+    /// <summary>Changes to callings and the calling catalog (Role = SuperAdmin or Admin; not Leader).</summary>
+    public const string CallingsAdmin = "CallingsAdmin";
 
     /// <summary>Manages YSA.AppUsers (YSA.AppUsers.Role = SuperAdmin).</summary>
     public const string SuperAdmin = "SuperAdmin";

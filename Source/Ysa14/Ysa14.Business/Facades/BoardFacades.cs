@@ -43,7 +43,7 @@ internal static class Lookups
 /// <summary>The callings board (YSA.Callings).</summary>
 public interface ICallingsFacade
 {
-    /// <summary>Admins: every active row. Members: only current callings (done calls not released), directory fields.</summary>
+    /// <summary>SuperAdmins and Admins: every active row. Leaders and Members: only current callings (done calls not released), directory fields.</summary>
     Task<DSMEnvelope<List<CallingDoc>>> ListAsync(CancellationToken cancellationToken = default);
     Task<DSMEnvelope<SavedDto>> SaveAsync(string id, CallingDoc doc, CancellationToken cancellationToken = default);
     Task<DSMEnvelope<bool>> DeleteAsync(string id, CancellationToken cancellationToken = default);
@@ -55,7 +55,7 @@ public sealed class CallingsFacade(IUnitOfWork uow, ICurrentUser user) : ICallin
     public Task<DSMEnvelope<List<CallingDoc>>> ListAsync(CancellationToken cancellationToken = default) =>
         FacadeKit.Run<List<CallingDoc>>(nameof(CallingsFacade), async envelope =>
         {
-            if (!user.IsAdmin)
+            if (!user.CanManageCallings)
             {
                 var current = await uow.Directory.ToListAsync(cancellationToken);
                 return envelope.Succeed(current.Select(d => new CallingDoc
@@ -121,7 +121,7 @@ public sealed class CallingsFacade(IUnitOfWork uow, ICurrentUser user) : ICallin
     public Task<DSMEnvelope<SavedDto>> SaveAsync(string id, CallingDoc doc, CancellationToken cancellationToken = default) =>
         FacadeKit.Run<SavedDto>(nameof(CallingsFacade), async envelope =>
         {
-            if (!user.IsAdmin) return envelope.Forbidden();
+            if (!user.CanManageCallings) return envelope.Forbidden();
             if (!ProxyIds.IsValid(id, ProxyIds.Calling)) return envelope.Invalid("id", "Not a calling id.");
 
             var errors = new ValidationErrorCollector();
@@ -214,7 +214,7 @@ public sealed class CallingsFacade(IUnitOfWork uow, ICurrentUser user) : ICallin
     public Task<DSMEnvelope<bool>> DeleteAsync(string id, CancellationToken cancellationToken = default) =>
         FacadeKit.Run<bool>(nameof(CallingsFacade), async envelope =>
         {
-            if (!user.IsAdmin) return envelope.Forbidden();
+            if (!user.CanManageCallings) return envelope.Forbidden();
             var calling = await uow.Callings.Query(asNoTracking: false).FirstOrDefaultAsync(c => c.Proxy == id && c.IsActive, cancellationToken);
             if (calling is null) return envelope.NotFound("Calling");
             calling.IsActive = false;

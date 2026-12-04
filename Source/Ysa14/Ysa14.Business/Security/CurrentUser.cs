@@ -9,6 +9,10 @@ public static class Roles
     /// <summary>Bishopric and clerks: read and edit everything.</summary>
     public const string Admin = "Admin";
 
+    /// <summary>Like Admin (read and edit everything) except callings: no callings board, no calling or catalog changes.
+    /// Sees current callings the way a Member does (the ward directory).</summary>
+    public const string Leader = "Leader";
+
     /// <summary>Listed in YSA.AppUsers as Member (or, while Access:RequireListed is off, anyone Access lets in): the ward directory only.</summary>
     public const string Member = "Member";
 
@@ -33,14 +37,17 @@ public interface ICurrentUser
     /// <summary>Lower-case email Cloudflare Access verified.</summary>
     string Email { get; }
 
-    /// <summary><see cref="Roles.SuperAdmin"/>, <see cref="Roles.Admin"/>, <see cref="Roles.Member"/> or <see cref="Roles.None"/>.</summary>
+    /// <summary><see cref="Roles.SuperAdmin"/>, <see cref="Roles.Admin"/>, <see cref="Roles.Leader"/>, <see cref="Roles.Member"/> or <see cref="Roles.None"/>.</summary>
     string Role { get; }
 
     /// <summary>YSA.AppUsers.UserKey, or null for a signed-in email that has no AppUsers row.</summary>
     Guid? UserKey { get; }
 
-    /// <summary>Admin or SuperAdmin: may read and edit everything.</summary>
+    /// <summary>SuperAdmin, Admin or Leader: may read and edit everything except where <see cref="CanManageCallings"/> applies.</summary>
     bool IsAdmin { get; }
+
+    /// <summary>SuperAdmin or Admin: the callings board and the calling catalog. Leaders may not.</summary>
+    bool CanManageCallings { get; }
 
     /// <summary>May manage YSA.AppUsers.</summary>
     bool IsSuperAdmin { get; }
@@ -49,7 +56,8 @@ public interface ICurrentUser
 /// <summary>A fixed <see cref="ICurrentUser"/> (tests, background work).</summary>
 public sealed record StaticCurrentUser(string Email, string Role, Guid? UserKey) : ICurrentUser
 {
-    public bool IsAdmin => Role is Roles.Admin or Roles.SuperAdmin;
+    public bool IsAdmin => Role is Roles.Admin or Roles.SuperAdmin or Roles.Leader;
+    public bool CanManageCallings => Role is Roles.Admin or Roles.SuperAdmin;
     public bool IsSuperAdmin => Role == Roles.SuperAdmin;
 }
 

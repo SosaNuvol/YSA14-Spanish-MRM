@@ -30,7 +30,7 @@ CREATE TABLE [YSA].[AppUsers]
     CONSTRAINT [PK_AppUsers] PRIMARY KEY CLUSTERED ([AppUserID] ASC),
     CONSTRAINT [UQ_AppUsers_Email] UNIQUE ([Email]),
     CONSTRAINT [UQ_AppUsers_UserKey] UNIQUE ([UserKey]),
-    CONSTRAINT [CK_AppUsers_Role] CHECK ([Role] IN ('SuperAdmin', 'Admin', 'Member')),
+    CONSTRAINT [CK_AppUsers_Role] CHECK ([Role] IN ('SuperAdmin', 'Admin', 'Leader', 'Member')),
     CONSTRAINT [CK_AppUsers_Email] CHECK ([Email] LIKE N'%_@_%')
 );
 GO

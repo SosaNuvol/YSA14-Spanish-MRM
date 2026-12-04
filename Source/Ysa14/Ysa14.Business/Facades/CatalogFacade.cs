@@ -52,7 +52,7 @@ public sealed partial class CatalogFacade(IUnitOfWork uow, ICurrentUser user) : 
     public Task<DSMEnvelope<List<CatalogNodeDto>>> ListAsync(CancellationToken cancellationToken = default) =>
         FacadeKit.Run<List<CatalogNodeDto>>(nameof(CatalogFacade), async envelope =>
         {
-            var all = user.IsAdmin;
+            var all = user.CanManageCallings;
             var nodes = await uow.CallingNodes.Query().ToListAsync(cancellationToken);
             var byId = nodes.ToDictionary(n => n.CallingNodeID);
 
@@ -78,7 +78,7 @@ public sealed partial class CatalogFacade(IUnitOfWork uow, ICurrentUser user) : 
     public Task<DSMEnvelope<bool>> SaveAsync(string code, CatalogNodeDoc doc, CancellationToken cancellationToken = default) =>
         FacadeKit.Run<bool>(nameof(CatalogFacade), async envelope =>
         {
-            if (!user.IsAdmin) return envelope.Forbidden();
+            if (!user.CanManageCallings) return envelope.Forbidden();
 
             var errors = new ValidationErrorCollector();
             if (string.IsNullOrEmpty(code) || !CodePattern().IsMatch(code))
