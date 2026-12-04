@@ -104,6 +104,7 @@ label.f input,label.f select,label.f textarea{margin-top:3px;color:var(--ink);fo
 .dlg .row .sp{flex:1}
 .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30}
 .toast.show{opacity:1}
+a.wa{display:inline-flex;align-items:center;min-height:32px;padding:4px 12px;border-radius:8px;background:#25D366;color:#0b3d1f;font-weight:700;font-size:14px;text-decoration:none}a.wa:focus-visible{outline:2px solid var(--blue2);outline-offset:1px}
 .empty{padding:30px;text-align:center;color:var(--mut);border:1px dashed var(--line);border-radius:12px}
 .status{font-size:13px;color:var(--mut);margin:-8px 0 12px}
 details.arch{margin-top:16px}details.arch summary{cursor:pointer;color:var(--mut);font-weight:600}
@@ -133,6 +134,7 @@ details.arch{margin-top:16px}details.arch summary{cursor:pointer;color:var(--mut
 {
 const T={es:{
  agendas:'Agendas',callings:'Llamamientos',missionaries:'Futuros misioneros',converts:'Nuevos conversos',directory:'Directorio',members:'Miembros',talks:'Discursos',
+ birthdays:'Cumpleaños',bdToday:'Hoy',bdWeek:'Próximos 7 días',bdRecent:'Hace poco (últimos 7 días)',bdTurns:'cumple',bdTurned:'cumplió',bdYears:'años',bdWa:'WhatsApp',bdSent:'Enviado',bdNoPhone:'Sin teléfono para WhatsApp',bdMissing:'miembros sin fecha de nacimiento',bdMissingShow:'Ver quiénes',bdNone:'Nadie tiene fecha de nacimiento todavía. Agrégala en Miembros.',bdMsg:'Mensaje de WhatsApp',bdMsgHelp:'{nombre} se cambia por el nombre de cada miembro. Se guarda en este dispositivo.',bdMsgReset:'Restablecer',bdDefault:'¡Feliz cumpleaños, {nombre}! 🎉 Que nuestro Padre Celestial te bendiga mucho en este nuevo año de vida. Te queremos. Con cariño, el obispado del Barrio YSA 14.',
 tkAdd:'+ Discurso',tkHist:'Historial',tkSugg:'Sugerencias',tkSuggHelp:'Quienes no han hablado van primero; luego quien habló hace más tiempo.',tkHide:'Ocultar si habló en los últimos',tkMonths:'meses',tkNone:'no ocultar',tkFrom:'Desde',tkTo:'Hasta',tkLast:'Último discurso',tkNever:'Nunca',tk12:'en 12 meses',tkNext:'Asignado para',tkAssign:'Asignar',tkKind:'Tipo',tkTopic:'Tema',tkStatus:'Estado',tkWho:'Orador',tkDlg:'Discurso',tkMemHist:'Discursos y oraciones',tkNoneYet:'Sin discursos ni oraciones registrados.',tkSuggErr:'No se pudieron cargar las sugerencias.',tkModes:{talk:'Discursos',prayer:'Oraciones'},tkParts:{opening:'Inicial',closing:'Final'},tkPart:'Oración',prAdd:'+ Oración',prLast:'Última oración',prSuggHelp:'Quienes nunca han orado van primero; luego quien oró hace más tiempo.',prHide:'Ocultar si oró en los últimos',prBySun:'Por domingo',prDlg:'Oración',prNone:'Sin asignar',cat:'Catálogo de llamamientos',catBtn:'Catálogo',catHelp:'Organizaciones, grupos y llamamientos, a cualquier profundidad. Los llamamientos siempre van dentro de un grupo. Nada se borra: desactiva lo que ya no se use.',findCalling:'Buscar llamamiento',findHint:'Escribe para buscar, p. ej. Sociedad de Socorro 2 › Presidencia',choose:'— elegir —',level:'Nivel',needsReview:'Por revisar',reviewHint:'Llamamiento de antes del catálogo. Elige abajo a qué llamamiento corresponde.',pickCalling:'Elige el llamamiento.',addRoot:'+ Organización',addChild:'+ Agregar',group:'Grupo',callingT:'Llamamiento',seats:'Puestos',nameEs:'Nombre (español)',nameEn:'Nombre (inglés)',parent:'Dentro de',topLevel:'(organización, nivel superior)',showInactive:'Mostrar inactivos',active:'Activo',inactive:'Inactivo',up:'Subir',down:'Bajar',otherCallings:'Otros llamamientos',
 tkKinds:{talk:'Discurso',youth:'Joven orador',testimony:'Testimonio',prayer:'Oración'},tkStatuses:{assigned:'Asignado',given:'Dado',declined:'No aceptó'},
  programs:'Programa',pgAdd:'+ Programa',pgNone:'Aún no hay programas. Crea el del próximo domingo con el botón de arriba.',pgTitle:'Reunión sacramental',pgTypes:{regular:'Reunión sacramental',fast:'Ayuno y testimonios',conference:'Conferencia (sin reunión)',other:'Otra'},pgType:'Tipo de reunión',pgStatuses:{draft:'Borrador',ready:'Listo para revisión',approved:'Aprobado por el obispado'},
@@ -158,6 +160,7 @@ pgReady:'Marcar listo para revisión',pgApprove:'Aprobar',pgReopen:'Reabrir',pgB
  pos:['Obispo','Primer consejero del obispado','Segundo consejero del obispado','Secretario de barrio','Secretario ejecutivo','Secretario auxiliar','Presidente del cuórum de élderes','Consejero del cuórum de élderes','Secretario del cuórum de élderes','Presidenta de la Sociedad de Socorro','Consejera de la Sociedad de Socorro','Secretaria de la Sociedad de Socorro','Presidente de la Escuela Dominical','Maestro de la Escuela Dominical','Líder misional del barrio','Misionero de barrio','Líder de templo e historia familiar','Consultor de historia familiar','Director de música','Pianista','Organista','Líder de actividades','Coordinador de noche de hogar','Representante de instituto','Especialista en comunicaciones']
 },en:{
  agendas:'Agendas',callings:'Callings',missionaries:'Future missionaries',converts:'New converts',directory:'Directory',members:'Members',talks:'Talks',
+ birthdays:'Birthdays',bdToday:'Today',bdWeek:'Next 7 days',bdRecent:'Recently (last 7 days)',bdTurns:'turns',bdTurned:'turned',bdYears:'',bdWa:'WhatsApp',bdSent:'Sent',bdNoPhone:'No phone for WhatsApp',bdMissing:'members without a birth date',bdMissingShow:'Show who',bdNone:'Nobody has a birth date yet. Add them in Members.',bdMsg:'WhatsApp message',bdMsgHelp:'{nombre} is replaced with each member\'s name. Saved on this device.',bdMsgReset:'Reset',bdDefault:'¡Feliz cumpleaños, {nombre}! 🎉 Que nuestro Padre Celestial te bendiga mucho en este nuevo año de vida. Te queremos. Con cariño, el obispado del Barrio YSA 14.',
 tkAdd:'+ Talk',tkHist:'History',tkSugg:'Suggestions',tkSuggHelp:'People who have never spoken come first, then whoever spoke longest ago.',tkHide:'Hide if they spoke in the last',tkMonths:'months',tkNone:'don\'t hide',tkFrom:'From',tkTo:'To',tkLast:'Last talk',tkNever:'Never',tk12:'in 12 months',tkNext:'Assigned for',tkAssign:'Assign',tkKind:'Kind',tkTopic:'Topic',tkStatus:'Status',tkWho:'Speaker',tkDlg:'Talk',tkMemHist:'Talks and prayers',tkNoneYet:'No talks or prayers recorded.',tkSuggErr:'Could not load the suggestions.',tkModes:{talk:'Talks',prayer:'Prayers'},tkParts:{opening:'Opening',closing:'Closing'},tkPart:'Prayer',prAdd:'+ Prayer',prLast:'Last prayer',prSuggHelp:'People who have never prayed come first, then whoever prayed longest ago.',prHide:'Hide if they prayed in the last',prBySun:'By Sunday',prDlg:'Prayer',prNone:'Not assigned',cat:'Calling catalog',catBtn:'Catalog',catHelp:'Organizations, groups and callings, at any depth. Callings always sit inside a group. Nothing is deleted: deactivate what is no longer used.',findCalling:'Find a calling',findHint:'Type to search, e.g. Relief Society 2 › Presidency',choose:'— choose —',level:'Level',needsReview:'Needs review',reviewHint:'A calling from before the catalog. Pick below which calling it is.',pickCalling:'Pick the calling.',addRoot:'+ Organization',addChild:'+ Add',group:'Group',callingT:'Calling',seats:'Seats',nameEs:'Name (Spanish)',nameEn:'Name (English)',parent:'Inside',topLevel:'(organization, top level)',showInactive:'Show inactive',active:'Active',inactive:'Inactive',up:'Move up',down:'Move down',otherCallings:'Other callings',
 tkKinds:{talk:'Talk',youth:'Youth speaker',testimony:'Testimony',prayer:'Prayer'},tkStatuses:{assigned:'Assigned',given:'Given',declined:'Declined'},
  programs:'Program',pgAdd:'+ Program',pgNone:'No programs yet. Start next Sunday\'s with the button above.',pgTitle:'Sacrament meeting',pgTypes:{regular:'Sacrament meeting',fast:'Fast and testimony',conference:'Conference (no meeting)',other:'Other'},pgType:'Meeting type',pgStatuses:{draft:'Draft',ready:'Ready for review',approved:'Approved by the bishopric'},
@@ -188,7 +191,7 @@ const BOARDS={
  converts:{stages:[['baptized','Bautizado','Baptized'],['confirmed','Confirmado','Confirmed'],['aaronic','Sacerdocio Aarónico','Aaronic Priesthood'],['limited','Recomendación de uso limitado','Limited-use recommend'],['serving','Con llamamiento','Serving in a calling'],['melch','Sacerdocio de Melquisedec','Melchizedek Priesthood'],['prep','Preparación para el templo','Temple preparation'],['endowed','Investido','Endowed']]}
 };
 const ORGS=['bishopric','clerks','eq','rs','ss','mission','temple','activities','music','other'];
-let VIEWS=['agendas','programs','callings','missionaries','converts','talks','directory','members'];
+let VIEWS=['agendas','programs','callings','missionaries','converts','talks','directory','members','birthdays'];
 // Views that live in their own file (access-admin.js: the bishopric's access list, and the "not on the list" page).
 const EXT=window.ysaViews||{};
 // Leaders see and edit everything except callings: no Llamamientos tab, and the directory is read-only for callings.
@@ -231,7 +234,7 @@ function shell(){
  $('dl-pos').innerHTML=t('pos').map(p=>`<option value="${esc(p)}">`).join('');
  document.title=(lang==='es'?'Obispado':'Bishopric')+' YSA 14';
 }
-function render(){shell();if(EXT[view])return EXT[view].render($('view'),{lang,esc,toast});({agendas:rAgendas,callings:()=>rBoard('callings'),missionaries:()=>rBoard('missionaries'),converts:()=>rBoard('converts'),talks:rTalks,programs:rPrograms,directory:rDir,members:rMembers,catalog:rCatalog})[view]()}
+function render(){shell();if(EXT[view])return EXT[view].render($('view'),{lang,esc,toast});({agendas:rAgendas,callings:()=>rBoard('callings'),missionaries:()=>rBoard('missionaries'),converts:()=>rBoard('converts'),talks:rTalks,programs:rPrograms,directory:rDir,members:rMembers,birthdays:rBirthdays,catalog:rCatalog})[view]()}
 function route(){const h=location.hash.slice(1);view=VIEWS.includes(h)||(h==='catalog'&&canWrite&&VIEWS.includes('callings'))?h:VIEWS[0];editingAg=false;if(pgT)savePg(true);editingPg=false;render()}
 
 /* ---------- agendas ---------- */
@@ -749,6 +752,57 @@ async function shrink(file){
   return await new Promise(r=>c.toBlob(r,'image/jpeg',.85))}finally{URL.revokeObjectURL(url)}
 }
 
+/* ---------- birthdays ---------- */
+// Admins, Leaders and SuperAdmins only: birth dates are never sent to Members (who only get the Directorio tab).
+// The WhatsApp button opens wa.me with a greeting the bishopric can edit; it is kept on this device (localStorage),
+// as is which greetings were already sent this year.
+// The number for wa.me: the same rules as Ysa14.Business.Helpers.Phones.ToE164 (10 digits = US/Canada), without the +.
+function waNum(p){
+ if(!p)return null;let s=String(p).trim();const cut=s.search(/[xXeE,;]/);if(cut>0)s=s.slice(0,cut);
+ let d=s.replace(/\D/g,'');if(!d)return null;
+ if(s.startsWith('+')||s.startsWith('00')){if(s.startsWith('00'))d=d.slice(2);return d.length>=8&&d.length<=15&&d[0]!=='0'?d:null}
+ if(d.length===10&&d[0]>='2')return '1'+d;
+ if(d.length===11&&d[0]==='1'&&d[1]>='2')return d;
+ return null;
+}
+function bdMsg(){let m=null;try{m=localStorage.getItem('bp-bday-msg')}catch(_){}return m||t('bdDefault')}
+function bdSentMap(){try{return JSON.parse(localStorage.getItem('bp-bday-sent')||'{}')}catch(_){return{}}}
+function bdMarkSent(id,y){const m=bdSentMap();m[id]=+y;try{localStorage.setItem('bp-bday-sent',JSON.stringify(m))}catch(_){}}
+// Next birthday on or after the start of today (a 29 Feb birthday falls on 28 Feb in other years), and days until it.
+function bdNext(bd,from){
+ const [y,mo,d]=bd.split('-').map(Number);if(!y||!mo||!d)return null;
+ const on=yr=>{const leap=(yr%4===0&&yr%100!==0)||yr%400===0;return new Date(yr,mo-1,mo===2&&d===29&&!leap?28:d)};
+ let n=on(from.getFullYear());if(n<from)n=on(from.getFullYear()+1);
+ let last=on(from.getFullYear());if(last>from)last=on(from.getFullYear()-1);
+ const day=864e5;return {date:n,days:Math.round((n-from)/day),turns:n.getFullYear()-y,last,ago:Math.round((from-last)/day),born:y};
+}
+function rBirthdays(){
+ const now=new Date(),from=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+ const sent=bdSentMap(),yr=now.getFullYear();
+ const withBd=S.members.filter(m=>m.birthDate&&bdNext(m.birthDate,from)).map(m=>({m,n:bdNext(m.birthDate,from)}));
+ const missing=S.members.filter(m=>!m.birthDate).sort((a,b)=>mFull(a).localeCompare(mFull(b)));
+ const name=m=>(m.pref||(m.given||'').split(' ')[0]||mName(m)).trim();
+ const dLabel=dt=>dt.toLocaleDateString(lang==='es'?'es':'en-US',{weekday:'short',day:'numeric',month:'short'});
+ const row=(x,dt,turns,isSent,past)=>{const m=x.m,wa=waNum(m.phone);
+  const href=wa?`https://wa.me/${wa}?text=${encodeURIComponent(bdMsg().split('{nombre}').join(name(m)))}`:'';
+  return `<div class="person">${avatar(m,'lg')}<span style="flex:1"><b>${esc(mFull(m))}</b><span class="c">${esc(dLabel(dt))} · ${esc(t(past?'bdTurned':'bdTurns'))} ${turns}${t('bdYears')?' '+esc(t('bdYears')):''}${m.phone?' · '+esc(m.phone):''}</span>
+  <span style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${wa?`<a class="wa" href="${esc(href)}" target="_blank" rel="noopener" data-act="wa" data-id="${esc(m.id)}" data-y="${dt.getFullYear()}">${esc(t('bdWa'))}</a>`:`<span class="tag warn">${esc(t('bdNoPhone'))}</span>`}${isSent?`<span class="tag alt">✓ ${esc(t('bdSent'))}</span>`:''}<button class="sm ghost" data-act="editmem" data-id="${esc(m.id)}">${esc(t('edit'))}</button></span></span></div>`};
+ const up=withBd.filter(x=>x.n.days<=365).sort((a,b)=>a.n.days-b.n.days||mFull(a.m).localeCompare(mFull(b.m)));
+ const sec=(title,list,fn)=>list.length?`<h3 class="org">${esc(title)} <span class="mut small">${list.length}</span></h3><div class="grid">${list.map(fn).join('')}</div>`:'';
+ const upRow=x=>row(x,x.n.date,x.n.turns,sent[x.m.id]===x.n.date.getFullYear()&&x.n.days<=7);
+ let html=sec(t('bdToday'),up.filter(x=>x.n.days===0),upRow)+sec(t('bdWeek'),up.filter(x=>x.n.days>=1&&x.n.days<=7),upRow);
+ const recent=withBd.filter(x=>x.n.ago>=1&&x.n.ago<=7).sort((a,b)=>a.n.ago-b.n.ago);
+ html+=sec(t('bdRecent'),recent,x=>row(x,x.n.last,x.n.last.getFullYear()-x.n.born,sent[x.m.id]===x.n.last.getFullYear(),true));
+ const later=up.filter(x=>x.n.days>7&&!(x.n.ago>=1&&x.n.ago<=7)),months=[];
+ later.forEach(x=>{const k=x.n.date.getFullYear()*12+x.n.date.getMonth();let g=months.find(g=>g.k===k);if(!g)months.push(g={k,d:x.n.date,list:[]});g.list.push(x)});
+ months.forEach(g=>{const l=g.d.toLocaleDateString(lang==='es'?'es':'en-US',{month:'long',year:g.d.getFullYear()===yr?undefined:'numeric'});html+=sec(l.charAt(0).toUpperCase()+l.slice(1),g.list,upRow)});
+ $('view').innerHTML=`<div class="bar"><h2>${esc(t('birthdays'))}</h2></div>
+ <details class="arch" style="margin:0 0 16px"><summary>${esc(t('bdMsg'))}</summary><label class="f" style="margin-top:8px"><textarea id="bd-msg" rows="3">${esc(bdMsg())}</textarea></label><div class="small mut" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="flex:1">${esc(t('bdMsgHelp'))}</span><button class="sm ghost" data-act="bdreset">${esc(t('bdMsgReset'))}</button></div></details>
+ ${withBd.length?html:`<div class="empty">${esc(t('bdNone'))}</div>`}
+ ${missing.length?`<details class="arch"><summary>${missing.length} ${esc(t('bdMissing'))} · ${esc(t('bdMissingShow'))}</summary><div class="grid" style="margin-top:10px">${missing.map(m=>`<button class="person" data-act="editmem" data-id="${esc(m.id)}">${avatar(m)}<span><b>${esc(mFull(m))}</b></span></button>`).join('')}</div></details>`:''}`;
+ const ta=$('bd-msg');ta.onchange=()=>{const v=ta.value.trim();try{if(v&&v!==t('bdDefault'))localStorage.setItem('bp-bday-msg',v);else localStorage.removeItem('bp-bday-msg')}catch(_){}const o=document.querySelector('details.arch');rBirthdays();const n=document.querySelector('details.arch');if(o&&n)n.open=true};
+}
+
 /* ---------- dialog + events ---------- */
 let lastFocus=null;
 function openDlg(){lastFocus=document.activeElement;$('ov').classList.add('show');const f=$('dlg').querySelector('input,select,textarea');if(f)f.focus()}
@@ -782,6 +836,8 @@ document.addEventListener('click',e=>{
  else if(a==='rel'){const o=S.callings.find(x=>x.id===id);if(!o)return;o.relPending=true;put('callings/'+o.id,strip(o));const r={id:uid('callings'),kind:'release',stage:'proposed',linked:o.id,memberId:o.memberId,name:o.name,position:o.position,org:o.org,nodeCode:o.nodeCode,updated:Date.now()};S.callings.push(r);put('callings/'+r.id,strip(r));toast(t('saved'));render()}
  else if(a==='newmem')memDlg();
  else if(a==='editmem')memDlg(id);
+ else if(a==='wa'){bdMarkSent(id,el.dataset.y);setTimeout(()=>{if(view==='birthdays')rBirthdays()},300)}
+ else if(a==='bdreset'){try{localStorage.removeItem('bp-bday-msg')}catch(_){}rBirthdays()}
  else if(a==='newtalk')talkDlg();
  else if(a==='edittalk')talkDlg(id);
  else if(a==='gocat')location.hash='#catalog';
@@ -833,7 +889,7 @@ async function boot(){
    if(col==='agendas'&&view==='agendas'){const f=document.activeElement;if(editingAg||(f&&f.closest&&f.closest('#sheet')))return}
    if(col==='programs'&&view==='programs'){const f=document.activeElement;if(editingPg||(f&&f.closest&&f.closest('#psheet')))return}
    if($('ov').classList.contains('show')){shell();return}
-   const f=document.activeElement;if(f&&f.id==='srch')return;
+   const f=document.activeElement;if(f&&(f.id==='srch'||f.id==='bd-msg'))return;
    render();
   },err=>{clearTimeout(timer);setStatus(t('offline'))});
  });
