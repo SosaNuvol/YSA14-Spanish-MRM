@@ -128,7 +128,7 @@ details.arch{margin-top:16px}details.arch summary{cursor:pointer;color:var(--mut
 {
 const T={es:{
  agendas:'Agendas',callings:'Llamamientos',missionaries:'Futuros misioneros',converts:'Nuevos conversos',directory:'Directorio',members:'Miembros',talks:'Discursos',
-tkAdd:'+ Discurso',tkHist:'Historial',tkSugg:'Sugerencias',tkSuggHelp:'Quienes no han hablado van primero; luego quien habló hace más tiempo.',tkHide:'Ocultar si habló en los últimos',tkMonths:'meses',tkNone:'no ocultar',tkFrom:'Desde',tkTo:'Hasta',tkLast:'Último discurso',tkNever:'Nunca',tk12:'en 12 meses',tkNext:'Asignado para',tkAssign:'Asignar',tkKind:'Tipo',tkTopic:'Tema',tkStatus:'Estado',tkWho:'Orador',tkDlg:'Discurso',tkMemHist:'Discursos',tkNoneYet:'Sin discursos registrados.',tkSuggErr:'No se pudieron cargar las sugerencias.',
+tkAdd:'+ Discurso',tkHist:'Historial',tkSugg:'Sugerencias',tkSuggHelp:'Quienes no han hablado van primero; luego quien habló hace más tiempo.',tkHide:'Ocultar si habló en los últimos',tkMonths:'meses',tkNone:'no ocultar',tkFrom:'Desde',tkTo:'Hasta',tkLast:'Último discurso',tkNever:'Nunca',tk12:'en 12 meses',tkNext:'Asignado para',tkAssign:'Asignar',tkKind:'Tipo',tkTopic:'Tema',tkStatus:'Estado',tkWho:'Orador',tkDlg:'Discurso',tkMemHist:'Discursos y oraciones',tkNoneYet:'Sin discursos ni oraciones registrados.',tkSuggErr:'No se pudieron cargar las sugerencias.',tkModes:{talk:'Discursos',prayer:'Oraciones'},tkParts:{opening:'Inicial',closing:'Final'},tkPart:'Oración',prAdd:'+ Oración',prLast:'Última oración',prSuggHelp:'Quienes nunca han orado van primero; luego quien oró hace más tiempo.',prHide:'Ocultar si oró en los últimos',prBySun:'Por domingo',prDlg:'Oración',prNone:'Sin asignar',
 tkKinds:{talk:'Discurso',youth:'Joven orador',testimony:'Testimonio',prayer:'Oración'},tkStatuses:{assigned:'Asignado',given:'Dado',declined:'No aceptó'},
  sub:'Barrio YSA 14 de Orem',bish:'Reunión de obispado',council:'Consejo de barrio',newBish:'+ Obispado',newCouncil:'+ Consejo',
  date:'Fecha',presiding:'Preside',conducting:'Dirige',attend:'Asistentes',op:'Oración inicial',cp:'Oración final',thought:'Pensamiento espiritual',
@@ -149,7 +149,7 @@ tkKinds:{talk:'Discurso',youth:'Joven orador',testimony:'Testimonio',prayer:'Ora
  pos:['Obispo','Primer consejero del obispado','Segundo consejero del obispado','Secretario de barrio','Secretario ejecutivo','Secretario auxiliar','Presidente del cuórum de élderes','Consejero del cuórum de élderes','Secretario del cuórum de élderes','Presidenta de la Sociedad de Socorro','Consejera de la Sociedad de Socorro','Secretaria de la Sociedad de Socorro','Presidente de la Escuela Dominical','Maestro de la Escuela Dominical','Líder misional del barrio','Misionero de barrio','Líder de templo e historia familiar','Consultor de historia familiar','Director de música','Pianista','Organista','Líder de actividades','Coordinador de noche de hogar','Representante de instituto','Especialista en comunicaciones']
 },en:{
  agendas:'Agendas',callings:'Callings',missionaries:'Future missionaries',converts:'New converts',directory:'Directory',members:'Members',talks:'Talks',
-tkAdd:'+ Talk',tkHist:'History',tkSugg:'Suggestions',tkSuggHelp:'People who have never spoken come first, then whoever spoke longest ago.',tkHide:'Hide if they spoke in the last',tkMonths:'months',tkNone:'don\'t hide',tkFrom:'From',tkTo:'To',tkLast:'Last talk',tkNever:'Never',tk12:'in 12 months',tkNext:'Assigned for',tkAssign:'Assign',tkKind:'Kind',tkTopic:'Topic',tkStatus:'Status',tkWho:'Speaker',tkDlg:'Talk',tkMemHist:'Talks',tkNoneYet:'No talks recorded.',tkSuggErr:'Could not load the suggestions.',
+tkAdd:'+ Talk',tkHist:'History',tkSugg:'Suggestions',tkSuggHelp:'People who have never spoken come first, then whoever spoke longest ago.',tkHide:'Hide if they spoke in the last',tkMonths:'months',tkNone:'don\'t hide',tkFrom:'From',tkTo:'To',tkLast:'Last talk',tkNever:'Never',tk12:'in 12 months',tkNext:'Assigned for',tkAssign:'Assign',tkKind:'Kind',tkTopic:'Topic',tkStatus:'Status',tkWho:'Speaker',tkDlg:'Talk',tkMemHist:'Talks and prayers',tkNoneYet:'No talks or prayers recorded.',tkSuggErr:'Could not load the suggestions.',tkModes:{talk:'Talks',prayer:'Prayers'},tkParts:{opening:'Opening',closing:'Closing'},tkPart:'Prayer',prAdd:'+ Prayer',prLast:'Last prayer',prSuggHelp:'People who have never prayed come first, then whoever prayed longest ago.',prHide:'Hide if they prayed in the last',prBySun:'By Sunday',prDlg:'Prayer',prNone:'Not assigned',
 tkKinds:{talk:'Talk',youth:'Youth speaker',testimony:'Testimony',prayer:'Prayer'},tkStatuses:{assigned:'Assigned',given:'Given',declined:'Declined'},
  sub:'Orem YSA 14th Ward',bish:'Bishopric meeting',council:'Ward council',newBish:'+ Bishopric',newCouncil:'+ Council',
  date:'Date',presiding:'Presiding',conducting:'Conducting',attend:'Attending',op:'Opening prayer',cp:'Closing prayer',thought:'Spiritual thought',
@@ -339,59 +339,84 @@ function dirCard(c){
  ${canWrite?`<div class="acts">${m?`<button class="sm ghost" data-act="editmem" data-id="${esc(m.id)}">${esc(t('member'))}</button>`:''}<button class="sm ghost" data-act="editcard" data-b="callings" data-id="${esc(c.id)}">${esc(t('edit'))}</button>${c.relPending?'':`<button class="sm" data-act="rel" data-id="${esc(c.id)}">${esc(t('releaseBtn'))}</button>`}</div>`:''}</div>`;
 }
 
-/* ---------- talks (admins only) ---------- */
-// Sacrament meeting talks: who spoke, who was asked, and suggestions for who to ask next. Members never get this tab.
-const tq={from:'',to:'',who:'',within:6};let sugg=null,suggKey='';
+/* ---------- talks and prayers (admins only) ---------- */
+// Sacrament meeting talks and prayers: who spoke or prayed, who was asked, and suggestions for who to ask next.
+// Talks and prayers are kept apart (own history, own suggestions, own stats). Members never get this tab.
+const tq={from:'',to:'',who:'',within:6,mode:'talk'};let sugg=null,suggKey='';
 const tkWho=x=>{const m=mById(x.memberId);return m?mFull(m):(x.name||'')};
+const isPr=x=>x.kind==='prayer';
 const nextSunday=()=>{const d=new Date();d.setDate(d.getDate()+((7-d.getDay())%7||7));d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
 function talksOf(mid){return S.talks.filter(x=>x.memberId===mid).sort((a,b)=>(b.date||'').localeCompare(a.date||''))}
+const tkLabel=x=>isPr(x)&&x.part?t('tkKinds').prayer+' '+(t('tkParts')[x.part]||x.part).toLowerCase():(t('tkKinds')[x.kind]||x.kind);
 async function loadSugg(){
- const key=tq.within+'|'+S.talks.length+'|'+S.talks.reduce((n,x)=>Math.max(n,x.updated||0),0)+'|'+S.members.length;
- if(key===suggKey&&sugg)return;suggKey=key;
- try{const sp=await claude.use('speakers');sugg=sp?await sp.suggestions(tq.within,40):[]}catch(_){sugg='err'}
- if(view==='talks')rSugg();
+ const key=tq.mode+'|'+tq.within+'|'+S.talks.length+'|'+S.talks.reduce((n,x)=>Math.max(n,x.updated||0),0)+'|'+S.members.length;
+ if(key===suggKey&&sugg)return;suggKey=key;sugg=null;
+ try{const sp=await claude.use('speakers');sugg=sp?await sp.suggestions(tq.within,40,tq.mode):[]}catch(_){sugg='err'}
+ if(view==='talks'&&key===suggKey)rSugg();
 }
 function rSugg(){
  const box=$('sugg');if(!box)return;
  if(sugg==='err'){box.innerHTML=`<div class="empty">${esc(t('tkSuggErr'))}</div>`;return}
  if(!sugg){box.innerHTML=`<div class="empty">${esc(t('loading'))}</div>`;return}
+ const pr=tq.mode==='prayer';
  const rows=sugg.filter(s=>mById(s.memberId));
- box.innerHTML=rows.length?`<div class="grid">${rows.map(s=>{const m=mById(s.memberId);return `<div class="card"><div class="who">${avatar(m,'')}<div><b>${esc(mFull(m))}</b><div class="meta">${esc(t('tkLast'))}: ${esc(s.lastTalkDate?fmtD(s.lastTalkDate):t('tkNever'))} · ${esc(s.talksLast12Months)} ${esc(t('tk12'))}</div>${s.nextAssignedDate?`<div class="meta"><span class="tag">${esc(t('tkNext'))} ${esc(fmtD(s.nextAssignedDate))}</span></div>`:''}</div></div>${canWrite&&!s.nextAssignedDate?`<div class="acts"><button class="sm pri" data-act="assigntalk" data-id="${esc(s.memberId)}">${esc(t('tkAssign'))}</button></div>`:''}</div>`}).join('')}</div>`:`<div class="empty">${esc(t('empty'))}</div>`;
+ box.innerHTML=rows.length?`<div class="grid">${rows.map(s=>{const m=mById(s.memberId);
+  const last=pr?s.lastPrayerDate:s.lastTalkDate,n12=pr?s.prayersLast12Months:s.talksLast12Months,next=pr?s.nextAssignedPrayerDate:s.nextAssignedDate;
+  return `<div class="card"><div class="who">${avatar(m,'')}<div><b>${esc(mFull(m))}</b><div class="meta">${esc(t(pr?'prLast':'tkLast'))}: ${esc(last?fmtD(last):t('tkNever'))} · ${esc(n12)} ${esc(t('tk12'))}</div>${next?`<div class="meta"><span class="tag">${esc(t('tkNext'))} ${esc(fmtD(next))}</span></div>`:''}</div></div>${canWrite&&!next?`<div class="acts"><button class="sm pri" data-act="${pr?'assignprayer':'assigntalk'}" data-id="${esc(s.memberId)}">${esc(t('tkAssign'))}</button></div>`:''}</div>`}).join('')}</div>`:`<div class="empty">${esc(t('empty'))}</div>`;
+}
+function tkFilter(pr){
+ const who=(tq.who||'').toLowerCase();
+ return S.talks.filter(x=>isPr(x)===pr&&(!tq.from||(x.date||'')>=tq.from)&&(!tq.to||(x.date||'')<=tq.to)&&(!who||tkWho(x).toLowerCase().includes(who)));
+}
+// Prayers, one card per Sunday: the opening and closing prayer (and any prayer saved without a part).
+function prSundays(){
+ const by={};for(const x of tkFilter(true))(by[x.date||'']=by[x.date||'']||[]).push(x);
+ const dates=Object.keys(by).sort((a,b)=>b.localeCompare(a));
+ if(!dates.length)return `<div class="empty">${esc(t('empty'))}</div>`;
+ const one=x=>`<button class="person" data-act="edittalk" data-id="${esc(x.id)}">${avatar(mById(x.memberId),'',x.name)}<span><b>${esc(tkWho(x))}</b><span class="c">${esc(x.part?t('tkParts')[x.part]||x.part:t('tkKinds').prayer)} · ${esc(t('tkStatuses')[x.status]||x.status)}</span></span></button>`;
+ const slot=(d,list,part)=>{const xs=list.filter(x=>x.part===part);return xs.length?xs.map(one).join(''):`<div class="small mut">${esc(t('tkParts')[part])}: ${esc(t('prNone'))}${canWrite?` <button class="sm" data-act="newprayer" data-id="${esc(d)}" data-b="${part}">${esc(t('tkAssign'))}</button>`:''}</div>`};
+ return dates.map(d=>{const list=by[d];return `<div class="card"><b>${esc(fmtD(d))}</b><div style="display:grid;gap:6px;margin-top:6px">${slot(d,list,'opening')}${slot(d,list,'closing')}${list.filter(x=>!x.part).map(one).join('')}</div></div>`}).join('');
 }
 function rTalks(){
- const who=(tq.who||'').toLowerCase();
- const list=S.talks.filter(x=>(!tq.from||(x.date||'')>=tq.from)&&(!tq.to||(x.date||'')<=tq.to)&&(!who||tkWho(x).toLowerCase().includes(who))).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+ const pr=tq.mode==='prayer';
+ const list=tkFilter(false).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
  const opt=(v,l,cur)=>`<option value="${v}" ${String(v)===String(cur)?'selected':''}>${esc(l)}</option>`;
- $('view').innerHTML=`<div class="bar"><h2>${esc(t('talks'))}</h2>${canWrite?`<button class="pri" data-act="newtalk">${esc(t('tkAdd'))}</button>`:''}</div>
+ const modes=Object.entries(t('tkModes')).map(([k,l])=>`<button class="sm ${k===tq.mode?'pri':''}" data-act="tkmode" data-id="${k}">${esc(l)}</button>`).join(' ');
+ $('view').innerHTML=`<div class="bar"><h2>${esc(t('talks'))}</h2><span>${modes}</span><span class="sp"></span>${canWrite?`<button class="pri" data-act="${pr?'newprayer':'newtalk'}">${esc(t(pr?'prAdd':'tkAdd'))}</button>`:''}</div>
  <h3 class="org">${esc(t('tkSugg'))}</h3>
- <div class="bar"><span class="small mut">${esc(t('tkSuggHelp'))}</span><span class="sp"></span><label class="small">${esc(t('tkHide'))} <select id="tk-within">${opt(0,t('tkNone'),tq.within)}${[3,6,12,24].map(n=>opt(n,n+' '+t('tkMonths'),tq.within)).join('')}</select></label></div>
+ <div class="bar"><span class="small mut">${esc(t(pr?'prSuggHelp':'tkSuggHelp'))}</span><span class="sp"></span><label class="small">${esc(t(pr?'prHide':'tkHide'))} <select id="tk-within">${opt(0,t('tkNone'),tq.within)}${[3,6,12,24].map(n=>opt(n,n+' '+t('tkMonths'),tq.within)).join('')}</select></label></div>
  <div id="sugg"></div>
- <h3 class="org">${esc(t('tkHist'))}</h3>
+ <h3 class="org">${esc(t(pr?'prBySun':'tkHist'))}</h3>
  <div class="bar"><label class="small">${esc(t('tkFrom'))} <input type="date" id="tk-from" value="${esc(tq.from)}"></label><label class="small">${esc(t('tkTo'))} <input type="date" id="tk-to" value="${esc(tq.to)}"></label><input type="search" id="srch" placeholder="${esc(t('search'))}" value="${esc(tq.who)}"></div>
- ${list.length?`<div class="grid">${list.map(x=>`<button class="person" data-act="edittalk" data-id="${esc(x.id)}">${avatar(mById(x.memberId),'',x.name)}<span><b>${esc(tkWho(x))}</b><span class="c">${esc(fmtD(x.date))} · ${esc(t('tkKinds')[x.kind]||x.kind)} · ${esc(t('tkStatuses')[x.status]||x.status)}</span>${x.topic?`<span class="c">${esc(x.topic)}</span>`:''}</span></button>`).join('')}</div>`:`<div class="empty">${esc(t('empty'))}</div>`}`;
+ ${pr?`<div class="grid">${prSundays()}</div>`:list.length?`<div class="grid">${list.map(x=>`<button class="person" data-act="edittalk" data-id="${esc(x.id)}">${avatar(mById(x.memberId),'',x.name)}<span><b>${esc(tkWho(x))}</b><span class="c">${esc(fmtD(x.date))} · ${esc(t('tkKinds')[x.kind]||x.kind)} · ${esc(t('tkStatuses')[x.status]||x.status)}</span>${x.topic?`<span class="c">${esc(x.topic)}</span>`:''}</span></button>`).join('')}</div>`:`<div class="empty">${esc(t('empty'))}</div>`}`;
  rSugg();loadSugg();
  $('tk-within').onchange=e=>{tq.within=+e.target.value;sugg=null;suggKey='';rTalks()};
  $('tk-from').onchange=e=>{tq.from=e.target.value;rTalks()};
  $('tk-to').onchange=e=>{tq.to=e.target.value;rTalks()};
  const s=$('srch');s.oninput=()=>{tq.who=s.value;const p=s.selectionStart;rTalks();const n=$('srch');n.focus();n.setSelectionRange(p,p)};
 }
+// The free part on a Sunday: opening unless someone already has it.
+function freePart(date){const taken=S.talks.filter(x=>isPr(x)&&x.date===date).map(x=>x.part);return taken.includes('opening')&&!taken.includes('closing')?'closing':'opening'}
 function talkDlg(id,preset){
  const x=id?{...S.talks.find(k=>k.id===id)}:{id:uid('talks'),date:nextSunday(),kind:'talk',status:'assigned',...(preset||{})};
  if(!x.id)return;
+ if(isPr(x)&&!x.part&&!id)x.part=freePart(x.date);
  const ro=canWrite?'':'disabled';const m=mById(x.memberId);
  const sel=(idn,map,cur)=>`<select ${ro} id="${idn}">${Object.entries(map).map(([k,l])=>`<option value="${k}" ${k===cur?'selected':''}>${esc(l)}</option>`).join('')}</select>`;
- $('dlg').innerHTML=`<h3>${esc(t('tkDlg'))}</h3>
+ $('dlg').innerHTML=`<h3>${esc(t(isPr(x)?'prDlg':'tkDlg'))}</h3>
  <div style="display:grid;gap:10px"><label class="f">${esc(t('tkWho'))}<input ${ro} id="tk-who" list="dl-mem" value="${esc(m?mFull(m):(x.name||''))}"></label>
- <div class="f2" style="margin:0"><label class="f">${esc(t('date'))}<input ${ro} type="date" id="tk-date" value="${esc(x.date)}"></label><label class="f">${esc(t('tkKind'))}${sel('tk-kind',t('tkKinds'),x.kind)}</label><label class="f">${esc(t('tkStatus'))}${sel('tk-status',t('tkStatuses'),x.status)}</label></div>
+ <div class="f2" style="margin:0"><label class="f">${esc(t('date'))}<input ${ro} type="date" id="tk-date" value="${esc(x.date)}"></label><label class="f">${esc(t('tkKind'))}${sel('tk-kind',t('tkKinds'),x.kind)}</label><label class="f" id="tk-partf" style="${isPr(x)?'':'display:none'}">${esc(t('tkPart'))}${sel('tk-part',t('tkParts'),x.part||'opening')}</label><label class="f">${esc(t('tkStatus'))}${sel('tk-status',t('tkStatuses'),x.status)}</label></div>
  <label class="f">${esc(t('tkTopic'))}<input ${ro} id="tk-topic" value="${esc(x.topic)}"></label>
  <label class="f">${esc(t('notes'))}<textarea ${ro} id="tk-notes" rows="3">${esc(x.notes)}</textarea></label></div>
  <div class="row">${id&&canWrite?`<button class="danger" id="tk-del">${esc(t('del'))}</button>`:''}<span class="sp"></span><button data-act="close">${esc(t('cancel'))}</button>${canWrite?`<button class="pri" id="tk-save">${esc(t('save'))}</button>`:''}</div>`;
  openDlg();
+ $('tk-kind').onchange=e=>{$('tk-partf').style.display=e.target.value==='prayer'?'':'none'};
  if($('tk-save'))$('tk-save').onclick=()=>{
   const nv=$('tk-who').value.trim();const mm=S.members.find(z=>mFull(z)===nv);
   if(!nv||!$('tk-date').value){toast(t('err'));return}
   x.memberId=mm?mm.id:'';x.name=mm?'':nv;if(!x.memberId)delete x.memberId;if(!x.name)delete x.name;
   x.date=$('tk-date').value;x.kind=$('tk-kind').value;x.status=$('tk-status').value;x.topic=$('tk-topic').value.trim();x.notes=$('tk-notes').value;x.updated=Date.now();
+  if(x.kind==='prayer')x.part=$('tk-part').value;else delete x.part;
   const i=S.talks.findIndex(k=>k.id===x.id);if(i>=0)S.talks[i]=x;else S.talks.push(x);put('talks/'+x.id,strip(x));sugg=null;suggKey='';closeDlg();render()};
  if($('tk-del'))$('tk-del').onclick=e=>{if(e.target.dataset.sure){S.talks=S.talks.filter(k=>k.id!==x.id);drop('talks/'+x.id);sugg=null;suggKey='';closeDlg();render()}else{e.target.dataset.sure=1;e.target.textContent=t('sure')}};
 }
@@ -420,7 +445,7 @@ function memDlg(id){
  <div class="f2" style="margin:0">${f('birthDate','birth','date')}</div>
  <h4 class="sec">${esc(t('addr'))}</h4><div class="f2" style="margin:0">${['street1','street2','city','state','postalCode','country'].map(k=>`<label class="f">${esc(t(k==='postalCode'?'postal':k))}<input ${ro} id="m-a-${k}" value="${esc((m.address||{})[k])}"></label>`).join('')}</div>
  <label class="f">${esc(t('notes'))}<textarea ${ro} id="m-notes" rows="3">${esc(m.notes)}</textarea></label>
- ${id?`<h4 class="sec">${esc(t('tkMemHist'))}</h4>${talksOf(m.id).length?`<div class="small">${talksOf(m.id).map(x=>`<div>${esc(fmtD(x.date))} · ${esc(t('tkKinds')[x.kind]||x.kind)} · ${esc(t('tkStatuses')[x.status]||x.status)}${x.topic?' · '+esc(x.topic):''}</div>`).join('')}</div>`:`<div class="small mut">${esc(t('tkNoneYet'))}</div>`}`:''}</div>
+ ${id?`<h4 class="sec">${esc(t('tkMemHist'))}</h4>${talksOf(m.id).length?`<div class="small">${talksOf(m.id).map(x=>`<div>${esc(fmtD(x.date))} · ${esc(tkLabel(x))} · ${esc(t('tkStatuses')[x.status]||x.status)}${x.topic?' · '+esc(x.topic):''}</div>`).join('')}</div>`:`<div class="small mut">${esc(t('tkNoneYet'))}</div>`}`:''}</div>
  <div class="row">${id&&canWrite?`<button class="danger" id="m-del">${esc(t('del'))}</button>`:''}<span class="sp"></span><button data-act="close">${esc(t('cancel'))}</button>${canWrite?`<button class="pri" id="m-save">${esc(t('save'))}</button>`:''}</div>`;
  openDlg();
  if($('m-file'))$('m-file').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const blob=await shrink(file);const r=await assets.upload(blob);const old=m.photo;m.photo=r.id;$('m-av').innerHTML=avatar(m,'xl');if(old)try{await assets.delete(old)}catch(_){}}catch(err){toast(t('err'))}};
@@ -469,6 +494,9 @@ document.addEventListener('click',e=>{
  else if(a==='newtalk')talkDlg();
  else if(a==='edittalk')talkDlg(id);
  else if(a==='assigntalk')talkDlg(null,{memberId:id});
+ else if(a==='assignprayer')talkDlg(null,{memberId:id,kind:'prayer'});
+ else if(a==='newprayer')talkDlg(null,id?{kind:'prayer',date:id,part:b}:{kind:'prayer'});
+ else if(a==='tkmode'){tq.mode=id;sugg=null;suggKey='';rTalks()}
 });
 function rSheet(){const s=$('sheet');if(s)s.innerHTML=sheet()}
 document.addEventListener('input',e=>{

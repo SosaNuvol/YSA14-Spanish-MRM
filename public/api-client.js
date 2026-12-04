@@ -3,7 +3,7 @@
 //   db      collections members, callings, missionaries, converts, agendas (GET /api/{col}, PUT/DELETE /api/{col}/{id})
 //   user    GET /api/me (role "admin" or "member")
 //   assets  photos (POST /api/photos, DELETE /api/photos/{id}); admins only
-//   speakers  talk suggestions (GET /api/talks/suggestions); admins only
+//   speakers  talk and prayer suggestions (GET /api/talks/suggestions); admins only
 // The talks collection (sacrament meeting talks) is admins only, like missionaries, converts and agendas.
 // Every API response is a DSM envelope; the data is in "payload". Ids are proxies made by the page (see uid() in
 // index.html). Writes send X-Requested-With: ysa14, which the API requires (CSRF guard).
@@ -172,11 +172,13 @@
   };
 
   const speakers = {
-    // Members ranked for the next talk (never spoken first, then oldest). within: hide who spoke in that many months.
-    async suggestions(within, limit) {
+    // Members ranked for the next talk, or prayer with kind 'prayer' (never first, then oldest).
+    // within: hide who spoke (or prayed) in that many months.
+    async suggestions(within, limit, kind) {
       const q = new URLSearchParams();
       if (within) q.set('within', String(within));
       if (limit) q.set('limit', String(limit));
+      if (kind) q.set('kind', String(kind));
       return (await call('GET', '/api/talks/suggestions' + (q.toString() ? '?' + q : ''))) || [];
     },
   };

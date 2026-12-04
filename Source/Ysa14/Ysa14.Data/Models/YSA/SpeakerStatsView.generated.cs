@@ -4,7 +4,7 @@
 // </copyright>
 // <summary>
 //     Document created on 12/3/2026 9:59:34 AM -07:00
-//     Document Modified on 12/3/2026 9:59:34 AM -07:00
+//     Document Modified on 12/4/2026 1:01:34 PM -07:00
 // </summary>
 // <author>Andrés Sosa</author>
 // <email>andres@nuvol9.com</email>
@@ -45,6 +45,12 @@ public partial class SpeakerStatsView
 
 	[Column("NextAssignedDate", TypeName="date")]
 	public virtual DateTime? NextAssignedDate { get; set; }
+
+	[Column("PrayersLast12Months", TypeName="int")]
+	public virtual int? PrayersLast12Months { get; set; }
+
+	[Column("NextAssignedPrayerDate", TypeName="date")]
+	public virtual DateTime? NextAssignedPrayerDate { get; set; }
 
 	#endregion Columns
 
