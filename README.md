@@ -2,14 +2,15 @@
 
 Bishopric tool for the Orem YSA 14th Ward (Spanish): meeting agendas, a callings board, future missionaries and new converts boards, and a ward directory with photos. The interface is in Spanish and English.
 
-It runs at **https://ysa14.nuvol9.com**, behind Cloudflare Access.
+It runs at **https://ysa14.nuvol9.com**. The home page `/` is a public welcome page (it is what WhatsApp and other chat apps show as the link preview). The tool itself is at `/app`, behind Cloudflare Access.
 
 > This repository is public. Never commit member data (rosters, exports), connection strings, passwords, `.dev.vars` or anything under `AI-Context/`. `.gitignore` already excludes `roster*.json`, `*.sql` outside `Database/`, `.dev.vars` and `AI-Context/`.
 
 ## Architecture
 
 ```
-Browser ──► Cloudflare Access (email one-time PIN)
+Browser ──► /  and static files: public welcome page and link preview (no member data)
+        └─► /app, /api ──► Cloudflare Access (email one-time PIN)
               │
               ├─► Cloudflare Worker (ysa14.nuvol9.com): serves public/, forwards /api/* to the API
               │
@@ -21,7 +22,7 @@ Browser ──► Cloudflare Access (email one-time PIN)
 | Database | `Database/` | SQL Server `SOS_YSA14SP`, schema `YSA`. Database-first: every change is a hand-written, idempotent migration in `Database/Migrations`, deployed with a wrapper in `Database/Scripts/deploy` (Dev first, then Prod). |
 | API | `Source/` | ASP.NET Core API. Models are generated from the database by the AutoGenerator (AGC, `ysa14` profile). Responses use DSM envelopes from the `Source/Nuvol9-DSM` submodule. |
 | Page | `public/` | The single-page app (`index.html`) and `api-client.js`, which connects it to the API. |
-| Worker | `src/worker.js`, `wrangler.toml` | Serves the page and forwards `/api/*` to the API (`API_ORIGIN`), passing the Access token on. Stores nothing. |
+| Worker | `src/worker.js`, `wrangler.toml` | Serves the welcome page at `/`, the tool at `/app`, and forwards `/api/*` to the API (`API_ORIGIN`), passing the Access token on. Stores nothing. |
 
 ### Who sees what
 
@@ -38,6 +39,16 @@ The API filters the data before it is sent, so hiding it in the page is not what
 |---|---|---|
 | Database | Local SQL Server, `SOS_YSA14SP`, Windows auth | Production SQL Server, `SOS_YSA14SP`, SQL login from a DPAPI-saved credential |
 | When | While a PR is open | Only after the PR is merged, and only with the owner's explicit go |
+
+## Link preview
+
+When someone pastes https://ysa14.nuvol9.com in WhatsApp, iMessage, Facebook or Slack, the app fetches `/` and reads the Open Graph tags in `public/bienvenidos.html`: the title, the tagline (Efesios 6:11) and the image `public/og-image.jpg` (1200x630). That only works because `/` and the static files are outside Cloudflare Access. Access must cover these destinations, and only these:
+
+| Access application destinations (`ysa14.nuvol9.com`) | Public |
+|---|---|
+| `ysa14.nuvol9.com/app`, `ysa14.nuvol9.com/api`, and `api-ysa14.nuvol9.com` | `/`, `/bienvenidos`, `/og-image.jpg`, icons, `/brand/*`, `index.html` and `api-client.js` (page code, already public on GitHub) |
+
+The data stays private either way: the API needs a valid Access token for every request and filters what each person sees. WhatsApp caches a preview for a while, so after a change test with a new link such as `https://ysa14.nuvol9.com/?v=2`.
 
 ## Running it locally
 
