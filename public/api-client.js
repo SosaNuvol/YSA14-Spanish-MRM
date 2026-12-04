@@ -1,7 +1,7 @@
 // Connects the page to the YSA14 API (SQL Server SOS_YSA14SP behind ASP.NET Core on IIS).
 // It provides the small `claude.use("db" | "user" | "assets")` interface the page was written against:
 //   db      collections members, callings, missionaries, converts, agendas (GET /api/{col}, PUT/DELETE /api/{col}/{id})
-//   user    GET /api/me (role "admin" or "member")
+//   user    GET /api/me (role "admin", "member" or "none"; leader and superAdmin flags)
 //   assets  photos (POST /api/photos, DELETE /api/photos/{id}); admins only
 //   catalog   the calling catalog tree (GET /api/catalog for everyone; PUT /api/catalog/{code} admins)
 //   speakers  talk and prayer suggestions (GET /api/talks/suggestions); admins only
@@ -23,14 +23,16 @@
     .catch(() => null)
     .then((env) => {
       const p = env && env.payload;
-      // The page knows three roles: admin (SuperAdmin or Admin: everything), member (directory only) and none (signed
-      // in but not on the bishopric's access list: the page only says so). superAdmin: may manage the access list.
+      // The page knows three roles: admin (SuperAdmin, Admin or Leader), member (directory only) and none (signed in
+      // but not on the bishopric's access list: the page only says so). superAdmin: may manage the access list.
+      // leader: an admin without callings (no Llamamientos tab; the API refuses calling and catalog changes).
       const role = String(p && p.role || '').toLowerCase();
       me = p
         ? {
             email: p.email,
-            role: role === 'admin' || role === 'superadmin' ? 'admin' : role === 'none' ? 'none' : 'member',
+            role: role === 'admin' || role === 'superadmin' || role === 'leader' ? 'admin' : role === 'none' ? 'none' : 'member',
             superAdmin: role === 'superadmin',
+            leader: role === 'leader',
           }
         : null;
     });
@@ -165,6 +167,9 @@
     get superAdmin() {
       return !!(me && me.superAdmin);
     },
+    get leader() {
+      return !!(me && me.leader);
+    },
     get email() {
       return me && me.email;
     },
@@ -195,7 +200,7 @@
     },
   };
 
-  // The access list: who may use the app and with which role (SuperAdmin, Admin, Member). Inactive rows are people
+  // The access list: who may use the app and with which role (SuperAdmin, Admin, Leader, Member). Inactive rows are people
   // who were removed, or who signed in and are not on the list yet.
   const access = {
     list: async () => (await call('GET', '/api/app-users')) || [],

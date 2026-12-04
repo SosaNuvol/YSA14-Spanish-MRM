@@ -45,7 +45,7 @@ public class MembersController(IMembersFacade facade, ILogger<MembersController>
         RespondAsync(nameof(MembersController), () => facade.DeleteAsync(id, ct));
 }
 
-/// <summary>The callings board, and (for Members) the current callings of the ward directory.</summary>
+/// <summary>The callings board, and (for Members and Leaders) the current callings of the ward directory. Changes: SuperAdmin and Admin only.</summary>
 [Authorize(Policy = Policies.SignedIn)]
 [Route("api/callings")]
 public class CallingsController(ICallingsFacade facade, ILogger<CallingsController> logger) : BaseApiController(logger)
@@ -54,12 +54,12 @@ public class CallingsController(ICallingsFacade facade, ILogger<CallingsControll
     public Task<IActionResult> List(CancellationToken ct) =>
         RespondAsync(nameof(CallingsController), () => facade.ListAsync(ct));
 
-    [Authorize(Policy = Policies.Admin)]
+    [Authorize(Policy = Policies.CallingsAdmin)]
     [HttpPut("{id}")]
     public Task<IActionResult> Save(string id, [FromBody] CallingDoc body, CancellationToken ct) =>
         RespondAsync(nameof(CallingsController), () => facade.SaveAsync(id, body, ct));
 
-    [Authorize(Policy = Policies.Admin)]
+    [Authorize(Policy = Policies.CallingsAdmin)]
     [HttpDelete("{id}")]
     public Task<IActionResult> Delete(string id, CancellationToken ct) =>
         RespondAsync(nameof(CallingsController), () => facade.DeleteAsync(id, ct));
@@ -80,7 +80,7 @@ public class CatalogController(ICatalogFacade facade, ILogger<CatalogController>
         RespondAsync(nameof(CatalogController), () => facade.ListAsync(ct));
 
     /// <summary>Create or change a node by code (the whole node: parent, type, names, sort, seats, active).</summary>
-    [Authorize(Policy = Policies.Admin)]
+    [Authorize(Policy = Policies.CallingsAdmin)]
     [HttpPut("{code}")]
     public Task<IActionResult> Save(string code, [FromBody] CatalogNodeDoc body, CancellationToken ct) =>
         RespondAsync(nameof(CatalogController), () => facade.SaveAsync(code, body, ct));

@@ -14,7 +14,7 @@ public sealed class AppUserDoc
 {
     public string Email { get; set; } = "";
     public string? DisplayName { get; set; }
-    /// <summary>SuperAdmin, Admin or Member.</summary>
+    /// <summary>SuperAdmin, Admin, Leader or Member.</summary>
     public string? Role { get; set; }
     public bool? Active { get; set; }
     public long? LastSignIn { get; set; }
@@ -38,7 +38,7 @@ public interface IAppUsersFacade
 /// <inheritdoc />
 public sealed class AppUsersFacade(IUnitOfWork uow, ICurrentUser user, IMemoryCache cache) : IAppUsersFacade
 {
-    private static readonly string[] AllRoles = [Roles.SuperAdmin, Roles.Admin, Roles.Member];
+    private static readonly string[] AllRoles = [Roles.SuperAdmin, Roles.Admin, Roles.Leader, Roles.Member];
 
     private static AppUserDoc ToDoc(AppUser u) => new()
     {

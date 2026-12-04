@@ -34,7 +34,7 @@ public sealed class AppUserService(Ysa14DbContext db, IMemoryCache cache) : IApp
 
         var access = row is null
             ? new AppUserAccess(Roles.Member, null, Listed: false)
-            : new AppUserAccess(row.Role is Roles.Admin or Roles.SuperAdmin ? row.Role : Roles.Member, row.UserKey, Listed: true);
+            : new AppUserAccess(row.Role is Roles.Admin or Roles.SuperAdmin or Roles.Leader ? row.Role : Roles.Member, row.UserKey, Listed: true);
 
         cache.Set(key, access, CacheFor);
         return access;

@@ -182,6 +182,8 @@ const ORGS=['bishopric','clerks','eq','rs','ss','mission','temple','activities',
 let VIEWS=['agendas','callings','missionaries','converts','talks','directory','members'];
 // Views that live in their own file (access-admin.js: the bishopric's access list, and the "not on the list" page).
 const EXT=window.ysaViews||{};
+// Leaders see and edit everything except callings: no Llamamientos tab, and the directory is read-only for callings.
+let canCall=true;
 let lang='es';try{lang=localStorage.getItem('bp-lang')||'es'}catch(e){}
 const t=k=>T[lang][k]??k;
 const $=id=>document.getElementById(id);
@@ -336,7 +338,7 @@ function cardDlg(b,id,preset){
 function rDir(){
  const srch=(q.dir||'').toLowerCase();
  const act=S.callings.filter(c=>c.kind!=='release'&&c.done&&!c.released).filter(c=>!srch||(posName(c)+' '+(c.nodeCode?nPathText(c.nodeCode):'')+' '+c.name+' '+mFull(mById(c.memberId))).toLowerCase().includes(srch));
- $('view').innerHTML=`<div class="bar"><h2>${esc(t('directory'))}</h2><input type="search" id="srch" placeholder="${esc(t('search'))}" value="${esc(q.dir||'')}">${canWrite?`<button class="pri" data-act="addcur">${esc(t('addCurrent'))}</button>`:''}</div>
+ $('view').innerHTML=`<div class="bar"><h2>${esc(t('directory'))}</h2><input type="search" id="srch" placeholder="${esc(t('search'))}" value="${esc(q.dir||'')}">${canWrite&&canCall?`<button class="pri" data-act="addcur">${esc(t('addCurrent'))}</button>`:''}</div>
  ${act.length?dirByPath(act):`<div class="empty">${esc(t('empty'))}</div>`}`;
  const s=$('srch');s.oninput=()=>{q.dir=s.value;const p=s.selectionStart;rDir();const n=$('srch');n.focus();n.setSelectionRange(p,p)};
 }
@@ -345,10 +347,10 @@ function rDir(){
 function openAttrs(id,nm){return `data-act="editcard" data-id="${esc(id)}" role="button" tabindex="0" aria-label="${esc(t('edit')+': '+(nm||''))}"`}
 function dirCard(c){
  const m=mById(c.memberId);
- return `<div class="card" ${canWrite?`data-b="callings" ${openAttrs(c.id,m?mName(m):c.name)}`:''}><div class="who">${avatar(m,'lg',c.name)}<div><b>${esc(m?mName(m):c.name)}</b><div class="pos">${esc(posName(c))}</div>${c.since?`<div class="meta">${esc(t('since'))} ${esc(fmtD(c.since))}</div>`:''}</div></div>
+ return `<div class="card" ${canWrite&&canCall?`data-b="callings" ${openAttrs(c.id,m?mName(m):c.name)}`:''}><div class="who">${avatar(m,'lg',c.name)}<div><b>${esc(m?mName(m):c.name)}</b><div class="pos">${esc(posName(c))}</div>${c.since?`<div class="meta">${esc(t('since'))} ${esc(fmtD(c.since))}</div>`:''}</div></div>
  <div class="meta" style="margin-top:8px">${m&&m.phone?`${esc(t('phone'))}: <a href="tel:${esc(m.phone.replace(/[^0-9+]/g,''))}">${esc(m.phone)}</a><br>`:''}${m&&m.email?`${esc(t('email'))}: <a href="mailto:${esc(m.email)}">${esc(m.email)}</a>`:''}</div>
  ${c.relPending?`<div style="margin-top:6px"><span class="tag alt">${esc(t('relPending'))}</span></div>`:''}
- ${canWrite?`<div class="acts">${m?`<button class="sm ghost" data-act="editmem" data-id="${esc(m.id)}">${esc(t('member'))}</button>`:''}<button class="sm ghost" data-act="editcard" data-b="callings" data-id="${esc(c.id)}">${esc(t('edit'))}</button>${c.relPending?'':`<button class="sm" data-act="rel" data-id="${esc(c.id)}">${esc(t('releaseBtn'))}</button>`}</div>`:''}</div>`;
+ ${canWrite?`<div class="acts">${m?`<button class="sm ghost" data-act="editmem" data-id="${esc(m.id)}">${esc(t('member'))}</button>`:''}${canCall?`<button class="sm ghost" data-act="editcard" data-b="callings" data-id="${esc(c.id)}">${esc(t('edit'))}</button>${c.relPending?'':`<button class="sm" data-act="rel" data-id="${esc(c.id)}">${esc(t('releaseBtn'))}</button>`}`:''}</div>`:''}</div>`;
 }
 
 /* ---------- calling catalog (one tree: groups at any depth, callings as leaves) ---------- */
@@ -648,6 +650,7 @@ async function boot(){
  route();
  let u0=null;try{u0=await claude.use('user')}catch(_){}
  if(u0&&u0.role==='none'&&EXT.noaccess){VIEWS=['noaccess'];canWrite=false;route();setStatus('');return}
+ if(u0&&u0.leader){VIEWS=VIEWS.filter(v=>v!=='callings');canCall=false;route()}
  if(u0&&u0.superAdmin&&EXT.access){VIEWS.push('access');if(location.hash==='#access')route()}
  db=await claude.use('db');
  if(!db){setStatus(t('nodb'));canWrite=false;render();return}
