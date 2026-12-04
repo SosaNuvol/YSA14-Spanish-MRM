@@ -2,7 +2,7 @@ name = "ysa14-spanish-mrm"
 main = "src/worker.js"
 compatibility_date = "2026-11-01"
 
-# Only reachable through the custom domain, which Cloudflare Access protects.
+# Only reachable through the custom domain. Cloudflare Access protects /app and /api there; / is a public welcome page.
 workers_dev = false
 preview_urls = false
 
@@ -13,7 +13,7 @@ routes = [
 [assets]
 directory = "./public"
 binding = "ASSETS"
-run_worker_first = ["/api/*", "/_blob/*"]
+run_worker_first = ["/api/*", "/_blob/*", "/", "/app", "/app/*"]
 
 [vars]
 # The API's public hostname (IIS on QUADITMAPP001 through a Cloudflare Tunnel, in the same Access application
