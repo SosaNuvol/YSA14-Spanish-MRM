@@ -1,21 +1,25 @@
 // Connects the page to the YSA14 API (SQL Server SOS_YSA14SP behind ASP.NET Core on IIS).
 // It provides the small `claude.use("db" | "user" | "assets")` interface the page was written against:
-//   db      collections members, callings, missionaries, converts, agendas (GET /api/{col}, PUT/DELETE /api/{col}/{id})
+//   db      collections members, callings, missionaries, converts, agendas, talks, programs (GET /api/{col}, PUT/DELETE /api/{col}/{id})
 //   user    GET /api/me (role "admin", "member" or "none"; leader and superAdmin flags)
 //   assets  photos (POST /api/photos, DELETE /api/photos/{id}); admins only
 //   catalog   the calling catalog tree (GET /api/catalog for everyone; PUT /api/catalog/{code} admins)
 //   speakers  talk and prayer suggestions (GET /api/talks/suggestions); admins only
 //   access  the access list (GET/PUT /api/app-users, DELETE /api/app-users/{email}); SuperAdmins (the bishopric) only
-// The talks collection (sacrament meeting talks) is admins only, like missionaries, converts and agendas.
+// The talks collection (sacrament meeting talks) is admins only, like missionaries, converts and agendas. The programs
+// collection (sacrament meeting programs, one per Sunday) is for SuperAdmin, Admin and Leader; only a SuperAdmin approves.
 // Every API response is a DSM envelope; the data is in "payload". Ids are proxies made by the page (see uid() in
 // index.html). Writes send X-Requested-With: ysa14, which the API requires (CSRF guard).
 // When the page runs as a claude.ai artifact, the platform already defines window.claude and this file does nothing.
 (function () {
   if (window.claude) return;
 
-  const COLLECTIONS = ['members', 'callings', 'missionaries', 'converts', 'agendas', 'talks'];
+  const COLLECTIONS = ['members', 'callings', 'missionaries', 'converts', 'agendas', 'talks', 'programs'];
   const JSON_HEADERS = { 'Content-Type': 'application/json', 'X-Requested-With': 'ysa14' };
   const POLL_MS = 20000;
+
+  // Roles (lower case) that see the Programa tab; the API's Roles.ProgramEditors decides.
+  const PROGRAM_ROLES = ['superadmin', 'admin', 'leader'];
 
   let me = null;
   const ready = fetch('/api/me', { credentials: 'same-origin', headers: { Accept: 'application/json' } })
@@ -33,6 +37,8 @@
             role: role === 'admin' || role === 'superadmin' || role === 'leader' ? 'admin' : role === 'none' ? 'none' : 'member',
             superAdmin: role === 'superadmin',
             leader: role === 'leader',
+            // May see and edit the sacrament meeting program (the API's Programs policy).
+            programs: PROGRAM_ROLES.includes(role),
             // The role as the API names it (SuperAdmin, Admin, Leader, Member, None), for the header.
             apiRole: String(p.role || ''),
           }
@@ -92,7 +98,7 @@
 
   // Boards only admins may read. A member's page still subscribes to them, so it gets empty lists instead of 403s
   // (the API refuses them either way).
-  const ADMIN_ONLY = ['missionaries', 'converts', 'agendas', 'talks'];
+  const ADMIN_ONLY = ['missionaries', 'converts', 'agendas', 'talks', 'programs'];
 
   const listeners = {}; // collection -> Set<{next, error, first}>
   async function refresh(col) {
@@ -100,7 +106,10 @@
     if (!set || !set.size) return;
     let rows;
     try {
-      rows = me && me.role !== 'admin' && ADMIN_ONLY.includes(col) ? [] : (await call('GET', listUrl(col))) || [];
+      rows =
+        (me && me.role !== 'admin' && ADMIN_ONLY.includes(col)) || (col === 'programs' && me && !me.programs)
+          ? []
+          : (await call('GET', listUrl(col))) || [];
     } catch (e) {
       set.forEach((l) => {
         if (l.first && l.error) {
@@ -171,6 +180,9 @@
     },
     get leader() {
       return !!(me && me.leader);
+    },
+    get programs() {
+      return !!(me && me.programs);
     },
     get apiRole() {
       return (me && me.apiRole) || '';

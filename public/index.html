@@ -107,8 +107,9 @@ label.f input,label.f select,label.f textarea{margin-top:3px;color:var(--ink);fo
 .empty{padding:30px;text-align:center;color:var(--mut);border:1px dashed var(--line);border-radius:12px}
 .status{font-size:13px;color:var(--mut);margin:-8px 0 12px}
 details.arch{margin-top:16px}details.arch summary{cursor:pointer;color:var(--mut);font-weight:600}
+.prow{display:grid;grid-template-columns:minmax(120px,180px) minmax(0,1fr) minmax(0,1fr);gap:6px}
 @media(max-width:800px){.ag{grid-template-columns:1fr}.aglist{flex-direction:row;overflow-x:auto}.aglist button{flex:none;width:auto}}
-@media(max-width:600px){.act{grid-template-columns:32px minmax(0,1fr) 36px}.act .who2{grid-column:2}.bar h2{font-size:22px}}
+@media(max-width:600px){.prow{grid-template-columns:1fr}.act{grid-template-columns:32px minmax(0,1fr) 36px}.act .who2{grid-column:2}.bar h2{font-size:22px}}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 </style>
 </head>
@@ -134,6 +135,10 @@ const T={es:{
  agendas:'Agendas',callings:'Llamamientos',missionaries:'Futuros misioneros',converts:'Nuevos conversos',directory:'Directorio',members:'Miembros',talks:'Discursos',
 tkAdd:'+ Discurso',tkHist:'Historial',tkSugg:'Sugerencias',tkSuggHelp:'Quienes no han hablado van primero; luego quien habló hace más tiempo.',tkHide:'Ocultar si habló en los últimos',tkMonths:'meses',tkNone:'no ocultar',tkFrom:'Desde',tkTo:'Hasta',tkLast:'Último discurso',tkNever:'Nunca',tk12:'en 12 meses',tkNext:'Asignado para',tkAssign:'Asignar',tkKind:'Tipo',tkTopic:'Tema',tkStatus:'Estado',tkWho:'Orador',tkDlg:'Discurso',tkMemHist:'Discursos y oraciones',tkNoneYet:'Sin discursos ni oraciones registrados.',tkSuggErr:'No se pudieron cargar las sugerencias.',tkModes:{talk:'Discursos',prayer:'Oraciones'},tkParts:{opening:'Inicial',closing:'Final'},tkPart:'Oración',prAdd:'+ Oración',prLast:'Última oración',prSuggHelp:'Quienes nunca han orado van primero; luego quien oró hace más tiempo.',prHide:'Ocultar si oró en los últimos',prBySun:'Por domingo',prDlg:'Oración',prNone:'Sin asignar',cat:'Catálogo de llamamientos',catBtn:'Catálogo',catHelp:'Organizaciones, grupos y llamamientos, a cualquier profundidad. Los llamamientos siempre van dentro de un grupo. Nada se borra: desactiva lo que ya no se use.',findCalling:'Buscar llamamiento',findHint:'Escribe para buscar, p. ej. Sociedad de Socorro 2 › Presidencia',choose:'— elegir —',level:'Nivel',needsReview:'Por revisar',reviewHint:'Llamamiento de antes del catálogo. Elige abajo a qué llamamiento corresponde.',pickCalling:'Elige el llamamiento.',addRoot:'+ Organización',addChild:'+ Agregar',group:'Grupo',callingT:'Llamamiento',seats:'Puestos',nameEs:'Nombre (español)',nameEn:'Nombre (inglés)',parent:'Dentro de',topLevel:'(organización, nivel superior)',showInactive:'Mostrar inactivos',active:'Activo',inactive:'Inactivo',up:'Subir',down:'Bajar',otherCallings:'Otros llamamientos',
 tkKinds:{talk:'Discurso',youth:'Joven orador',testimony:'Testimonio',prayer:'Oración'},tkStatuses:{assigned:'Asignado',given:'Dado',declined:'No aceptó'},
+ programs:'Programa',pgAdd:'+ Programa',pgNone:'Aún no hay programas. Crea el del próximo domingo con el botón de arriba.',pgTitle:'Reunión sacramental',pgTypes:{regular:'Reunión sacramental',fast:'Ayuno y testimonios',conference:'Conferencia (sin reunión)',other:'Otra'},pgType:'Tipo de reunión',pgStatuses:{draft:'Borrador',ready:'Listo para revisión',approved:'Aprobado por el obispado'},
+pgOrganist:'Organista',pgChorister:'Director(a) de música',pgOpenHymn:'Himno inicial',pgOpenPrayer:'Primera oración',pgAnn:'Anuncios',pgRel:'Relevos',pgSus:'Sostenimientos',pgBus:'Otros asuntos del barrio o la estaca',pgLines:'Uno por línea',pgSacHymn:'Himno sacramental',pgSacrament:'Administración de la Santa Cena',pgParts:'Discursos y música',pgCloseHymn:'Himno final',pgClosePrayer:'Última oración',pgNotes:'Notas (no se imprimen)',
+pgPartTypes:{talk:'Discurso',youth:'Joven orador',testimony:'Testimonios',hymn:'Himno intermedio',musical:'Número musical',other:'Otro'},pgAddTalk:'+ Discurso',pgAddHymn:'+ Himno intermedio',pgAddMusic:'+ Número musical',pgWho:'Nombre o himno',pgFromTalks:'Traer de Discursos',pgFromTalksHelp:'Agrega los discursos y oraciones asignados para este domingo en Discursos.',pgFromTalksNone:'No hay discursos ni oraciones asignados para este domingo.',pgFromTalksDone:'Agregados desde Discursos',
+pgReady:'Marcar listo para revisión',pgApprove:'Aprobar',pgReopen:'Reabrir',pgBackDraft:'Volver a borrador',pgLocked:'Aprobado por el obispado. Solo el obispado puede cambiarlo o reabrirlo.',pgApprovedBy:'Aprobado por',pgPrint:'Imprimir',pgTaken:'Ya hay un programa para ese domingo.',pgSunday:'Elige un domingo.',pgReviewHelp:'Los líderes lo preparan durante la semana; el obispado lo revisa y aprueba en su reunión del domingo.',
  sub:'Barrio YSA 14 de Orem',bish:'Reunión de obispado',council:'Consejo de barrio',newBish:'+ Obispado',newCouncil:'+ Consejo',
  date:'Fecha',presiding:'Preside',conducting:'Dirige',attend:'Asistentes',op:'Oración inicial',cp:'Oración final',thought:'Pensamiento espiritual',
  items:'Temas',actions:'Asignaciones',addItem:'+ Tema',addAct:'+ Asignación',task:'Asignación',who:'Responsable',notes:'Notas',
@@ -155,6 +160,10 @@ tkKinds:{talk:'Discurso',youth:'Joven orador',testimony:'Testimonio',prayer:'Ora
  agendas:'Agendas',callings:'Callings',missionaries:'Future missionaries',converts:'New converts',directory:'Directory',members:'Members',talks:'Talks',
 tkAdd:'+ Talk',tkHist:'History',tkSugg:'Suggestions',tkSuggHelp:'People who have never spoken come first, then whoever spoke longest ago.',tkHide:'Hide if they spoke in the last',tkMonths:'months',tkNone:'don\'t hide',tkFrom:'From',tkTo:'To',tkLast:'Last talk',tkNever:'Never',tk12:'in 12 months',tkNext:'Assigned for',tkAssign:'Assign',tkKind:'Kind',tkTopic:'Topic',tkStatus:'Status',tkWho:'Speaker',tkDlg:'Talk',tkMemHist:'Talks and prayers',tkNoneYet:'No talks or prayers recorded.',tkSuggErr:'Could not load the suggestions.',tkModes:{talk:'Talks',prayer:'Prayers'},tkParts:{opening:'Opening',closing:'Closing'},tkPart:'Prayer',prAdd:'+ Prayer',prLast:'Last prayer',prSuggHelp:'People who have never prayed come first, then whoever prayed longest ago.',prHide:'Hide if they prayed in the last',prBySun:'By Sunday',prDlg:'Prayer',prNone:'Not assigned',cat:'Calling catalog',catBtn:'Catalog',catHelp:'Organizations, groups and callings, at any depth. Callings always sit inside a group. Nothing is deleted: deactivate what is no longer used.',findCalling:'Find a calling',findHint:'Type to search, e.g. Relief Society 2 › Presidency',choose:'— choose —',level:'Level',needsReview:'Needs review',reviewHint:'A calling from before the catalog. Pick below which calling it is.',pickCalling:'Pick the calling.',addRoot:'+ Organization',addChild:'+ Add',group:'Group',callingT:'Calling',seats:'Seats',nameEs:'Name (Spanish)',nameEn:'Name (English)',parent:'Inside',topLevel:'(organization, top level)',showInactive:'Show inactive',active:'Active',inactive:'Inactive',up:'Move up',down:'Move down',otherCallings:'Other callings',
 tkKinds:{talk:'Talk',youth:'Youth speaker',testimony:'Testimony',prayer:'Prayer'},tkStatuses:{assigned:'Assigned',given:'Given',declined:'Declined'},
+ programs:'Program',pgAdd:'+ Program',pgNone:'No programs yet. Start next Sunday\'s with the button above.',pgTitle:'Sacrament meeting',pgTypes:{regular:'Sacrament meeting',fast:'Fast and testimony',conference:'Conference (no meeting)',other:'Other'},pgType:'Meeting type',pgStatuses:{draft:'Draft',ready:'Ready for review',approved:'Approved by the bishopric'},
+pgOrganist:'Organist',pgChorister:'Chorister',pgOpenHymn:'Opening hymn',pgOpenPrayer:'Opening prayer',pgAnn:'Announcements',pgRel:'Releases',pgSus:'Sustainings',pgBus:'Other ward or stake business',pgLines:'One per line',pgSacHymn:'Sacrament hymn',pgSacrament:'Administration of the sacrament',pgParts:'Talks and music',pgCloseHymn:'Closing hymn',pgClosePrayer:'Closing prayer',pgNotes:'Notes (not printed)',
+pgPartTypes:{talk:'Talk',youth:'Youth speaker',testimony:'Testimonies',hymn:'Intermediate hymn',musical:'Musical number',other:'Other'},pgAddTalk:'+ Talk',pgAddHymn:'+ Intermediate hymn',pgAddMusic:'+ Musical number',pgWho:'Name or hymn',pgFromTalks:'Bring from Talks',pgFromTalksHelp:'Adds the talks and prayers assigned for this Sunday in Talks.',pgFromTalksNone:'No talks or prayers are assigned for this Sunday.',pgFromTalksDone:'Added from Talks',
+pgReady:'Mark ready for review',pgApprove:'Approve',pgReopen:'Reopen',pgBackDraft:'Back to draft',pgLocked:'Approved by the bishopric. Only the bishopric can change or reopen it.',pgApprovedBy:'Approved by',pgPrint:'Print',pgTaken:'There is already a program for that Sunday.',pgSunday:'Pick a Sunday.',pgReviewHelp:'Leaders prepare it during the week; the bishopric reviews and approves it in their Sunday meeting.',
  sub:'Orem YSA 14th Ward',bish:'Bishopric meeting',council:'Ward council',newBish:'+ Bishopric',newCouncil:'+ Council',
  date:'Date',presiding:'Presiding',conducting:'Conducting',attend:'Attending',op:'Opening prayer',cp:'Closing prayer',thought:'Spiritual thought',
  items:'Topics',actions:'Assignments',addItem:'+ Topic',addAct:'+ Assignment',task:'Assignment',who:'Who',notes:'Notes',
@@ -179,19 +188,21 @@ const BOARDS={
  converts:{stages:[['baptized','Bautizado','Baptized'],['confirmed','Confirmado','Confirmed'],['aaronic','Sacerdocio Aarónico','Aaronic Priesthood'],['limited','Recomendación de uso limitado','Limited-use recommend'],['serving','Con llamamiento','Serving in a calling'],['melch','Sacerdocio de Melquisedec','Melchizedek Priesthood'],['prep','Preparación para el templo','Temple preparation'],['endowed','Investido','Endowed']]}
 };
 const ORGS=['bishopric','clerks','eq','rs','ss','mission','temple','activities','music','other'];
-let VIEWS=['agendas','callings','missionaries','converts','talks','directory','members'];
+let VIEWS=['agendas','programs','callings','missionaries','converts','talks','directory','members'];
 // Views that live in their own file (access-admin.js: the bishopric's access list, and the "not on the list" page).
 const EXT=window.ysaViews||{};
 // Leaders see and edit everything except callings: no Llamamientos tab, and the directory is read-only for callings.
 let canCall=true;
+// The sacrament meeting program (Programa): SuperAdmin, Admin and Leader see and edit it; only a SuperAdmin approves.
+let canProgram=true,canApprove=false;
 let lang='es';try{lang=localStorage.getItem('bp-lang')||'es'}catch(e){}
 const t=k=>T[lang][k]??k;
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
 const fmtD=s=>{if(!s)return'';const d=new Date(s+'T12:00:00');return isNaN(d)?s:d.toLocaleDateString(lang==='es'?'es':'en-US',{day:'numeric',month:'short',year:'numeric'})};
-const S={members:[],callings:[],missionaries:[],converts:[],agendas:[],talks:[]};
-const COLS=['members','callings','missionaries','converts','agendas','talks'];
+const S={members:[],callings:[],missionaries:[],converts:[],agendas:[],talks:[],programs:[]};
+const COLS=['members','callings','missionaries','converts','agendas','talks','programs'];
 let db=null,assets=null,canWrite=true,view='agendas',agId=null,q={},filt='all',draft=null,saveT=null,editingAg=false;
 const loaded={};
 function toast(m){const e=$('toast');e.textContent=m;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),1800)}
@@ -200,7 +211,7 @@ function put(path,data){if(!db||!canWrite)return Promise.resolve();chains[path]=
 function drop(path){if(!db||!canWrite)return;chains[path]=(chains[path]||Promise.resolve()).then(()=>db.doc(path).delete()).catch(()=>toast(t('err')))}
 const strip=o=>{const c={...o};delete c.id;return c};
 // New rows get a proxy id (Prefix:PartKey:GUID) the API accepts; prefixes are in Database/ProxyID-PrefixRegistry.md.
-const PFX={agendas:'YSAG',callings:'YSCA',missionaries:'YSMC',converts:'YSNC',members:'YSME',talks:'YSTK'};
+const PFX={agendas:'YSAG',callings:'YSCA',missionaries:'YSMC',converts:'YSNC',members:'YSME',talks:'YSTK',programs:'YSSP'};
 const uid=k=>{const g=crypto.randomUUID();return PFX[k]+':P'+String(Math.abs(parseInt(g.slice(0,8),16)|0)%1000).padStart(3,'0')+':'+g};
 const mById=id=>S.members.find(m=>m.id===id);
 const mName=m=>m?(m.pref||((m.given||'').split(' ')[0]+' '+(m.surname||'').split(' ')[0])).trim():'';
@@ -220,8 +231,8 @@ function shell(){
  $('dl-pos').innerHTML=t('pos').map(p=>`<option value="${esc(p)}">`).join('');
  document.title=(lang==='es'?'Obispado':'Bishopric')+' YSA 14';
 }
-function render(){shell();if(EXT[view])return EXT[view].render($('view'),{lang,esc,toast});({agendas:rAgendas,callings:()=>rBoard('callings'),missionaries:()=>rBoard('missionaries'),converts:()=>rBoard('converts'),talks:rTalks,directory:rDir,members:rMembers,catalog:rCatalog})[view]()}
-function route(){const h=location.hash.slice(1);view=VIEWS.includes(h)||(h==='catalog'&&canWrite&&VIEWS.includes('callings'))?h:VIEWS[0];editingAg=false;render()}
+function render(){shell();if(EXT[view])return EXT[view].render($('view'),{lang,esc,toast});({agendas:rAgendas,callings:()=>rBoard('callings'),missionaries:()=>rBoard('missionaries'),converts:()=>rBoard('converts'),talks:rTalks,programs:rPrograms,directory:rDir,members:rMembers,catalog:rCatalog})[view]()}
+function route(){const h=location.hash.slice(1);view=VIEWS.includes(h)||(h==='catalog'&&canWrite&&VIEWS.includes('callings'))?h:VIEWS[0];editingAg=false;if(pgT)savePg(true);editingPg=false;render()}
 
 /* ---------- agendas ---------- */
 function rAgendas(){
@@ -545,6 +556,159 @@ function talkDlg(id,preset){
  if($('tk-del'))$('tk-del').onclick=e=>{if(e.target.dataset.sure){S.talks=S.talks.filter(k=>k.id!==x.id);drop('talks/'+x.id);sugg=null;suggKey='';closeDlg();render()}else{e.target.dataset.sure=1;e.target.textContent=t('sure')}};
 }
 
+/* ---------- sacrament meeting program ---------- */
+// One program per Sunday (the API refuses a second one). Leaders prepare it during the week (draft, then ready);
+// the bishopric (SuperAdmin) approves it in their Sunday meeting, and then only they can change or reopen it.
+let pgId=null,pd=null,pgT=null,editingPg=false;
+const PG_PARTS=['talk','youth','testimony','hymn','musical','other'];
+const isSunday=s=>{const d=new Date((s||'')+'T12:00:00');return !isNaN(d)&&d.getDay()===0};
+const pgTaken=(date,id)=>S.programs.some(p=>p.date===date&&p.id!==id);
+const pgLocked=p=>!canWrite||!canProgram||!!(p&&p.status==='approved'&&!canApprove);
+const pgStTag=st=>`<span class="tag ${st==='approved'?'':st==='ready'?'warn':'alt'}">${esc(t('pgStatuses')[st]||st)}</span>`;
+function pgFirstFree(){
+ const d=new Date(today()+'T12:00:00');d.setDate(d.getDate()+((7-d.getDay())%7));
+ for(let k=0;k<104;k++){const s=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);if(!pgTaken(s))return s;d.setDate(d.getDate()+7)}
+ return nextSunday();
+}
+function rPrograms(){
+ const list=[...S.programs].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+ if(pgId&&!list.find(p=>p.id===pgId))pgId=null;
+ if(!pgId&&list.length){const up=list.filter(p=>(p.date||'')>=today());pgId=(up.length?up[up.length-1]:list[0]).id}
+ const cur=list.find(p=>p.id===pgId);
+ if(!editingPg)pd=cur?JSON.parse(JSON.stringify(cur)):null;
+ if(pd&&!Array.isArray(pd.parts))pd.parts=[];
+ $('view').innerHTML=`<div class="bar"><h2>${esc(t('programs'))}</h2>${canWrite?`<button class="pri" data-act="pgnew">${esc(t('pgAdd'))}</button>`:''}</div>
+ <div class="status">${esc(t('pgReviewHelp'))}</div>
+ ${list.length?`<div class="ag"><div class="aglist">${list.map(p=>`<button data-act="pgpick" data-id="${esc(p.id)}" class="${p.id===pgId?'on':''}"><b>${esc(fmtD(p.date))}</b><span class="small">${pgStTag(p.status||'draft')}</span></button>`).join('')}</div><div id="psheet">${pd?pgSheet():''}</div></div>`:`<div class="empty">${esc(t('pgNone'))}</div>`}`;
+}
+function pgSheet(){
+ const p=pd,lock=pgLocked(p),ro=lock?'disabled':'';
+ const fld=(k,l,o)=>`<label class="f">${esc(t(l))}<input ${ro} data-pf="${k}" ${o&&o.type?`type="${o.type}"`:''} ${o&&o.list?'list="dl-mem"':''} value="${esc(p[k])}"></label>`;
+ const area=(k,l,lines=true)=>`<label class="f">${esc(t(l))}<textarea ${ro} data-pf="${k}" rows="3" ${lines?`placeholder="${esc(t('pgLines'))}"`:''}>${esc(p[k])}</textarea></label>`;
+ const opt=(map,cur)=>Object.entries(map).map(([k,l])=>`<option value="${k}" ${k===cur?'selected':''}>${esc(l)}</option>`).join('');
+ const st=p.status||'draft';
+ const stBtns=[];
+ if(!lock&&st==='draft')stBtns.push(`<button data-act="pgstatus" data-s="ready">${esc(t('pgReady'))}</button>`);
+ if(!lock&&st==='ready')stBtns.push(`<button data-act="pgstatus" data-s="draft">${esc(t('pgBackDraft'))}</button>`);
+ if(canApprove&&canWrite&&st!=='approved')stBtns.push(`<button class="pri" data-act="pgstatus" data-s="approved">${esc(t('pgApprove'))}</button>`);
+ if(canApprove&&canWrite&&st==='approved')stBtns.push(`<button data-act="pgstatus" data-s="ready">${esc(t('pgReopen'))}</button>`);
+ return `<div class="sheet"><h3>${esc(t('programs'))} ${esc(fmtD(p.date))}</h3><div class="mut">${esc(t('pgTypes')[p.type||'regular']||p.type)} · ${pgStTag(st)}${st==='approved'&&p.approvedBy?` <span class="small">${esc(t('pgApprovedBy'))}: ${esc(p.approvedBy)}</span>`:''}</div>
+ ${st==='approved'&&lock&&canWrite?`<div class="feed">${esc(t('pgLocked'))}</div>`:''}
+ <div class="bar" style="margin:14px 0 0">${stBtns.join('')}</div>
+ <div class="f2">${fld('date','date',{type:'date'})}<label class="f">${esc(t('pgType'))}<select ${ro} data-pf="type">${opt(t('pgTypes'),p.type||'regular')}</select></label>${fld('presiding','presiding',{list:1})}${fld('conducting','conducting',{list:1})}${fld('organist','pgOrganist',{list:1})}${fld('chorister','pgChorister',{list:1})}</div>
+ <div class="f2">${fld('openingHymn','pgOpenHymn')}${fld('openingPrayer','pgOpenPrayer',{list:1})}</div>
+ <div class="f2">${area('announcements','pgAnn')}${area('releases','pgRel')}${area('sustainings','pgSus')}${area('business','pgBus')}</div>
+ <div class="f2">${fld('sacramentHymn','pgSacHymn')}</div>
+ <div class="feed"><b>${esc(t('pgSacrament'))}</b></div>
+ <h4 class="sec">${esc(t('pgParts'))}</h4>
+ ${p.parts.map((x,i)=>`<div class="item"><span class="n">${i+1}</span><div class="prow"><select ${ro} data-pp="${i}" data-k="type" aria-label="${esc(t('kind'))}">${opt(Object.fromEntries(PG_PARTS.map(k=>[k,t('pgPartTypes')[k]])),x.type||'talk')}</select><input ${ro} data-pp="${i}" data-k="name" value="${esc(x.name)}" placeholder="${esc(t(x.type==='hymn'?'pgWho':'tkWho'))}" ${x.type==='hymn'?'':'list="dl-mem"'} aria-label="${esc(t('pgWho'))}"><input ${ro} data-pp="${i}" data-k="topic" value="${esc(x.topic)}" placeholder="${esc(t('tkTopic'))}" aria-label="${esc(t('tkTopic'))}" ${x.type==='hymn'?'style="visibility:hidden"':''}></div>${lock?'<span></span>':`<div class="ctl"><button class="ghost sm" data-act="pgpup" data-i="${i}" aria-label="↑">↑</button><button class="ghost sm" data-act="pgpdel" data-i="${i}" aria-label="${esc(t('del'))}">✕</button></div>`}</div>`).join('')}
+ ${lock?'':`<div class="bar" style="margin-top:8px"><button class="sm" data-act="pgpadd" data-type="talk">${esc(t('pgAddTalk'))}</button><button class="sm" data-act="pgpadd" data-type="hymn">${esc(t('pgAddHymn'))}</button><button class="sm" data-act="pgpadd" data-type="musical">${esc(t('pgAddMusic'))}</button><span class="sp" style="flex:1"></span><button class="sm" data-act="pgfrom" title="${esc(t('pgFromTalksHelp'))}">${esc(t('pgFromTalks'))}</button></div>`}
+ <div class="f2">${fld('closingHymn','pgCloseHymn')}${fld('closingPrayer','pgClosePrayer',{list:1})}</div>
+ ${area('notes','pgNotes',false)}
+ <div class="bar" style="margin-top:26px"><span style="flex:1"></span><button data-act="pgcopy">${esc(t('copy'))}</button><button data-act="pgprint">${esc(t('pgPrint'))}</button>${lock?'':`<button class="danger" data-act="pgdel">${esc(t('del'))}</button>`}</div></div>`;
+}
+function rPSheet(){const s=$('psheet');if(s)s.innerHTML=pgSheet()}
+function savePg(now){
+ if(!pd||pgLocked(pd))return;
+ editingPg=true;clearTimeout(pgT);
+ const go=()=>{pgT=null;
+  if(!isSunday(pd.date)){toast(t('pgSunday'));return}
+  if(pgTaken(pd.date,pd.id)){toast(t('pgTaken'));return}
+  const d=JSON.parse(JSON.stringify(pd));const i=S.programs.findIndex(x=>x.id===d.id);if(i>=0)S.programs[i]=d;else S.programs.push(d);
+  put('programs/'+d.id,strip(d)).then(()=>{if(!pgT)editingPg=false});
+ };
+ if(now)go();else pgT=setTimeout(go,700);
+}
+function newProgram(){
+ const date=pgFirstFree();
+ const prev=[...S.programs].sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];
+ const fast=+date.slice(8,10)<=7; // the first Sunday of the month is usually fast and testimony meeting
+ const p={id:uid('programs'),date,type:fast?'fast':'regular',presiding:prev?.presiding||'',conducting:'',organist:prev?.organist||'',chorister:prev?.chorister||'',status:'draft',
+  parts:fast?[{type:'testimony'}]:[{type:'talk'},{type:'hymn'},{type:'talk'}]};
+ S.programs.push(p);pgId=p.id;editingPg=false;put('programs/'+p.id,strip(p));render();
+}
+// Fills the program from Talks: the opening and closing prayers (when empty), and the talks assigned for that
+// Sunday into the empty talk rows first, then at the end.
+function pgFromTalks(){
+ const ts=S.talks.filter(x=>x.date===pd.date&&x.status!=='declined');
+ if(!ts.length){toast(t('pgFromTalksNone'));return}
+ let n=0;
+ for(const x of ts.filter(isPr)){const k=x.part==='closing'?'closingPrayer':x.part==='opening'?'openingPrayer':null;if(k&&!pd[k]){pd[k]=tkWho(x);n++}}
+ const has=new Set(pd.parts.map(x=>(x.name||'').trim().toLowerCase()).filter(Boolean));
+ for(const x of ts.filter(x=>!isPr(x)).sort((a,b)=>(a.updated||0)-(b.updated||0))){
+  const who=tkWho(x);if(!who||has.has(who.toLowerCase()))continue;has.add(who.toLowerCase());
+  const part={type:x.kind==='youth'?'youth':x.kind==='testimony'?'testimony':'talk',name:who,topic:x.topic||''};if(x.memberId)part.memberId=x.memberId;
+  const slot=pd.parts.find(y=>(y.type==='talk'||y.type==='youth')&&!y.name);
+  if(slot)Object.assign(slot,part);else pd.parts.push(part);n++;
+ }
+ toast(n?t('pgFromTalksDone')+': '+n:t('pgFromTalksNone'));savePg(true);rPSheet();
+}
+function pgSections(){
+ const p=pd,L=v=>(v||'').split('\n').map(x=>x.trim()).filter(Boolean);
+ const parts=p.parts.filter(x=>x.name||x.topic||x.type==='testimony').map(x=>[t('pgPartTypes')[x.type]||x.type,[x.name,x.topic].filter(Boolean).join(' — ')]);
+ return {title:t('programs')+' '+fmtD(p.date),sub:t('pgTypes')[p.type||'regular']||p.type,
+  head:[['presiding',p.presiding],['conducting',p.conducting],['pgOrganist',p.organist],['pgChorister',p.chorister]],
+  open:[['pgOpenHymn',p.openingHymn],['pgOpenPrayer',p.openingPrayer]],
+  lists:[['pgAnn',L(p.announcements)],['pgRel',L(p.releases)],['pgSus',L(p.sustainings)],['pgBus',L(p.business)]],
+  sac:[['pgSacHymn',p.sacramentHymn]],parts,close:[['pgCloseHymn',p.closingHymn],['pgClosePrayer',p.closingPrayer]]};
+}
+function pgText(){
+ const s=pgSections(),out=[s.title,s.sub];
+ const kv=a=>a.forEach(([l,v])=>{if(v)out.push(t(l)+': '+v)});
+ kv(s.head);out.push('');kv(s.open);
+ s.lists.forEach(([l,xs])=>{if(xs.length){out.push('',t(l)+':');xs.forEach(x=>out.push('  - '+x))}});
+ out.push('');kv(s.sac);out.push(t('pgSacrament'));
+ if(s.parts.length){out.push('',t('pgParts')+':');s.parts.forEach(([k,v])=>out.push('  - '+k+(v?': '+v:'')))}
+ out.push('');kv(s.close);
+ return out.join('\n');
+}
+function pgPrint(){
+ const s=pgSections();
+ const kv=a=>a.filter(([,v])=>v).map(([l,v])=>`<p>${esc(t(l))}: <b>${esc(v)}</b></p>`).join('');
+ const html=`<!DOCTYPE html><html lang="${lang}"><head><meta charset="utf-8"><title>${esc(s.title)}</title><style>body{font:15px/1.5 Manrope,Arial,sans-serif;color:#15181d;max-width:640px;margin:32px auto;padding:0 20px}h1{font-size:26px;margin:0}h2{font-size:17px;margin:4px 0 18px;color:#16264A}h3{font-size:15px;margin:16px 0 4px}p{margin:2px 0}ul{margin:2px 0;padding-left:20px}.gap{height:10px}</style></head><body>
+ <h1>${esc(s.title)}</h1><h2>${esc(s.sub)}</h2>${kv(s.head)}<div class="gap"></div>${kv(s.open)}
+ ${s.lists.filter(([,xs])=>xs.length).map(([l,xs])=>`<h3>${esc(t(l))}</h3><ul>${xs.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`).join('')}
+ <div class="gap"></div>${kv(s.sac)}<h3>${esc(t('pgSacrament'))}</h3>
+ ${s.parts.length?`<h3>${esc(t('pgParts'))}</h3><ul>${s.parts.map(([k,v])=>`<li>${esc(k)}${v?`: <b>${esc(v)}</b>`:''}</li>`).join('')}</ul>`:''}
+ <div class="gap"></div>${kv(s.close)}</body></html>`;
+ const w=window.open('','_blank');
+ if(!w){toast(t('err'));return}
+ w.document.open();w.document.write(html);w.document.close();w.focus();setTimeout(()=>w.print(),300);
+}
+function pgAct(a,el,i){
+ if(a==='pgnew')return newProgram();
+ if(a==='pgpick'){if(pgT)savePg(true);pgId=el.dataset.id;editingPg=false;return rPrograms()}
+ if(!pd)return;
+ if(a==='pgcopy'){const txt=pgText();navigator.clipboard.writeText(txt).then(()=>toast(t('copied')),()=>{$('dlg').innerHTML=`<h3>${esc(t('copy'))}</h3><textarea rows="18" readonly>${esc(txt)}</textarea><div class="row"><button data-act="close">OK</button></div>`;openDlg()});return}
+ if(a==='pgprint')return pgPrint();
+ const st=el.dataset.s;
+ if(a==='pgstatus'){
+  // Leaders and clerks move a program between draft and ready; only the bishopric approves or reopens it.
+  if(!canWrite||(!canApprove&&(pgLocked(pd)||st==='approved')))return;
+  if(!isSunday(pd.date)){toast(t('pgSunday'));return}
+  if(pgTaken(pd.date,pd.id)){toast(t('pgTaken'));return}
+  clearTimeout(pgT);pgT=null;editingPg=true;
+  pd.status=st;if(st!=='approved'){delete pd.approvedBy;delete pd.approved}
+  const d=JSON.parse(JSON.stringify(pd));const k=S.programs.findIndex(x=>x.id===d.id);if(k>=0)S.programs[k]=d;
+  put('programs/'+d.id,strip(d)).then(()=>{editingPg=false});rPrograms();return;
+ }
+ if(pgLocked(pd))return;
+ if(a==='pgpadd'){pd.parts.push({type:el.dataset.type||'talk'});savePg(true);rPSheet()}
+ else if(a==='pgpdel'){pd.parts.splice(i,1);savePg(true);rPSheet()}
+ else if(a==='pgpup'&&i>0){const x=pd.parts.splice(i,1)[0];pd.parts.splice(i-1,0,x);savePg(true);rPSheet()}
+ else if(a==='pgfrom')pgFromTalks();
+ else if(a==='pgdel'){if(el.dataset.sure){S.programs=S.programs.filter(x=>x.id!==pd.id);drop('programs/'+pd.id);clearTimeout(pgT);pgT=null;pgId=null;pd=null;editingPg=false;render()}else{el.dataset.sure=1;el.textContent=t('sure')}}
+}
+document.addEventListener('input',e=>{
+ if(!pd||!e.target.closest('#psheet')||pgLocked(pd))return;const x=e.target;
+ if(x.dataset.pf){pd[x.dataset.pf]=x.value}
+ else if(x.dataset.pp!==undefined){const part=pd.parts[+x.dataset.pp];if(!part)return;part[x.dataset.k]=x.value;if(x.dataset.k==='name')delete part.memberId}
+ else return;
+ savePg(x.tagName==='SELECT'||x.type==='date');
+ if(x.dataset.pf==='date'){const b=document.querySelector('.aglist button.on b');if(b)b.textContent=fmtD(x.value);if(!isSunday(x.value))toast(t('pgSunday'));else if(pgTaken(x.value,pd.id))toast(t('pgTaken'))}
+ if(x.tagName==='SELECT'&&x.dataset.pp!==undefined)rPSheet();
+});
+
 /* ---------- members ---------- */
 function rMembers(){
  const srch=(q.mem||'').toLowerCase();
@@ -628,6 +792,7 @@ document.addEventListener('click',e=>{
  else if(a==='assignprayer')talkDlg(null,{memberId:id,kind:'prayer'});
  else if(a==='newprayer')talkDlg(null,id?{kind:'prayer',date:id,part:b}:{kind:'prayer'});
  else if(a==='tkmode'){tq.mode=id;sugg=null;suggKey='';rTalks()}
+ else if(a.startsWith('pg'))pgAct(a,el,i);
 });
 function rSheet(){const s=$('sheet');if(s)s.innerHTML=sheet()}
 document.addEventListener('input',e=>{
@@ -652,6 +817,7 @@ async function boot(){
  let u0=null;try{u0=await claude.use('user')}catch(_){}
  if(u0&&u0.role==='none'&&EXT.noaccess){VIEWS=['noaccess'];canWrite=false;route();setStatus('');return}
  if(u0&&u0.leader){VIEWS=VIEWS.filter(v=>v!=='callings');canCall=false;route()}
+ if(u0){canProgram=!!u0.programs;canApprove=!!u0.superAdmin;if(!canProgram){VIEWS=VIEWS.filter(v=>v!=='programs');route()}}
  if(u0&&u0.superAdmin&&EXT.access){VIEWS.push('access');if(location.hash==='#access')route()}
  db=await claude.use('db');
  if(!db){setStatus(t('nodb'));canWrite=false;render();return}
@@ -665,6 +831,7 @@ async function boot(){
    if(!s.metadata.fromCache)loaded[col]=1;
    if(Object.keys(loaded).length>=COLS.length){clearTimeout(timer);setStatus(canWrite?'':t('readonly'))}
    if(col==='agendas'&&view==='agendas'){const f=document.activeElement;if(editingAg||(f&&f.closest&&f.closest('#sheet')))return}
+   if(col==='programs'&&view==='programs'){const f=document.activeElement;if(editingPg||(f&&f.closest&&f.closest('#psheet')))return}
    if($('ov').classList.contains('show')){shell();return}
    const f=document.activeElement;if(f&&f.id==='srch')return;
    render();

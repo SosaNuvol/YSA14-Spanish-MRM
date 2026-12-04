@@ -21,6 +21,12 @@ public static class Roles
     /// Access:RequireListed is on. Never stored; may only call GET /api/me, which tells the page to show "ask the bishopric".
     /// </summary>
     public const string None = "None";
+
+    /// <summary>
+    /// Who may see and edit the sacrament meeting program (Programa tab): leaders prepare it during the week, the
+    /// bishopric (SuperAdmin) reviews and approves it on Sunday. Clerks (Admin) help prepare it.
+    /// </summary>
+    public static readonly string[] ProgramEditors = [SuperAdmin, Admin, Leader];
 }
 
 /// <summary>Claim types the host puts on the signed-in principal.</summary>
@@ -51,6 +57,9 @@ public interface ICurrentUser
 
     /// <summary>May manage YSA.AppUsers.</summary>
     bool IsSuperAdmin { get; }
+
+    /// <summary>One of <see cref="Roles.ProgramEditors"/>: may see and edit sacrament meeting programs. Only a SuperAdmin approves.</summary>
+    bool CanEditPrograms { get; }
 }
 
 /// <summary>A fixed <see cref="ICurrentUser"/> (tests, background work).</summary>
@@ -59,6 +68,7 @@ public sealed record StaticCurrentUser(string Email, string Role, Guid? UserKey)
     public bool IsAdmin => Role is Roles.Admin or Roles.SuperAdmin or Roles.Leader;
     public bool CanManageCallings => Role is Roles.Admin or Roles.SuperAdmin;
     public bool IsSuperAdmin => Role == Roles.SuperAdmin;
+    public bool CanEditPrograms => Roles.ProgramEditors.Contains(Role);
 }
 
 /// <summary>What <c>GET /api/me</c> returns.</summary>

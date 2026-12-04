@@ -203,6 +203,28 @@ public class TalksController(ITalksFacade facade, ILogger<TalksController> logge
         RespondAsync(nameof(TalksController), () => facade.DeleteAsync(id, ct));
 }
 
+/// <summary>
+/// The sacrament meeting program, one per Sunday (Leaders, Admins and SuperAdmins). Only a SuperAdmin approves, and an
+/// approved program only changes through a SuperAdmin.
+/// </summary>
+[Authorize(Policy = Policies.Programs)]
+[Route("api/programs")]
+public class ProgramsController(IProgramsFacade facade, ILogger<ProgramsController> logger) : BaseApiController(logger)
+{
+    [HttpGet]
+    public Task<IActionResult> List(CancellationToken ct) =>
+        RespondAsync(nameof(ProgramsController), () => facade.ListAsync(ct));
+
+    /// <summary>Create or update the program by id. Refused when another program already has that Sunday.</summary>
+    [HttpPut("{id}")]
+    public Task<IActionResult> Save(string id, [FromBody] ProgramDoc body, CancellationToken ct) =>
+        RespondAsync(nameof(ProgramsController), () => facade.SaveAsync(id, body, ct));
+
+    [HttpDelete("{id}")]
+    public Task<IActionResult> Delete(string id, CancellationToken ct) =>
+        RespondAsync(nameof(ProgramsController), () => facade.DeleteAsync(id, ct));
+}
+
 /// <summary>Who may use the app and with which role (YSA.AppUsers). SuperAdmins (the bishopric) only.</summary>
 [Authorize(Policy = Policies.SuperAdmin)]
 [Route("api/app-users")]

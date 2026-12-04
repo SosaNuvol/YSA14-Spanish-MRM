@@ -46,6 +46,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IPhotosFacade, PhotosFacade>();
         services.AddScoped<IAppUsersFacade, AppUsersFacade>();
         services.AddScoped<ITalksFacade, TalksFacade>();
+        services.AddScoped<IProgramsFacade, ProgramsFacade>();
         services.AddScoped<ICatalogFacade, CatalogFacade>();
         return services;
     }
@@ -79,6 +80,8 @@ public static class ServiceCollectionExtensions
                 .RequireAuthenticatedUser().RequireClaim(Ysa14Claims.Role, Roles.Admin, Roles.SuperAdmin, Roles.Leader));
             options.AddPolicy(Policies.CallingsAdmin, p => p.AddAuthenticationSchemes(CloudflareAccessHandler.SchemeName)
                 .RequireAuthenticatedUser().RequireClaim(Ysa14Claims.Role, Roles.Admin, Roles.SuperAdmin));
+            options.AddPolicy(Policies.Programs, p => p.AddAuthenticationSchemes(CloudflareAccessHandler.SchemeName)
+                .RequireAuthenticatedUser().RequireClaim(Ysa14Claims.Role, Roles.ProgramEditors));
             options.AddPolicy(Policies.SuperAdmin, p => p.AddAuthenticationSchemes(CloudflareAccessHandler.SchemeName)
                 .RequireAuthenticatedUser().RequireClaim(Ysa14Claims.Role, Roles.SuperAdmin));
             options.DefaultPolicy = signedIn;

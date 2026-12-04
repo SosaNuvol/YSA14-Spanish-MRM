@@ -31,6 +31,7 @@ Browser ──► /  and static files: public welcome page and link preview (no 
 | Bishopric, role `SuperAdmin` in `YSA.AppUsers` | Everything, can edit, and the **Accesos** tab: the access list |
 | Clerks and other admins, role `Admin` | Everything, and can edit |
 | Leaders, role `Leader` | Everything and can edit, except callings: no Llamamientos tab, no changes to callings or the calling catalog; sees current callings in the directory |
+| Leader, Admin and SuperAdmin | The **Programa** tab (sacrament meeting program, one per Sunday): they prepare it during the week; only a `SuperAdmin` approves it, and once approved only a `SuperAdmin` changes, reopens or deletes it (`Roles.ProgramEditors`, policy `Programs`) |
 | Role `Member` | Only the ward directory: who holds which calling, with their photo, phone and email |
 | Signed in but not on the list | With `Access:RequireListed` on: only a page that says to ask the bishopric. With it off: the directory, like a Member |
 
@@ -39,7 +40,7 @@ The API filters the data before it is sent, so hiding it in the page is not what
 ### Where roles live
 
 - **Who has which role**: `YSA.AppUsers.Role`, one row per email, edited in the Accesos tab. `CK_AppUsers_Role` limits it to `SuperAdmin`, `Admin`, `Leader`, `Member`.
-- **What each role may do**: in code. API: `Roles` and `ICurrentUser` (`Ysa14.Business/Security/CurrentUser.cs`), the policies in `Extensions/ServiceCollectionExtensions.cs` (`Admin`, `CallingsAdmin`, `SuperAdmin`) and the checks in the facades. Page: `public/api-client.js` (role flags) and `boot()` in `public/index.html` (which tabs show).
+- **What each role may do**: in code. API: `Roles` and `ICurrentUser` (`Ysa14.Business/Security/CurrentUser.cs`), the policies in `Extensions/ServiceCollectionExtensions.cs` (`Admin`, `CallingsAdmin`, `Programs`, `SuperAdmin`) and the checks in the facades. Page: `public/api-client.js` (role flags) and `boot()` in `public/index.html` (which tabs show).
 - **Adding a role**: a migration that widens `CK_AppUsers_Role`, the constant and its rights in the API, the label in `public/access-admin.js`, and what the page hides.
 
 ### Managing access (the bishopric)
