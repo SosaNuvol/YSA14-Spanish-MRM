@@ -212,6 +212,7 @@ function activeCallings(mid){return S.callings.filter(c=>c.kind!=='release'&&c.d
 /* ---------- shell ---------- */
 function shell(){
  document.documentElement.lang=lang;
+ if(window.ysaHeader)window.ysaHeader.render(lang);
  $('ttl').innerHTML=`${lang==='es'?'Obispado':'Bishopric'}<small>${esc(t('sub'))}</small>`;
  $('l-es').setAttribute('aria-pressed',lang==='es');$('l-en').setAttribute('aria-pressed',lang==='en');
  $('nav').innerHTML=VIEWS.map(v=>`<a href="#${v}" class="${v===view?'on':''}">${esc(EXT[v]?EXT[v].label(lang):t(v))}</a>`).join('');

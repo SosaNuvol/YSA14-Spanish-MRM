@@ -304,4 +304,54 @@
       </div>`;
     },
   };
+
+  // The header: who is signed in, their role, and "Salir" (Cloudflare Access sign-out, which ends the session for
+  // this site and shows Cloudflare's "logged out" page). index.html calls render(lang) on every redraw.
+  const ROLE_LABEL = {
+    es: { SuperAdmin: 'Obispado', Admin: 'Administrador', Leader: 'Líder', Member: 'Miembro', None: 'Sin acceso' },
+    en: { SuperAdmin: 'Bishopric', Admin: 'Admin', Leader: 'Leader', Member: 'Member', None: 'No access' },
+  };
+  let who = null;
+  window.claude
+    .use('user')
+    .then((u) => {
+      who = u ? { email: u.email || '', role: u.apiRole || '' } : null;
+      if (window.ysaHeader.lang) window.ysaHeader.render(window.ysaHeader.lang);
+    })
+    .catch(() => {});
+  window.ysaHeader = {
+    lang: null,
+    render(lang) {
+      this.lang = lang;
+      const top = document.querySelector('header .top');
+      if (!top) return;
+      let box = document.getElementById('who');
+      if (!box) {
+        const style = document.createElement('style');
+        style.textContent =
+          '#who{display:flex;align-items:center;gap:10px;color:#fff;font-size:14px;line-height:1.2;text-align:end}' +
+          '#who .who-mail{display:block;font-weight:700;overflow-wrap:anywhere;max-width:260px}' +
+          '#who .who-role{display:block;color:var(--gold);font-weight:600;font-size:13px}' +
+          '#who a{color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:8px;padding:6px 12px;text-decoration:none;font-weight:600;white-space:nowrap}' +
+          '#who a:hover{background:rgba(255,255,255,.12)}' +
+          '@media(max-width:600px){#who{order:3;width:100%;justify-content:space-between;text-align:start}}';
+        document.head.appendChild(style);
+        box = document.createElement('div');
+        box.id = 'who';
+        const langGroup = top.querySelector('.lang');
+        top.insertBefore(box, langGroup);
+      }
+      if (!who) {
+        box.innerHTML = '';
+        return;
+      }
+      const es = lang !== 'en';
+      const labels = es ? ROLE_LABEL.es : ROLE_LABEL.en;
+      const e = (v) => String(v || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+      box.innerHTML =
+        `<div><span class="who-mail" title="${e(es ? 'Conectado como' : 'Signed in as')}">${e(who.email)}</span>` +
+        `<span class="who-role">${e(labels[who.role] || who.role)}</span></div>` +
+        `<a href="/cdn-cgi/access/logout" title="${e(es ? 'Cerrar sesión' : 'Sign out')}">${e(es ? 'Salir' : 'Sign out')}</a>`;
+    },
+  };
 })();
