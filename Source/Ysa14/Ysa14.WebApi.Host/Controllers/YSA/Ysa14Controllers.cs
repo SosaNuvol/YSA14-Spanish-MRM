@@ -165,12 +165,13 @@ public class TalksController(ITalksFacade facade, ILogger<TalksController> logge
         RespondAsync(nameof(TalksController), () => facade.ListAsync(ct));
 
     /// <summary>
-    /// Members ranked for the next talk: never spoken first, then the oldest last talk. <paramref name="within"/>
-    /// leaves out people who gave a talk in that many months.
+    /// Members ranked for the next talk (<paramref name="kind"/>=talk, the default) or prayer (kind=prayer): never
+    /// spoken (or prayed) first, then the oldest last one. <paramref name="within"/> leaves out people who gave one
+    /// in that many months.
     /// </summary>
     [HttpGet("suggestions")]
-    public Task<IActionResult> Suggestions([FromQuery] int? within, [FromQuery] int? limit, CancellationToken ct) =>
-        RespondAsync(nameof(TalksController), () => facade.SuggestionsAsync(within, limit, ct));
+    public Task<IActionResult> Suggestions([FromQuery] int? within, [FromQuery] int? limit, [FromQuery] string? kind, CancellationToken ct) =>
+        RespondAsync(nameof(TalksController), () => facade.SuggestionsAsync(within, limit, ct, kind));
 
     [HttpPut("{id}")]
     public Task<IActionResult> Save(string id, [FromBody] TalkDoc body, CancellationToken ct) =>

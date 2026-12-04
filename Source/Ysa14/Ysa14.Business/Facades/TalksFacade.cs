@@ -21,6 +21,8 @@ public sealed class TalkDoc
     public string? Date { get; set; }
     /// <summary>talk, youth, testimony or prayer.</summary>
     public string? Kind { get; set; }
+    /// <summary>Prayers only: opening (invocation) or closing (benediction).</summary>
+    public string? Part { get; set; }
     public string? Topic { get; set; }
     /// <summary>assigned, given or declined.</summary>
     public string? Status { get; set; }
@@ -28,13 +30,15 @@ public sealed class TalkDoc
     public long? Updated { get; set; }
 }
 
-/// <summary>A member in the speaker suggestions.</summary>
+/// <summary>A member in the talk or prayer suggestions. Talk and prayer stats are kept apart.</summary>
 public sealed record SpeakerSuggestionDto(
     string MemberId,
     string? LastTalkDate,
     int TalksLast12Months,
     string? LastPrayerDate,
-    string? NextAssignedDate);
+    string? NextAssignedDate,
+    int PrayersLast12Months,
+    string? NextAssignedPrayerDate);
 
 /// <summary>The talk tracker. Admins only: Members never see who spoke or was asked.</summary>
 public interface ITalksFacade
@@ -44,10 +48,12 @@ public interface ITalksFacade
     Task<DSMEnvelope<bool>> DeleteAsync(string id, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Active members ranked for the next talk: never spoken first, then the oldest last talk. With
-    /// <paramref name="excludeWithinMonths"/>, people who gave a talk in that many months are left out.
+    /// Active members ranked for the next talk (<paramref name="kind"/> "talk", the default) or prayer ("prayer"):
+    /// never spoken (or prayed) first, then the oldest last one. With <paramref name="excludeWithinMonths"/>, people
+    /// who gave one in that many months are left out.
     /// </summary>
-    Task<DSMEnvelope<List<SpeakerSuggestionDto>>> SuggestionsAsync(int? excludeWithinMonths, int? limit, CancellationToken cancellationToken = default);
+    Task<DSMEnvelope<List<SpeakerSuggestionDto>>> SuggestionsAsync(int? excludeWithinMonths, int? limit, CancellationToken cancellationToken = default,
+        string? kind = null);
 }
 
 /// <inheritdoc />
@@ -55,6 +61,7 @@ public sealed class TalksFacade(IUnitOfWork uow, ICurrentUser user) : ITalksFaca
 {
     public static readonly string[] Kinds = ["talk", "youth", "testimony", "prayer"];
     public static readonly string[] Statuses = ["assigned", "given", "declined"];
+    public static readonly string[] Parts = ["opening", "closing"];
 
     public Task<DSMEnvelope<List<TalkDoc>>> ListAsync(CancellationToken cancellationToken = default) =>
         FacadeKit.Run<List<TalkDoc>>(nameof(TalksFacade), async envelope =>
@@ -70,6 +77,7 @@ public sealed class TalksFacade(IUnitOfWork uow, ICurrentUser user) : ITalksFaca
                 Name = r.t.PersonName,
                 Date = FacadeKit.Day(r.t.TalkDate),
                 Kind = r.t.Kind,
+                Part = r.t.Part,
                 Topic = r.t.Topic,
                 Status = r.t.Status,
                 Notes = r.t.Notes,
@@ -89,6 +97,12 @@ public sealed class TalksFacade(IUnitOfWork uow, ICurrentUser user) : ITalksFaca
             if (date is null && !errors.GetErrors().ContainsKey("date")) errors.AddError("date", "date is required.");
             var kind = errors.OneOf(doc.Kind, "kind", "talk", Kinds);
             var status = errors.OneOf(doc.Status, "status", "assigned", Statuses);
+            string? part = null;
+            if (!string.IsNullOrWhiteSpace(doc.Part))
+            {
+                if (kind != "prayer") errors.AddError("part", "Only a prayer has a part (opening or closing).");
+                else part = errors.OneOf(doc.Part, "part", "opening", Parts);
+            }
             var topic = errors.Text(doc.Topic, "topic", 200);
             var notes = errors.Text(doc.Notes, "notes", 2000);
             var memberId = await Lookups.MemberIdAsync(uow, errors, doc.MemberId, cancellationToken);
@@ -110,6 +124,7 @@ public sealed class TalksFacade(IUnitOfWork uow, ICurrentUser user) : ITalksFaca
             row.PersonName = name;
             row.TalkDate = date!.Value;
             row.Kind = kind;
+            row.Part = part;
             row.Topic = topic;
             row.Status = status;
             row.Notes = notes;
@@ -129,24 +144,34 @@ public sealed class TalksFacade(IUnitOfWork uow, ICurrentUser user) : ITalksFaca
             return envelope.Succeed(true);
         });
 
-    public Task<DSMEnvelope<List<SpeakerSuggestionDto>>> SuggestionsAsync(int? excludeWithinMonths, int? limit, CancellationToken cancellationToken = default) =>
+    public Task<DSMEnvelope<List<SpeakerSuggestionDto>>> SuggestionsAsync(int? excludeWithinMonths, int? limit, CancellationToken cancellationToken = default,
+        string? kind = null) =>
         FacadeKit.Run<List<SpeakerSuggestionDto>>(nameof(TalksFacade), async envelope =>
         {
             if (!user.IsAdmin) return envelope.Forbidden();
             if (excludeWithinMonths is < 0 or > 120) return envelope.Invalid("within", "within must be between 0 and 120 months.");
             if (limit is < 1 or > 1000) return envelope.Invalid("limit", "limit must be between 1 and 1000.");
+            var prayers = kind switch
+            {
+                null or "" or "talk" => false,
+                "prayer" => true,
+                _ => (bool?)null,
+            };
+            if (prayers is null) return envelope.Invalid("kind", "kind must be talk or prayer.");
 
             var query = uow.SpeakerStats;
             if (excludeWithinMonths is { } months and > 0)
             {
                 var cutoff = DateTime.Today.AddMonths(-months);
-                query = query.Where(s => s.LastTalkDate == null || s.LastTalkDate < cutoff);
+                query = prayers.Value
+                    ? query.Where(s => s.LastPrayerDate == null || s.LastPrayerDate < cutoff)
+                    : query.Where(s => s.LastTalkDate == null || s.LastTalkDate < cutoff);
             }
 
-            var rows = await query
-                .OrderBy(s => s.LastTalkDate == null ? 0 : 1)
-                .ThenBy(s => s.LastTalkDate)
-                .ThenBy(s => s.TalksLast12Months)
+            var ordered = prayers.Value
+                ? query.OrderBy(s => s.LastPrayerDate == null ? 0 : 1).ThenBy(s => s.LastPrayerDate).ThenBy(s => s.PrayersLast12Months)
+                : query.OrderBy(s => s.LastTalkDate == null ? 0 : 1).ThenBy(s => s.LastTalkDate).ThenBy(s => s.TalksLast12Months);
+            var rows = await ordered
                 .ThenBy(s => s.MemberProxy)
                 .Take(limit ?? 1000)
                 .ToListAsync(cancellationToken);
@@ -156,6 +181,8 @@ public sealed class TalksFacade(IUnitOfWork uow, ICurrentUser user) : ITalksFaca
                 FacadeKit.Day(s.LastTalkDate),
                 s.TalksLast12Months ?? 0,
                 FacadeKit.Day(s.LastPrayerDate),
-                FacadeKit.Day(s.NextAssignedDate))).ToList());
+                FacadeKit.Day(s.NextAssignedDate),
+                s.PrayersLast12Months ?? 0,
+                FacadeKit.Day(s.NextAssignedPrayerDate))).ToList());
         });
 }

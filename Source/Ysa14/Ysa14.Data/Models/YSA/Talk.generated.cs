@@ -4,7 +4,7 @@
 // </copyright>
 // <summary>
 //     Document created on 12/3/2026 9:59:34 AM -07:00
-//     Document Modified on 12/3/2026 9:59:34 AM -07:00
+//     Document Modified on 12/4/2026 1:01:34 PM -07:00
 // </summary>
 // <author>Andrés Sosa</author>
 // <email>andres@nuvol9.com</email>
@@ -59,6 +59,9 @@ public partial class Talk : HistoricalEntity
 
 	[Column("Notes", TypeName="nvarchar")]
 	public virtual string? Notes { get; set; }
+
+	[Column("Part", TypeName="varchar")]
+	public virtual string? Part { get; set; }
 
 	#endregion Columns
 

@@ -21,6 +21,8 @@ CREATE TABLE [YSA].[Talks]
     [TalkDate] [date] NOT NULL,
     -- talk, youth (youth speaker), testimony, prayer.
     [Kind] [varchar](10) NOT NULL CONSTRAINT [DF_Talks_Kind] DEFAULT ('talk'),
+    -- Prayers only: opening (invocation) or closing (benediction). Added by 20261204_2000_AlterYSA_TalksPrayers.
+    [Part] [varchar](10) NULL,
     [Topic] [nvarchar](200) NULL,
     -- assigned, given, declined.
     [Status] [varchar](10) NOT NULL CONSTRAINT [DF_Talks_Status] DEFAULT ('assigned'),
@@ -37,7 +39,8 @@ CREATE TABLE [YSA].[Talks]
     CONSTRAINT [UQ_Talks_Proxy] UNIQUE ([Proxy]),
     CONSTRAINT [CK_Talks_Kind] CHECK ([Kind] IN ('talk', 'youth', 'testimony', 'prayer')),
     CONSTRAINT [CK_Talks_Status] CHECK ([Status] IN ('assigned', 'given', 'declined')),
-    CONSTRAINT [CK_Talks_Person] CHECK ([MemberId] IS NOT NULL OR [PersonName] IS NOT NULL)
+    CONSTRAINT [CK_Talks_Person] CHECK ([MemberId] IS NOT NULL OR [PersonName] IS NOT NULL),
+    CONSTRAINT [CK_Talks_Part] CHECK ([Part] IS NULL OR ([Kind] = 'prayer' AND [Part] IN ('opening', 'closing')))
 );
 GO
 CREATE NONCLUSTERED INDEX [IX_Talks_MemberId] ON [YSA].[Talks] ([MemberId], [TalkDate]) INCLUDE ([Kind], [Status]) WHERE [IsActive] = 1 AND [MemberId] IS NOT NULL;
