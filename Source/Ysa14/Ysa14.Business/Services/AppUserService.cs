@@ -5,7 +5,10 @@ using Ysa14.Data.Repository;
 
 namespace Ysa14.Business.Services;
 
-/// <summary>Maps a signed-in email to its role through YSA.AppUsers. An email that is not listed is a Member.</summary>
+/// <summary>
+/// Maps a signed-in email to its role through YSA.AppUsers. An email that is not listed (or is deactivated) comes back
+/// as an unlisted Member; the sign-in handler turns that into <see cref="Roles.None"/> when Access:RequireListed is on.
+/// </summary>
 // A role change takes up to a minute to apply (the cache below).
 public interface IAppUserService
 {
@@ -30,8 +33,8 @@ public sealed class AppUserService(Ysa14DbContext db, IMemoryCache cache) : IApp
             .FirstOrDefaultAsync(cancellationToken);
 
         var access = row is null
-            ? new AppUserAccess(Roles.Member, null)
-            : new AppUserAccess(row.Role is Roles.Admin or Roles.SuperAdmin ? row.Role : Roles.Member, row.UserKey);
+            ? new AppUserAccess(Roles.Member, null, Listed: false)
+            : new AppUserAccess(row.Role is Roles.Admin or Roles.SuperAdmin ? row.Role : Roles.Member, row.UserKey, Listed: true);
 
         cache.Set(key, access, CacheFor);
         return access;

@@ -28,6 +28,14 @@ public sealed class AccessOptions
     /// </summary>
     public string DevEmail { get; set; } = "";
 
+    /// <summary>
+    /// When true, only emails with an active YSA.AppUsers row may use the app; anyone else Access lets in gets the
+    /// role None and only GET /api/me answers them. The bishopric (SuperAdmins) manage that list in the app's Access
+    /// screen. When false (the default), anyone Access lets in is a Member and sees the ward directory.
+    /// Set as an IIS app pool variable (Access__RequireListed=true).
+    /// </summary>
+    public bool RequireListed { get; set; }
+
     public bool IsConfigured => !string.IsNullOrWhiteSpace(TeamDomain) && !string.IsNullOrWhiteSpace(Audience)
         && !TeamDomain.Contains("REPLACE", StringComparison.OrdinalIgnoreCase);
 
@@ -116,10 +124,11 @@ public sealed class CloudflareAccessHandler(
 
         email = email.Trim().ToLowerInvariant();
         var role = await appUsers.GetAccessAsync(email, Context.RequestAborted);
+        var roleName = access.RequireListed && !role.Listed ? Roles.None : role.Role;
         var claims = new List<Claim>
         {
             new(Ysa14Claims.Email, email),
-            new(Ysa14Claims.Role, role.Role),
+            new(Ysa14Claims.Role, roleName),
         };
         if (role.UserKey is { } key) claims.Add(new Claim(Ysa14Claims.UserKey, key.ToString()));
 
@@ -186,7 +195,7 @@ public sealed class HttpContextCurrentUser(IHttpContextAccessor accessor) : ICur
 
     public string Email => User?.FindFirst(Ysa14Claims.Email)?.Value ?? "";
 
-    public string Role => User?.FindFirst(Ysa14Claims.Role)?.Value is { } r && (r == Roles.Admin || r == Roles.SuperAdmin) ? r : Roles.Member;
+    public string Role => User?.FindFirst(Ysa14Claims.Role)?.Value is { } r && r is Roles.Admin or Roles.SuperAdmin or Roles.None ? r : Roles.Member;
 
     public Guid? UserKey => Guid.TryParse(User?.FindFirst(Ysa14Claims.UserKey)?.Value, out var k) ? k : null;
 
@@ -198,8 +207,11 @@ public sealed class HttpContextCurrentUser(IHttpContextAccessor accessor) : ICur
 /// <summary>Authorization policy names.</summary>
 public static class Policies
 {
-    /// <summary>Anyone Cloudflare Access let in (the ward directory).</summary>
+    /// <summary>Anyone Cloudflare Access let in who is on the access list (the ward directory). Not role None.</summary>
     public const string SignedIn = "SignedIn";
+
+    /// <summary>Anyone with a valid Access token, listed or not. Only GET /api/me uses it.</summary>
+    public const string Authenticated = "Authenticated";
 
     /// <summary>Bishopric and clerks (YSA.AppUsers.Role = Admin or SuperAdmin).</summary>
     public const string Admin = "Admin";

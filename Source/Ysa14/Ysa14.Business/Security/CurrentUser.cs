@@ -9,8 +9,14 @@ public static class Roles
     /// <summary>Bishopric and clerks: read and edit everything.</summary>
     public const string Admin = "Admin";
 
-    /// <summary>Anyone else Cloudflare Access lets in: the ward directory only.</summary>
+    /// <summary>Listed in YSA.AppUsers as Member (or, while Access:RequireListed is off, anyone Access lets in): the ward directory only.</summary>
     public const string Member = "Member";
+
+    /// <summary>
+    /// Signed in through Cloudflare Access but not on the access list (no active YSA.AppUsers row) while
+    /// Access:RequireListed is on. Never stored; may only call GET /api/me, which tells the page to show "ask the bishopric".
+    /// </summary>
+    public const string None = "None";
 }
 
 /// <summary>Claim types the host puts on the signed-in principal.</summary>
@@ -27,7 +33,7 @@ public interface ICurrentUser
     /// <summary>Lower-case email Cloudflare Access verified.</summary>
     string Email { get; }
 
-    /// <summary><see cref="Roles.SuperAdmin"/>, <see cref="Roles.Admin"/> or <see cref="Roles.Member"/>.</summary>
+    /// <summary><see cref="Roles.SuperAdmin"/>, <see cref="Roles.Admin"/>, <see cref="Roles.Member"/> or <see cref="Roles.None"/>.</summary>
     string Role { get; }
 
     /// <summary>YSA.AppUsers.UserKey, or null for a signed-in email that has no AppUsers row.</summary>
@@ -50,5 +56,5 @@ public sealed record StaticCurrentUser(string Email, string Role, Guid? UserKey)
 /// <summary>What <c>GET /api/me</c> returns.</summary>
 public sealed record MeDto(string Email, string Role);
 
-/// <summary>An AppUsers lookup result.</summary>
-public sealed record AppUserAccess(string Role, Guid? UserKey);
+/// <summary>An AppUsers lookup result. <paramref name="Listed"/>: the email has an active YSA.AppUsers row.</summary>
+public sealed record AppUserAccess(string Role, Guid? UserKey, bool Listed = false);
