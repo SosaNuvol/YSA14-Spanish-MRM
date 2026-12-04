@@ -33,6 +33,8 @@
             role: role === 'admin' || role === 'superadmin' || role === 'leader' ? 'admin' : role === 'none' ? 'none' : 'member',
             superAdmin: role === 'superadmin',
             leader: role === 'leader',
+            // The role as the API names it (SuperAdmin, Admin, Leader, Member, None), for the header.
+            apiRole: String(p.role || ''),
           }
         : null;
     });
@@ -169,6 +171,9 @@
     },
     get leader() {
       return !!(me && me.leader);
+    },
+    get apiRole() {
+      return (me && me.apiRole) || '';
     },
     get email() {
       return me && me.email;
