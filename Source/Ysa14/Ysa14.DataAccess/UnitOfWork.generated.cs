@@ -40,6 +40,7 @@ public partial class UnitOfWork : IUnitOfWork
     private INewConvertRepository? _newConverts;
     private IOrganizationRepository? _organizations;
     private IPhotoRepository? _photos;
+    private ISacramentProgramRepository? _sacramentPrograms;
     private ITalkRepository? _talks;
 
     #endregion YSA Repositories
@@ -83,6 +84,9 @@ public partial class UnitOfWork : IUnitOfWork
 
     /// <inheritdoc />
     public IPhotoRepository Photos => _photos ??= new PhotoRepository(_context);
+
+    /// <inheritdoc />
+    public ISacramentProgramRepository SacramentPrograms => _sacramentPrograms ??= new SacramentProgramRepository(_context);
 
     /// <inheritdoc />
     public ITalkRepository Talks => _talks ??= new TalkRepository(_context);

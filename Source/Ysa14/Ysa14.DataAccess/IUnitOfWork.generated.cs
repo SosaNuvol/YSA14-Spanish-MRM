@@ -81,6 +81,11 @@ public partial interface IUnitOfWork : IDisposable
     IPhotoRepository Photos { get; }
 
     /// <summary>
+    /// Gets the SacramentProgram repository.
+    /// </summary>
+    ISacramentProgramRepository SacramentPrograms { get; }
+
+    /// <summary>
     /// Gets the Talk repository.
     /// </summary>
     ITalkRepository Talks { get; }

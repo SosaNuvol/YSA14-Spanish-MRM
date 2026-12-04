@@ -82,6 +82,11 @@ public partial class Ysa14DbContext
         public virtual DbSet<Photo> Photos { get; set; }
 
         /// <summary>
+        /// Gets or sets the SacramentPrograms DbSet.
+        /// </summary>
+        public virtual DbSet<SacramentProgram> SacramentPrograms { get; set; }
+
+        /// <summary>
         /// Gets or sets the Talks DbSet.
         /// </summary>
         public virtual DbSet<Talk> Talks { get; set; }

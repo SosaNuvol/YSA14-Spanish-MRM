@@ -204,6 +204,8 @@ public sealed class HttpContextCurrentUser(IHttpContextAccessor accessor) : ICur
     public bool CanManageCallings => User?.Identity?.IsAuthenticated == true && Role is Roles.Admin or Roles.SuperAdmin;
 
     public bool IsSuperAdmin => User?.Identity?.IsAuthenticated == true && Role == Roles.SuperAdmin;
+
+    public bool CanEditPrograms => User?.Identity?.IsAuthenticated == true && Roles.ProgramEditors.Contains(Role);
 }
 
 /// <summary>Authorization policy names.</summary>
@@ -220,6 +222,9 @@ public static class Policies
 
     /// <summary>Changes to callings and the calling catalog (Role = SuperAdmin or Admin; not Leader).</summary>
     public const string CallingsAdmin = "CallingsAdmin";
+
+    /// <summary>The sacrament meeting program (Role in <see cref="Roles.ProgramEditors"/>: SuperAdmin, Admin, Leader).</summary>
+    public const string Programs = "Programs";
 
     /// <summary>Manages YSA.AppUsers (YSA.AppUsers.Role = SuperAdmin).</summary>
     public const string SuperAdmin = "SuperAdmin";
