@@ -68,8 +68,12 @@ public static class ServiceCollectionExtensions
 
         services.AddAuthorization(options =>
         {
-            var signedIn = new AuthorizationPolicyBuilder(CloudflareAccessHandler.SchemeName).RequireAuthenticatedUser().Build();
+            // Signed in AND on the access list: role None (unlisted while Access:RequireListed is on) is refused.
+            var signedIn = new AuthorizationPolicyBuilder(CloudflareAccessHandler.SchemeName).RequireAuthenticatedUser()
+                .RequireClaim(Ysa14Claims.Role, Roles.Member, Roles.Admin, Roles.SuperAdmin).Build();
             options.AddPolicy(Policies.SignedIn, signedIn);
+            options.AddPolicy(Policies.Authenticated, p => p.AddAuthenticationSchemes(CloudflareAccessHandler.SchemeName)
+                .RequireAuthenticatedUser());
             options.AddPolicy(Policies.Admin, p => p.AddAuthenticationSchemes(CloudflareAccessHandler.SchemeName)
                 .RequireAuthenticatedUser().RequireClaim(Ysa14Claims.Role, Roles.Admin, Roles.SuperAdmin));
             options.AddPolicy(Policies.SuperAdmin, p => p.AddAuthenticationSchemes(CloudflareAccessHandler.SchemeName)

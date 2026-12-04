@@ -31,7 +31,7 @@ public sealed class DbFactAttribute : FactAttribute
 /// Runs the real API in memory against the Dev database, with the real Cloudflare Access handler checking tokens
 /// signed by a test key. Every row a test creates is tracked and deleted at the end.
 /// </summary>
-public sealed class ApiFixture : WebApplicationFactory<Program>
+public class ApiFixture : WebApplicationFactory<Program>
 {
     public static string? ConnectionString => Environment.GetEnvironmentVariable("YSA14_TEST_DB");
 
@@ -40,6 +40,9 @@ public sealed class ApiFixture : WebApplicationFactory<Program>
     public string MemberEmail { get; } = $"ysa14-test-member-{Guid.NewGuid():N}@example.test";
     public string SuperAdminEmail { get; } = $"ysa14-test-super-{Guid.NewGuid():N}@example.test";
     public string ManagedEmail { get; } = $"ysa14-test-managed-{Guid.NewGuid():N}@example.test";
+
+    /// <summary>Access:RequireListed for this API: only emails with an active YSA.AppUsers row may use it.</summary>
+    protected virtual bool RequireListed => false;
 
     private readonly List<string> _proxies = [];
     private bool _adminSeeded;
@@ -53,6 +56,7 @@ public sealed class ApiFixture : WebApplicationFactory<Program>
             ["Access:TeamDomain"] = AccessTokens.TeamDomain,
             ["Access:Audience"] = AccessTokens.Audience,
             ["Access:DevEmail"] = "",
+            ["Access:RequireListed"] = RequireListed ? "true" : "false",
         }));
         builder.ConfigureServices(services =>
         {
@@ -129,4 +133,10 @@ public sealed class ApiFixture : WebApplicationFactory<Program>
         }
         await base.DisposeAsync();
     }
+}
+
+/// <summary>The API with Access:RequireListed on: the bishopric's access list decides who may use the app.</summary>
+public sealed class RequireListedApiFixture : ApiFixture
+{
+    protected override bool RequireListed => true;
 }

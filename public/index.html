@@ -11,6 +11,7 @@
 <link rel="manifest" href="/site.webmanifest" crossorigin="use-credentials">
 <meta name="theme-color" content="#16264A">
 <script src="/api-client.js"></script>
+<script src="/access-admin.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -176,6 +177,8 @@ const BOARDS={
 };
 const ORGS=['bishopric','clerks','eq','rs','ss','mission','temple','activities','music','other'];
 let VIEWS=['agendas','callings','missionaries','converts','talks','directory','members'];
+// Views that live in their own file (access-admin.js: the bishopric's access list, and the "not on the list" page).
+const EXT=window.ysaViews||{};
 let lang='es';try{lang=localStorage.getItem('bp-lang')||'es'}catch(e){}
 const t=k=>T[lang][k]??k;
 const $=id=>document.getElementById(id);
@@ -206,12 +209,12 @@ function shell(){
  document.documentElement.lang=lang;
  $('ttl').innerHTML=`${lang==='es'?'Obispado':'Bishopric'}<small>${esc(t('sub'))}</small>`;
  $('l-es').setAttribute('aria-pressed',lang==='es');$('l-en').setAttribute('aria-pressed',lang==='en');
- $('nav').innerHTML=VIEWS.map(v=>`<a href="#${v}" class="${v===view?'on':''}">${esc(t(v))}</a>`).join('');
+ $('nav').innerHTML=VIEWS.map(v=>`<a href="#${v}" class="${v===view?'on':''}">${esc(EXT[v]?EXT[v].label(lang):t(v))}</a>`).join('');
  $('dl-mem').innerHTML=S.members.map(m=>`<option value="${esc(mFull(m))}">`).join('');
  $('dl-pos').innerHTML=t('pos').map(p=>`<option value="${esc(p)}">`).join('');
  document.title=(lang==='es'?'Obispado':'Bishopric')+' YSA 14';
 }
-function render(){shell();({agendas:rAgendas,callings:()=>rBoard('callings'),missionaries:()=>rBoard('missionaries'),converts:()=>rBoard('converts'),talks:rTalks,directory:rDir,members:rMembers})[view]()}
+function render(){shell();if(EXT[view])return EXT[view].render($('view'),{lang,esc,toast});({agendas:rAgendas,callings:()=>rBoard('callings'),missionaries:()=>rBoard('missionaries'),converts:()=>rBoard('converts'),talks:rTalks,directory:rDir,members:rMembers})[view]()}
 function route(){const h=location.hash.slice(1);view=VIEWS.includes(h)?h:VIEWS[0];editingAg=false;render()}
 
 /* ---------- agendas ---------- */
@@ -518,6 +521,9 @@ window.addEventListener('hashchange',route);
 function setStatus(m){$('status').textContent=m||''}
 async function boot(){
  route();
+ let u0=null;try{u0=await claude.use('user')}catch(_){}
+ if(u0&&u0.role==='none'&&EXT.noaccess){VIEWS=['noaccess'];canWrite=false;route();setStatus('');return}
+ if(u0&&u0.superAdmin&&EXT.access){VIEWS.push('access');if(location.hash==='#access')route()}
  db=await claude.use('db');
  if(!db){setStatus(t('nodb'));canWrite=false;render();return}
  try{const u=await claude.use('user');if(u&&u.role==='member'){VIEWS=['directory'];canWrite=false;route()}else if(u&&u.can){const w=await u.can('data.write');if(w===false)canWrite=false}}catch(_){}

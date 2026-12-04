@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using NVL9.DSM.Core;
 using Ysa14.Business.Dsm;
 using Ysa14.Business.Security;
+using Ysa14.Data.Models.YSA;
 using Ysa14.DataAccess;
 
 namespace Ysa14.Business.Facades;
@@ -9,7 +10,10 @@ namespace Ysa14.Business.Facades;
 /// <summary>Who is signed in.</summary>
 public interface IMeFacade
 {
-    /// <summary>The signed-in email and role. Records the sign-in time for people listed in YSA.AppUsers.</summary>
+    /// <summary>
+    /// The signed-in email and role. Records the sign-in time, and adds an inactive YSA.AppUsers row (an access request)
+    /// for an email that has none.
+    /// </summary>
     Task<DSMEnvelope<MeDto>> GetAsync(CancellationToken cancellationToken = default);
 }
 
@@ -19,11 +23,26 @@ public sealed class MeFacade(IUnitOfWork uow, ICurrentUser user) : IMeFacade
     public Task<DSMEnvelope<MeDto>> GetAsync(CancellationToken cancellationToken = default) =>
         FacadeKit.Run<MeDto>(nameof(MeFacade), async envelope =>
         {
-            if (user.UserKey is { } key)
+            // Every email that signs in gets a YSA.AppUsers row. Someone not on the list yet gets an inactive one, so the
+            // bishopric sees them under "Asked for access" in the Access screen and can let them in with one click.
+            if (!string.IsNullOrEmpty(user.Email))
             {
-                var row = await uow.AppUsers.Query(asNoTracking: false).FirstOrDefaultAsync(u => u.UserKey == key, cancellationToken);
+                var row = await uow.AppUsers.Query(asNoTracking: false).FirstOrDefaultAsync(u => u.Email == user.Email, cancellationToken);
                 var now = DateTimeOffset.UtcNow;
-                if (row is not null && (row.LastSignInDate is null || now - row.LastSignInDate > TimeSpan.FromHours(1)))
+                if (row is null)
+                {
+                    row = new AppUser { Email = user.Email, UserKey = Guid.NewGuid(), Role = Roles.Member, IsActive = false, LastSignInDate = now };
+                    await uow.AppUsers.AddAsync(row, cancellationToken);
+                    try
+                    {
+                        await uow.SaveChangesAsync(cancellationToken);
+                    }
+                    catch (DbUpdateException)
+                    {
+                        // A second tab made the same row a moment ago (UQ_AppUsers_Email). Nothing to do.
+                    }
+                }
+                else if (row.LastSignInDate is null || now - row.LastSignInDate > TimeSpan.FromHours(1))
                 {
                     row.LastSignInDate = now;
                     await uow.SaveChangesAsync(cancellationToken);

@@ -20,7 +20,10 @@ public sealed class AppUserDoc
     public long? LastSignIn { get; set; }
 }
 
-/// <summary>Who is an admin (YSA.AppUsers). SuperAdmins only.</summary>
+/// <summary>
+/// Who may use the app and with which role (YSA.AppUsers). SuperAdmins only: in the page they are the bishopric, the
+/// only people who manage access. Inactive rows are people who were removed or who signed in and are waiting to be let in.
+/// </summary>
 public interface IAppUsersFacade
 {
     Task<DSMEnvelope<List<AppUserDoc>>> ListAsync(CancellationToken cancellationToken = default);
@@ -28,7 +31,7 @@ public interface IAppUsersFacade
     /// <summary>Add a person or change their name or role, by email.</summary>
     Task<DSMEnvelope<AppUserDoc>> SaveAsync(AppUserDoc doc, CancellationToken cancellationToken = default);
 
-    /// <summary>Deactivate a person: they become a Member (directory only) on their next request.</summary>
+    /// <summary>Remove a person's access (deactivate). Applies within a minute; while Access:RequireListed is off they keep the directory.</summary>
     Task<DSMEnvelope<bool>> DeactivateAsync(string email, CancellationToken cancellationToken = default);
 }
 
@@ -66,6 +69,8 @@ public sealed class AppUsersFacade(IUnitOfWork uow, ICurrentUser user, IMemoryCa
             var role = errors.OneOf(doc.Role, "role", Roles.Member, AllRoles);
             if (email == user.Email && role != Roles.SuperAdmin)
                 errors.AddError("role", "You can not remove your own SuperAdmin role.");
+            if (email == user.Email && doc.Active == false)
+                errors.AddError("active", "You can not deactivate yourself.");
             if (errors.HasErrors()) return envelope.Invalid(errors);
 
             var row = await uow.AppUsers.Query(asNoTracking: false).FirstOrDefaultAsync(u => u.Email == email, cancellationToken);

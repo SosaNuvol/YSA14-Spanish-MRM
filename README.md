@@ -28,10 +28,23 @@ Browser ──► /  and static files: public welcome page and link preview (no 
 
 | Person | Sees |
 |---|---|
-| Admins (bishopric, clerks), listed in `YSA.AppUsers` | Everything, and can edit |
-| Anyone else that Access lets in | Only the ward directory: who holds which calling, with their photo, phone and email |
+| Bishopric, role `SuperAdmin` in `YSA.AppUsers` | Everything, can edit, and the **Accesos** tab: the access list |
+| Clerks and other admins, role `Admin` | Everything, and can edit |
+| Role `Member` | Only the ward directory: who holds which calling, with their photo, phone and email |
+| Signed in but not on the list | With `Access:RequireListed` on: only a page that says to ask the bishopric. With it off: the directory, like a Member |
 
 The API filters the data before it is sent, so hiding it in the page is not what keeps it private.
+
+### Managing access (the bishopric)
+
+The **Accesos** tab (`public/access-admin.js`, API `/api/app-users`) is only shown to, and only answered for, `SuperAdmin`s. There they add a person by email with a role, change a role, or remove access. Everyone who signs in gets a row in `YSA.AppUsers`; people who are not on the list yet show under **Sin acceso**, so the bishopric can let them in with one click. Changes apply within a minute. Nobody can remove their own access or their own `SuperAdmin` role, so there is always at least one.
+
+`Access:RequireListed` (IIS app pool variable `Access__RequireListed`, default off) makes that list the gate:
+
+- **Off**: Cloudflare Access decides who gets in (its policy's email list), and anyone it lets in who is not on the list sees the directory.
+- **On**: only emails with an active row may use the app. The Cloudflare Access policy can then allow any email with a one-time PIN (it only proves who the person is), and the bishopric manages everything in the app.
+
+To switch it on: deploy, have today's users sign in once (or add them in the tab) and give them access, set `Access__RequireListed=true` on the API's app pool and recycle it, then widen the Access policy's Include rule to "Everyone" (login method: one-time PIN).
 
 ### Environments
 

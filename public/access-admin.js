@@ -1,0 +1,304 @@
+// The bishopric's access list (view "access") and the page for people who are not on it (view "noaccess").
+// index.html shows these through window.ysaViews: { label(lang), render(el, { lang, esc, toast }) }.
+// Only SuperAdmins get the "access" tab; in the page they are the bishopric. The API checks the role on every call
+// (GET/PUT /api/app-users, DELETE /api/app-users/{email}), so hiding the tab is not what protects the list.
+(function () {
+  const L = {
+    es: {
+      tab: 'Accesos',
+      title: 'Accesos a la aplicación',
+      help: 'Solo el obispado ve esta página. Aquí decides quién puede entrar a la aplicación y qué puede ver. Los cambios se aplican en menos de un minuto.',
+      add: 'Dar acceso a alguien',
+      email: 'Correo electrónico',
+      name: 'Nombre',
+      role: 'Rol',
+      grant: 'Dar acceso',
+      search: 'Buscar',
+      withAccess: 'Con acceso',
+      without: 'Sin acceso',
+      withoutHelp: 'Personas que entraron con su correo pero no están en la lista, o a quienes se les quitó el acceso.',
+      remove: 'Quitar acceso',
+      sure: '¿Quitar el acceso?',
+      yes: 'Sí, quitar',
+      no: 'Cancelar',
+      you: 'tú',
+      last: 'Última entrada',
+      never: 'Nunca ha entrado',
+      saved: 'Guardado',
+      removed: 'Acceso quitado',
+      err: 'No se pudo guardar',
+      loadErr: 'No se pudo cargar la lista.',
+      badEmail: 'Escribe un correo válido.',
+      empty: 'Nadie por ahora.',
+      roles: {
+        SuperAdmin: ['Obispado', 've y edita todo, y administra los accesos'],
+        Admin: ['Administrador', 've y edita todo (secretarios)'],
+        Member: ['Miembro', 'solo el directorio del barrio'],
+      },
+      noTitle: 'Todavía no tienes acceso',
+      noBody: 'Entraste como {email}, pero ese correo no está en la lista de la aplicación. Pide a un miembro del obispado que te dé acceso. Ya le aparece tu solicitud; cuando te lo den, vuelve a cargar esta página.',
+    },
+    en: {
+      tab: 'Access',
+      title: 'Who can use the app',
+      help: 'Only the bishopric sees this page. Here you decide who can get into the app and what they can see. Changes apply in under a minute.',
+      add: 'Give someone access',
+      email: 'Email',
+      name: 'Name',
+      role: 'Role',
+      grant: 'Give access',
+      search: 'Search',
+      withAccess: 'Have access',
+      without: 'No access',
+      withoutHelp: 'People who signed in with their email but are not on the list, or whose access was removed.',
+      remove: 'Remove access',
+      sure: 'Remove their access?',
+      yes: 'Yes, remove',
+      no: 'Cancel',
+      you: 'you',
+      last: 'Last sign-in',
+      never: 'Never signed in',
+      saved: 'Saved',
+      removed: 'Access removed',
+      err: 'Could not save',
+      loadErr: 'Could not load the list.',
+      badEmail: 'Enter a valid email.',
+      empty: 'Nobody right now.',
+      roles: {
+        SuperAdmin: ['Bishopric', 'sees and edits everything, and manages access'],
+        Admin: ['Admin', 'sees and edits everything (clerks)'],
+        Member: ['Member', 'the ward directory only'],
+      },
+      noTitle: "You don't have access yet",
+      noBody: 'You signed in as {email}, but that email is not on the app\'s list. Ask a member of the bishopric to give you access. They can already see your request; once they approve it, reload this page.',
+    },
+  };
+  const ROLES = ['SuperAdmin', 'Admin', 'Member'];
+  const ORDER = { SuperAdmin: 0, Admin: 1, Member: 2 };
+
+  let rows = null; // null: not loaded yet
+  let loadErr = false;
+  let query = '';
+  let confirming = null; // email whose "remove" is waiting for a yes
+  let me = '';
+  let el = null;
+  let ctx = null;
+  let loadedAt = 0;
+  const form = { email: '', name: '', role: 'Member' }; // what is typed in "give someone access", kept across redraws
+
+  const tx = () => L[ctx.lang] || L.es;
+  const fmt = (ms) =>
+    ms ? new Date(ms).toLocaleString(ctx.lang === 'es' ? 'es' : 'en-US', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+
+  async function api() {
+    return window.claude.use('access');
+  }
+
+  async function load() {
+    try {
+      const a = await api();
+      if (!a) throw new Error('forbidden');
+      rows = await a.list();
+      loadErr = false;
+      loadedAt = Date.now();
+    } catch (_) {
+      rows = rows || [];
+      loadErr = true;
+    }
+    draw();
+  }
+
+  async function save(doc) {
+    try {
+      await (await api()).save(doc);
+      ctx.toast(tx().saved);
+    } catch (e) {
+      const v = e && e.validationErrors;
+      ctx.toast(v && v.length && v[0].message ? v[0].message : tx().err);
+    }
+    await load();
+  }
+
+  async function remove(email) {
+    confirming = null;
+    try {
+      await (await api()).remove(email);
+      ctx.toast(tx().removed);
+    } catch (_) {
+      ctx.toast(tx().err);
+    }
+    await load();
+  }
+
+  function roleSelect(r, attrs) {
+    const t = tx();
+    return `<select ${attrs}>${ROLES.map((k) => `<option value="${k}"${k === r ? ' selected' : ''}>${ctx.esc(t.roles[k][0])}</option>`).join('')}</select>`;
+  }
+
+  function person(u) {
+    const t = tx();
+    const esc = ctx.esc;
+    const self = u.email === me;
+    const name = u.displayName || u.email;
+    const seen = u.lastSignIn ? `${esc(t.last)}: ${esc(fmt(u.lastSignIn))}` : esc(t.never);
+    let actions;
+    if (!u.active) {
+      actions = `${roleSelect(u.role || 'Member', `data-acc-role-new="${esc(u.email)}" aria-label="${esc(t.role)}"`)}
+        <button class="pri sm" data-acc-grant="${esc(u.email)}">${esc(t.grant)}</button>`;
+    } else if (self) {
+      actions = `<span class="tag alt">${esc(t.roles[u.role] ? t.roles[u.role][0] : u.role)} · ${esc(t.you)}</span>`;
+    } else if (confirming === u.email) {
+      actions = `<b class="small">${esc(t.sure)}</b>
+        <button class="sm danger" data-acc-yes="${esc(u.email)}">${esc(t.yes)}</button>
+        <button class="sm" data-acc-no>${esc(t.no)}</button>`;
+    } else {
+      actions = `${roleSelect(u.role, `data-acc-role="${esc(u.email)}" aria-label="${esc(t.role)}"`)}
+        <button class="sm danger" data-acc-remove="${esc(u.email)}">${esc(t.remove)}</button>`;
+    }
+    return `<div class="card acc-row">
+      <div class="acc-who"><b>${esc(name)}</b>${u.displayName ? `<span class="mut small">${esc(u.email)}</span>` : ''}<span class="mut small">${seen}</span></div>
+      <div class="acc-acts">${actions}</div>
+    </div>`;
+  }
+
+  function draw() {
+    if (!el || !ctx) return;
+    const t = tx();
+    const esc = ctx.esc;
+    const q = query.trim().toLowerCase();
+    const list = (rows || []).filter((u) => !q || (u.email + ' ' + (u.displayName || '')).toLowerCase().includes(q));
+    const active = list.filter((u) => u.active).sort((a, b) => ORDER[a.role] - ORDER[b.role] || (a.displayName || a.email).localeCompare(b.displayName || b.email));
+    const inactive = list.filter((u) => !u.active).sort((a, b) => (b.lastSignIn || 0) - (a.lastSignIn || 0));
+    const focus = document.activeElement && document.activeElement.id;
+
+    let html = `<style>
+      .acc-row{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:8px}
+      .acc-who{display:flex;flex-direction:column;min-width:200px;flex:1}
+      .acc-who span{overflow-wrap:anywhere}
+      .acc-acts{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+      .acc-acts select{width:auto;max-width:100%}
+      .acc-add{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;align-items:end;margin:10px 0 6px}
+      .acc-role-help{margin:4px 0 0;padding-left:18px}
+    </style>
+    <div class="bar"><h2>${esc(t.title)}</h2><input type="search" id="acc-q" placeholder="${esc(t.search)}" aria-label="${esc(t.search)}" value="${esc(query)}"></div>
+    <p class="mut">${esc(t.help)}</p>
+    <ul class="small mut acc-role-help">${ROLES.map((k) => `<li><b>${esc(t.roles[k][0])}</b>: ${esc(t.roles[k][1])}</li>`).join('')}</ul>
+    <form class="sheet" id="acc-form" style="margin:16px 0" autocomplete="off">
+      <b>${esc(t.add)}</b>
+      <div class="acc-add">
+        <label class="f">${esc(t.email)}<input type="email" id="acc-email" required maxlength="254" inputmode="email" value="${esc(form.email)}"></label>
+        <label class="f">${esc(t.name)}<input type="text" id="acc-name" maxlength="150" value="${esc(form.name)}"></label>
+        <label class="f">${esc(t.role)}${roleSelect(form.role, 'id="acc-role"')}</label>
+        <button class="pri" type="submit">${esc(t.grant)}</button>
+      </div>
+    </form>`;
+
+    if (rows === null) {
+      html += `<div class="empty">…</div>`;
+    } else {
+      if (loadErr) html += `<div class="empty">${esc(t.loadErr)}</div>`;
+      html += `<h3 class="org">${esc(t.without)} <span class="mut small">(${inactive.length})</span></h3>
+        <p class="small mut">${esc(t.withoutHelp)}</p>
+        ${inactive.length ? inactive.map(person).join('') : `<div class="empty">${esc(t.empty)}</div>`}
+        <h3 class="org">${esc(t.withAccess)} <span class="mut small">(${active.length})</span></h3>
+        ${active.length ? active.map(person).join('') : `<div class="empty">${esc(t.empty)}</div>`}`;
+    }
+    el.innerHTML = html;
+    if (focus === 'acc-q') {
+      const s = document.getElementById('acc-q');
+      s.focus();
+      s.setSelectionRange(s.value.length, s.value.length);
+    }
+  }
+
+  // One set of listeners for the page; they only act on this view's elements.
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('[data-acc-grant],[data-acc-remove],[data-acc-yes],[data-acc-no]');
+    if (!b || !el || !el.contains(b)) return;
+    e.preventDefault();
+    if (b.dataset.accGrant !== undefined) {
+      const email = b.dataset.accGrant;
+      const u = (rows || []).find((x) => x.email === email) || {};
+      const sel = el.querySelector(`[data-acc-role-new="${CSS.escape(email)}"]`);
+      save({ email, displayName: u.displayName || null, role: sel ? sel.value : 'Member', active: true });
+    } else if (b.dataset.accRemove !== undefined) {
+      confirming = b.dataset.accRemove;
+      draw();
+    } else if (b.dataset.accYes !== undefined) {
+      remove(b.dataset.accYes);
+    } else {
+      confirming = null;
+      draw();
+    }
+  });
+  document.addEventListener('change', (e) => {
+    const s = e.target;
+    if (!el || !el.contains(s) || s.dataset.accRole === undefined) return;
+    const u = (rows || []).find((x) => x.email === s.dataset.accRole);
+    if (u) save({ email: u.email, displayName: u.displayName || null, role: s.value, active: true });
+  });
+  document.addEventListener('input', (e) => {
+    if (!el || !el.contains(e.target)) return;
+    const id = e.target.id;
+    if (id === 'acc-email') form.email = e.target.value;
+    else if (id === 'acc-name') form.name = e.target.value;
+    else if (id === 'acc-role') form.role = e.target.value;
+    else if (id === 'acc-q') {
+      query = e.target.value;
+      draw();
+    }
+  });
+  document.addEventListener('submit', (e) => {
+    if (e.target.id !== 'acc-form') return;
+    e.preventDefault();
+    const email = document.getElementById('acc-email').value.trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+$/.test(email)) {
+      ctx.toast(tx().badEmail);
+      return;
+    }
+    const name = document.getElementById('acc-name').value.trim();
+    const existing = (rows || []).find((x) => x.email === email);
+    const role = document.getElementById('acc-role').value;
+    form.email = '';
+    form.name = '';
+    form.role = 'Member';
+    save({ email, displayName: name || (existing && existing.displayName) || null, role, active: true });
+  });
+
+  window.ysaViews = window.ysaViews || {};
+  window.ysaViews.access = {
+    label: (lang) => (L[lang] || L.es).tab,
+    async render(target, c) {
+      // The page redraws every view on each data poll. Do not redraw under someone who is typing or choosing a role here.
+      const busy = el === target && el.contains(document.activeElement) && /^(INPUT|SELECT)$/.test(document.activeElement.tagName);
+      const first = el !== target || rows === null;
+      el = target;
+      ctx = c;
+      if (!busy || first) draw();
+      if (first || Date.now() - loadedAt > 30000) {
+        try {
+          const u = await window.claude.use('user');
+          me = (u && u.email) || '';
+        } catch (_) {
+          me = '';
+        }
+        load();
+      }
+    },
+  };
+  window.ysaViews.noaccess = {
+    label: (lang) => (lang === 'en' ? 'Welcome' : 'Bienvenido'),
+    async render(target, c) {
+      const t = L[c.lang] || L.es;
+      let email = '';
+      try {
+        const u = await window.claude.use('user');
+        email = (u && u.email) || '';
+      } catch (_) {}
+      target.innerHTML = `<div class="sheet" style="max-width:640px;margin:20px auto">
+        <h3>${c.esc(t.noTitle)}</h3>
+        <p>${c.esc(t.noBody).replace('{email}', '<b>' + c.esc(email) + '</b>')}</p>
+      </div>`;
+    },
+  };
+})();

@@ -11,12 +11,12 @@ namespace Ysa14.WebApi.Host.Controllers.YSA;
 // Every response is a DSM envelope; the page reads "data". Ids are proxies (YSME:P123:guid, ...). Writes need the
 // X-Requested-With: ysa14 header (Filters/RequireAppHeaderFilter.cs).
 
-/// <summary>Who is signed in.</summary>
-[Authorize(Policy = Policies.SignedIn)]
+/// <summary>Who is signed in. Answers people who are not on the access list too (role None), so the page can say so.</summary>
+[Authorize(Policy = Policies.Authenticated)]
 [Route("api/me")]
 public class MeController(IMeFacade facade, ILogger<MeController> logger) : BaseApiController(logger)
 {
-    /// <summary>The signed-in email and role (Admin or Member).</summary>
+    /// <summary>The signed-in email and role (SuperAdmin, Admin, Member, or None when not on the access list).</summary>
     [HttpGet]
     public Task<IActionResult> Get(CancellationToken ct) =>
         RespondAsync(nameof(MeController), () => facade.GetAsync(ct));
@@ -182,7 +182,7 @@ public class TalksController(ITalksFacade facade, ILogger<TalksController> logge
         RespondAsync(nameof(TalksController), () => facade.DeleteAsync(id, ct));
 }
 
-/// <summary>Who is an admin (YSA.AppUsers). SuperAdmins only.</summary>
+/// <summary>Who may use the app and with which role (YSA.AppUsers). SuperAdmins (the bishopric) only.</summary>
 [Authorize(Policy = Policies.SuperAdmin)]
 [Route("api/app-users")]
 public class AppUsersController(IAppUsersFacade facade, ILogger<AppUsersController> logger) : BaseApiController(logger)
@@ -196,7 +196,7 @@ public class AppUsersController(IAppUsersFacade facade, ILogger<AppUsersControll
     public Task<IActionResult> Save([FromBody] AppUserDoc body, CancellationToken ct) =>
         RespondAsync(nameof(AppUsersController), () => facade.SaveAsync(body, ct));
 
-    /// <summary>Deactivate a person; they are a Member (directory only) from their next request on.</summary>
+    /// <summary>Remove a person's access (deactivate): within a minute they lose it (or, while Access:RequireListed is off, become a Member).</summary>
     [HttpDelete("{email}")]
     public Task<IActionResult> Delete(string email, CancellationToken ct) =>
         RespondAsync(nameof(AppUsersController), () => facade.DeactivateAsync(email, ct));

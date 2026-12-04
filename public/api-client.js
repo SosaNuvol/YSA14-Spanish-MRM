@@ -4,6 +4,7 @@
 //   user    GET /api/me (role "admin" or "member")
 //   assets  photos (POST /api/photos, DELETE /api/photos/{id}); admins only
 //   speakers  talk and prayer suggestions (GET /api/talks/suggestions); admins only
+//   access  the access list (GET/PUT /api/app-users, DELETE /api/app-users/{email}); SuperAdmins (the bishopric) only
 // The talks collection (sacrament meeting talks) is admins only, like missionaries, converts and agendas.
 // Every API response is a DSM envelope; the data is in "payload". Ids are proxies made by the page (see uid() in
 // index.html). Writes send X-Requested-With: ysa14, which the API requires (CSRF guard).
@@ -21,9 +22,16 @@
     .catch(() => null)
     .then((env) => {
       const p = env && env.payload;
-      // The page knows two roles: admin (SuperAdmin or Admin: everything) and member (directory only).
+      // The page knows three roles: admin (SuperAdmin or Admin: everything), member (directory only) and none (signed
+      // in but not on the bishopric's access list: the page only says so). superAdmin: may manage the access list.
       const role = String(p && p.role || '').toLowerCase();
-      me = p ? { email: p.email, role: role === 'admin' || role === 'superadmin' ? 'admin' : 'member', superAdmin: role === 'superadmin' } : null;
+      me = p
+        ? {
+            email: p.email,
+            role: role === 'admin' || role === 'superadmin' ? 'admin' : role === 'none' ? 'none' : 'member',
+            superAdmin: role === 'superadmin',
+          }
+        : null;
     });
 
   // 401/403 mean the session ended or the person may not do this; 400 is a rejected value (the page shows an error).
@@ -153,6 +161,9 @@
     get role() {
       return me && me.role;
     },
+    get superAdmin() {
+      return !!(me && me.superAdmin);
+    },
     get email() {
       return me && me.email;
     },
@@ -183,14 +194,24 @@
     },
   };
 
+  // The access list: who may use the app and with which role (SuperAdmin, Admin, Member). Inactive rows are people
+  // who were removed, or who signed in and are not on the list yet.
+  const access = {
+    list: async () => (await call('GET', '/api/app-users')) || [],
+    save: (doc) => call('PUT', '/api/app-users', JSON.stringify(doc)),
+    remove: (email) => call('DELETE', '/api/app-users/' + encodeURIComponent(email), null, { 'X-Requested-With': 'ysa14' }),
+  };
+
   window.claude = {
     use: async (name) => {
       await ready;
       if (!me) return null;
-      if (name === 'db') return db;
       if (name === 'user') return user;
+      if (me.role === 'none') return null;
+      if (name === 'db') return db;
       if (name === 'assets') return me.role === 'admin' ? assets : null;
       if (name === 'speakers') return me.role === 'admin' ? speakers : null;
+      if (name === 'access') return me.superAdmin ? access : null;
       return null;
     },
   };
