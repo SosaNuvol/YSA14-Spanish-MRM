@@ -65,6 +65,8 @@ main{padding:20px max(4vw,16px) 60px;max-width:1500px;margin:0 auto}
 .card .acts{display:flex;gap:4px;margin-top:8px;flex-wrap:wrap}
 .tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:99px;background:var(--acc);color:var(--acc-ink);vertical-align:1px}
 .tag.alt{background:var(--col);color:var(--mut);border:1px solid var(--line)}
+.tag.warn{background:#fde7c7;color:#7a4b00}
+.cattree{display:grid;gap:2px}.catrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between;padding-top:6px;padding-bottom:6px;border-bottom:1px solid var(--line)}.catrow.off{opacity:.55}.catbtns{display:flex;gap:4px;flex-wrap:wrap}.card .path{font-size:12px;color:var(--mut)}
 .av{width:40px;height:40px;border-radius:50%;flex:none;object-fit:cover;background:var(--col);display:grid;place-items:center;font-weight:700;font-size:14px;color:var(--mut);border:1px solid var(--line)}
 .av.lg{width:72px;height:72px;font-size:22px}
 .av.xl{width:120px;height:120px;font-size:34px}
@@ -129,7 +131,7 @@ details.arch{margin-top:16px}details.arch summary{cursor:pointer;color:var(--mut
 {
 const T={es:{
  agendas:'Agendas',callings:'Llamamientos',missionaries:'Futuros misioneros',converts:'Nuevos conversos',directory:'Directorio',members:'Miembros',talks:'Discursos',
-tkAdd:'+ Discurso',tkHist:'Historial',tkSugg:'Sugerencias',tkSuggHelp:'Quienes no han hablado van primero; luego quien habló hace más tiempo.',tkHide:'Ocultar si habló en los últimos',tkMonths:'meses',tkNone:'no ocultar',tkFrom:'Desde',tkTo:'Hasta',tkLast:'Último discurso',tkNever:'Nunca',tk12:'en 12 meses',tkNext:'Asignado para',tkAssign:'Asignar',tkKind:'Tipo',tkTopic:'Tema',tkStatus:'Estado',tkWho:'Orador',tkDlg:'Discurso',tkMemHist:'Discursos y oraciones',tkNoneYet:'Sin discursos ni oraciones registrados.',tkSuggErr:'No se pudieron cargar las sugerencias.',tkModes:{talk:'Discursos',prayer:'Oraciones'},tkParts:{opening:'Inicial',closing:'Final'},tkPart:'Oración',prAdd:'+ Oración',prLast:'Última oración',prSuggHelp:'Quienes nunca han orado van primero; luego quien oró hace más tiempo.',prHide:'Ocultar si oró en los últimos',prBySun:'Por domingo',prDlg:'Oración',prNone:'Sin asignar',
+tkAdd:'+ Discurso',tkHist:'Historial',tkSugg:'Sugerencias',tkSuggHelp:'Quienes no han hablado van primero; luego quien habló hace más tiempo.',tkHide:'Ocultar si habló en los últimos',tkMonths:'meses',tkNone:'no ocultar',tkFrom:'Desde',tkTo:'Hasta',tkLast:'Último discurso',tkNever:'Nunca',tk12:'en 12 meses',tkNext:'Asignado para',tkAssign:'Asignar',tkKind:'Tipo',tkTopic:'Tema',tkStatus:'Estado',tkWho:'Orador',tkDlg:'Discurso',tkMemHist:'Discursos y oraciones',tkNoneYet:'Sin discursos ni oraciones registrados.',tkSuggErr:'No se pudieron cargar las sugerencias.',tkModes:{talk:'Discursos',prayer:'Oraciones'},tkParts:{opening:'Inicial',closing:'Final'},tkPart:'Oración',prAdd:'+ Oración',prLast:'Última oración',prSuggHelp:'Quienes nunca han orado van primero; luego quien oró hace más tiempo.',prHide:'Ocultar si oró en los últimos',prBySun:'Por domingo',prDlg:'Oración',prNone:'Sin asignar',cat:'Catálogo de llamamientos',catBtn:'Catálogo',catHelp:'Organizaciones, grupos y llamamientos, a cualquier profundidad. Los llamamientos siempre van dentro de un grupo. Nada se borra: desactiva lo que ya no se use.',findCalling:'Buscar llamamiento',findHint:'Escribe para buscar, p. ej. Sociedad de Socorro 2 › Presidencia',choose:'— elegir —',level:'Nivel',needsReview:'Por revisar',reviewHint:'Llamamiento de antes del catálogo. Elige abajo a qué llamamiento corresponde.',pickCalling:'Elige el llamamiento.',addRoot:'+ Organización',addChild:'+ Agregar',group:'Grupo',callingT:'Llamamiento',seats:'Puestos',nameEs:'Nombre (español)',nameEn:'Nombre (inglés)',parent:'Dentro de',topLevel:'(organización, nivel superior)',showInactive:'Mostrar inactivos',active:'Activo',inactive:'Inactivo',up:'Subir',down:'Bajar',otherCallings:'Otros llamamientos',
 tkKinds:{talk:'Discurso',youth:'Joven orador',testimony:'Testimonio',prayer:'Oración'},tkStatuses:{assigned:'Asignado',given:'Dado',declined:'No aceptó'},
  sub:'Barrio YSA 14 de Orem',bish:'Reunión de obispado',council:'Consejo de barrio',newBish:'+ Obispado',newCouncil:'+ Consejo',
  date:'Fecha',presiding:'Preside',conducting:'Dirige',attend:'Asistentes',op:'Oración inicial',cp:'Oración final',thought:'Pensamiento espiritual',
@@ -150,7 +152,7 @@ tkKinds:{talk:'Discurso',youth:'Joven orador',testimony:'Testimonio',prayer:'Ora
  pos:['Obispo','Primer consejero del obispado','Segundo consejero del obispado','Secretario de barrio','Secretario ejecutivo','Secretario auxiliar','Presidente del cuórum de élderes','Consejero del cuórum de élderes','Secretario del cuórum de élderes','Presidenta de la Sociedad de Socorro','Consejera de la Sociedad de Socorro','Secretaria de la Sociedad de Socorro','Presidente de la Escuela Dominical','Maestro de la Escuela Dominical','Líder misional del barrio','Misionero de barrio','Líder de templo e historia familiar','Consultor de historia familiar','Director de música','Pianista','Organista','Líder de actividades','Coordinador de noche de hogar','Representante de instituto','Especialista en comunicaciones']
 },en:{
  agendas:'Agendas',callings:'Callings',missionaries:'Future missionaries',converts:'New converts',directory:'Directory',members:'Members',talks:'Talks',
-tkAdd:'+ Talk',tkHist:'History',tkSugg:'Suggestions',tkSuggHelp:'People who have never spoken come first, then whoever spoke longest ago.',tkHide:'Hide if they spoke in the last',tkMonths:'months',tkNone:'don\'t hide',tkFrom:'From',tkTo:'To',tkLast:'Last talk',tkNever:'Never',tk12:'in 12 months',tkNext:'Assigned for',tkAssign:'Assign',tkKind:'Kind',tkTopic:'Topic',tkStatus:'Status',tkWho:'Speaker',tkDlg:'Talk',tkMemHist:'Talks and prayers',tkNoneYet:'No talks or prayers recorded.',tkSuggErr:'Could not load the suggestions.',tkModes:{talk:'Talks',prayer:'Prayers'},tkParts:{opening:'Opening',closing:'Closing'},tkPart:'Prayer',prAdd:'+ Prayer',prLast:'Last prayer',prSuggHelp:'People who have never prayed come first, then whoever prayed longest ago.',prHide:'Hide if they prayed in the last',prBySun:'By Sunday',prDlg:'Prayer',prNone:'Not assigned',
+tkAdd:'+ Talk',tkHist:'History',tkSugg:'Suggestions',tkSuggHelp:'People who have never spoken come first, then whoever spoke longest ago.',tkHide:'Hide if they spoke in the last',tkMonths:'months',tkNone:'don\'t hide',tkFrom:'From',tkTo:'To',tkLast:'Last talk',tkNever:'Never',tk12:'in 12 months',tkNext:'Assigned for',tkAssign:'Assign',tkKind:'Kind',tkTopic:'Topic',tkStatus:'Status',tkWho:'Speaker',tkDlg:'Talk',tkMemHist:'Talks and prayers',tkNoneYet:'No talks or prayers recorded.',tkSuggErr:'Could not load the suggestions.',tkModes:{talk:'Talks',prayer:'Prayers'},tkParts:{opening:'Opening',closing:'Closing'},tkPart:'Prayer',prAdd:'+ Prayer',prLast:'Last prayer',prSuggHelp:'People who have never prayed come first, then whoever prayed longest ago.',prHide:'Hide if they prayed in the last',prBySun:'By Sunday',prDlg:'Prayer',prNone:'Not assigned',cat:'Calling catalog',catBtn:'Catalog',catHelp:'Organizations, groups and callings, at any depth. Callings always sit inside a group. Nothing is deleted: deactivate what is no longer used.',findCalling:'Find a calling',findHint:'Type to search, e.g. Relief Society 2 › Presidency',choose:'— choose —',level:'Level',needsReview:'Needs review',reviewHint:'A calling from before the catalog. Pick below which calling it is.',pickCalling:'Pick the calling.',addRoot:'+ Organization',addChild:'+ Add',group:'Group',callingT:'Calling',seats:'Seats',nameEs:'Name (Spanish)',nameEn:'Name (English)',parent:'Inside',topLevel:'(organization, top level)',showInactive:'Show inactive',active:'Active',inactive:'Inactive',up:'Move up',down:'Move down',otherCallings:'Other callings',
 tkKinds:{talk:'Talk',youth:'Youth speaker',testimony:'Testimony',prayer:'Prayer'},tkStatuses:{assigned:'Assigned',given:'Given',declined:'Declined'},
  sub:'Orem YSA 14th Ward',bish:'Bishopric meeting',council:'Ward council',newBish:'+ Bishopric',newCouncil:'+ Council',
  date:'Date',presiding:'Presiding',conducting:'Conducting',attend:'Attending',op:'Opening prayer',cp:'Closing prayer',thought:'Spiritual thought',
@@ -214,8 +216,8 @@ function shell(){
  $('dl-pos').innerHTML=t('pos').map(p=>`<option value="${esc(p)}">`).join('');
  document.title=(lang==='es'?'Obispado':'Bishopric')+' YSA 14';
 }
-function render(){shell();if(EXT[view])return EXT[view].render($('view'),{lang,esc,toast});({agendas:rAgendas,callings:()=>rBoard('callings'),missionaries:()=>rBoard('missionaries'),converts:()=>rBoard('converts'),talks:rTalks,directory:rDir,members:rMembers})[view]()}
-function route(){const h=location.hash.slice(1);view=VIEWS.includes(h)?h:VIEWS[0];editingAg=false;render()}
+function render(){shell();if(EXT[view])return EXT[view].render($('view'),{lang,esc,toast});({agendas:rAgendas,callings:()=>rBoard('callings'),missionaries:()=>rBoard('missionaries'),converts:()=>rBoard('converts'),talks:rTalks,directory:rDir,members:rMembers,catalog:rCatalog})[view]()}
+function route(){const h=location.hash.slice(1);view=VIEWS.includes(h)||(h==='catalog'&&canWrite&&VIEWS.includes('callings'))?h:VIEWS[0];editingAg=false;render()}
 
 /* ---------- agendas ---------- */
 function rAgendas(){
@@ -246,7 +248,7 @@ function feed(title,type){
  const nm=c=>esc(c.memberId?mName(mById(c.memberId)):c.name);
  if(/llamamiento|calling/.test(low)){
   const g=st=>S.callings.filter(c=>!c.done&&st.includes(c.stage));
-  const li=c=>`<li>${c.kind==='release'?`<span class="tag">${esc(t('release'))}</span> `:''}${nm(c)}: ${esc(c.position)} <span class="mut">(${esc(stLabel('callings',c.stage))})</span></li>`;
+  const li=c=>`<li>${c.kind==='release'?`<span class="tag">${esc(t('release'))}</span> `:''}${nm(c)}: ${esc(posName(c))} <span class="mut">(${esc(stLabel('callings',c.stage))})</span></li>`;
   return `<div class="feed"><b>${esc(t('fromBoard'))}</b><div class="small" style="margin-top:4px"><b>${esc(t('toDiscuss'))}</b>${feedList(g(['proposed']),li)}<b>${esc(t('toExtend'))}</b>${feedList(g(['approved','extended']),li)}<b>${esc(t('toSustain'))}</b>${feedList(g(['accepted']),li)}<b>${esc(t('toSetApart'))}</b>${feedList(g(['sustained']),li)}</div></div>`;
  }
  const bd=/misioner|missionar/.test(low)?'missionaries':/convers|convert/.test(low)?'converts':null;
@@ -270,9 +272,9 @@ function newAgenda(type){
 /* ---------- boards ---------- */
 function rBoard(b){
  const st=BOARDS[b].stages,srch=(q[b]||'').toLowerCase();
- const all=S[b].filter(c=>!srch||JSON.stringify([c.name,c.position,c.notes,mFull(mById(c.memberId))]).toLowerCase().includes(srch));
+ const all=S[b].filter(c=>!srch||JSON.stringify([c.name,posName(c),c.position,c.notes,mFull(mById(c.memberId)),c.nodeCode?nPathText(c.nodeCode):'']).toLowerCase().includes(srch));
  const open=all.filter(c=>!c.done),arch=all.filter(c=>c.done&&b!=='callings');
- $('view').innerHTML=`<div class="bar"><h2>${esc(t(b))}</h2><input type="search" id="srch" data-b="${b}" placeholder="${esc(t('search'))}" value="${esc(q[b]||'')}">${canWrite?`<button class="pri" data-act="newcard" data-b="${b}">${esc(t('add'))}</button>`:''}</div>
+ $('view').innerHTML=`<div class="bar"><h2>${esc(t(b))}</h2><input type="search" id="srch" data-b="${b}" placeholder="${esc(t('search'))}" value="${esc(q[b]||'')}">${canWrite&&b==='callings'?`<button data-act="gocat">${esc(t('catBtn'))}</button>`:''}${canWrite?`<button class="pri" data-act="newcard" data-b="${b}">${esc(t('add'))}</button>`:''}</div>
  <div class="board">${st.map(([k],si)=>{const cs=open.filter(c=>c.stage===k).sort((x,y)=>(y.updated||0)-(x.updated||0));return `<div class="colm" data-drop="${k}" data-b="${b}"><h3>${esc(stLabel(b,k))}<span>${cs.length}</span></h3>${cs.map(c=>card(b,c,si,st.length)).join('')}</div>`}).join('')}</div>
  ${arch.length?`<details class="arch"><summary>${esc(t('archived'))} (${arch.length})</summary><div class="grid" style="margin-top:10px">${arch.map(c=>`<div class="card"><b>${esc(c.memberId?mName(mById(c.memberId)):c.name)}</b><div class="meta">${esc(stLabel(b,c.stage))}</div>${canWrite?`<div class="acts"><button class="sm" data-act="restore" data-b="${b}" data-id="${esc(c.id)}">${esc(t('restore'))}</button></div>`:''}</div>`).join('')}</div></details>`:''}`;
  const s=$('srch');s.oninput=()=>{q[b]=s.value;const p=s.selectionStart;rBoard(b);const n=$('srch');n.focus();n.setSelectionRange(p,p)};
@@ -280,7 +282,7 @@ function rBoard(b){
 function card(b,c,si,n){
  const m=mById(c.memberId),nm=m?mName(m):c.name;
  let line='',meta=[];
- if(b==='callings'){line=`<div class="pos">${c.kind==='release'?`<span class="tag">${esc(t('release'))}</span> `:''}${esc(c.position)}</div>`;if(c.extender)meta.push(t('extender')+': '+c.extender)}
+ if(b==='callings'){line=`<div class="pos">${c.kind==='release'?`<span class="tag">${esc(t('release'))}</span> `:''}${esc(posName(c))}</div>${c.nodeCode?`<div class="path">${esc(nPathText(c.nodeCode))}</div>`:`<div><span class="tag warn">${esc(t('needsReview'))}</span></div>`}`;if(c.extender)meta.push(t('extender')+': '+c.extender)}
  if(b==='missionaries'){if(c.mission)line=`<div class="pos">${esc(c.mission)}</div>`;if(c.extender)meta.push(t('helper')+': '+c.extender)}
  if(b==='converts'&&c.date){const mo=Math.floor((Date.now()-new Date(c.date+'T12:00:00'))/2.63e9);line=`<div class="pos">${esc(mo)} ${esc(t('monthsAgo'))}</div>`;const y=new Date(c.date+'T12:00:00');y.setFullYear(y.getFullYear()+1);meta.push(t('yearOn')+': '+fmtD(y.toISOString().slice(0,10)));if(c.extender)meta.push(t('ministers')+': '+c.extender)}
  if(b!=='converts'&&c.date)meta.push(fmtD(c.date));
@@ -301,7 +303,7 @@ function cardDlg(b,id,preset){
  const m=mById(c.memberId),mv=m?mFull(m):(c.name||'');
  const opt=(arr,v)=>arr.map(([k,l])=>`<option value="${esc(k)}" ${k===v?'selected':''}>${esc(l)}</option>`).join('');
  let ex='';
- if(b==='callings')ex=`<label class="f">${esc(t('position'))}<input id="c-pos" list="dl-pos" value="${esc(c.position)}"></label><div class="f2" style="margin:0"><label class="f">${esc(t('org'))}<select id="c-org">${opt(ORGS.map(o=>[o,t('orgs')[o]]),c.org)}</select></label><label class="f">${esc(t('kind'))}<select id="c-kind">${opt([['call',t('call')],['release',t('release')]],c.kind)}</select></label></div><label class="f">${esc(t('extender'))}<input id="c-ext" value="${esc(c.extender)}"></label>`;
+ if(b==='callings')ex=`${needsReview(c)&&c.position?`<div class="small"><span class="tag warn">${esc(t('needsReview'))}</span> ${esc(c.position)}${c.org&&t('orgs')[c.org]?' · '+esc(t('orgs')[c.org]):''}<div class="mut">${esc(t('reviewHint'))}</div></div>`:''}${cascHtml()}<div class="f2" style="margin:0"><label class="f">${esc(t('kind'))}<select id="c-kind">${opt([['call',t('call')],['release',t('release')]],c.kind)}</select></label></div><label class="f">${esc(t('extender'))}<input id="c-ext" value="${esc(c.extender)}"></label>`;
  if(b==='missionaries')ex=`<label class="f">${esc(t('mission'))}<input id="c-mis" value="${esc(c.mission)}"></label><label class="f">${esc(t('helper'))}<input id="c-ext" value="${esc(c.extender)}"></label>`;
  if(b==='converts')ex=`<label class="f">${esc(t('ministers'))}<input id="c-ext" value="${esc(c.extender)}"></label>`;
  const showStage=!(b==='callings'&&c.done);
@@ -311,11 +313,14 @@ function cardDlg(b,id,preset){
  <label class="f">${esc(t('notes'))}<textarea id="c-notes" rows="3">${esc(c.notes)}</textarea></label></div>
  <div class="row">${id?`<button class="danger" data-act="delcard" data-b="${b}" data-id="${esc(c.id)}">${esc(t('del'))}</button>`:''}<span class="sp"></span><button data-act="close">${esc(t('cancel'))}</button><button class="pri" id="c-save">${esc(t('save'))}</button></div>`;
  openDlg();
+ let pickNode=b==='callings'?(c.nodeCode||''):'';
+ if(b==='callings')cascMount(c.nodeCode,code=>{pickNode=code});
  $('c-save').onclick=()=>{
+  if(b==='callings'&&!pickNode&&!(id&&c.position)){toast(t('pickCalling'));return}
   const nv=$('c-mem').value.trim(),mm=S.members.find(x=>mFull(x).toLowerCase()===nv.toLowerCase());
   c.memberId=mm?mm.id:'';c.name=mm?mFull(mm):nv;
   const g=i=>$(i)?$(i).value.trim():undefined;
-  if(b==='callings'){c.position=g('c-pos');c.org=g('c-org');c.kind=g('c-kind')}
+  if(b==='callings'){c.kind=g('c-kind');if(pickNode){c.nodeCode=pickNode;c.position=nNode(pickNode).nameEs;delete c.org}}
   if(b==='missionaries')c.mission=g('c-mis');
   if($('c-ext'))c.extender=g('c-ext');
   if($('c-st'))c.stage=g('c-st');
@@ -329,17 +334,126 @@ function cardDlg(b,id,preset){
 /* ---------- directory ---------- */
 function rDir(){
  const srch=(q.dir||'').toLowerCase();
- const act=S.callings.filter(c=>c.kind!=='release'&&c.done&&!c.released).filter(c=>!srch||(c.position+' '+c.name+' '+mFull(mById(c.memberId))).toLowerCase().includes(srch));
+ const act=S.callings.filter(c=>c.kind!=='release'&&c.done&&!c.released).filter(c=>!srch||(posName(c)+' '+(c.nodeCode?nPathText(c.nodeCode):'')+' '+c.name+' '+mFull(mById(c.memberId))).toLowerCase().includes(srch));
  $('view').innerHTML=`<div class="bar"><h2>${esc(t('directory'))}</h2><input type="search" id="srch" placeholder="${esc(t('search'))}" value="${esc(q.dir||'')}">${canWrite?`<button class="pri" data-act="addcur">${esc(t('addCurrent'))}</button>`:''}</div>
- ${act.length?ORGS.map(o=>{const cs=act.filter(c=>(c.org||'other')===o);return cs.length?`<h3 class="org">${esc(t('orgs')[o])}</h3><div class="grid">${cs.map(dirCard).join('')}</div>`:''}).join(''):`<div class="empty">${esc(t('empty'))}</div>`}`;
+ ${act.length?dirByPath(act):`<div class="empty">${esc(t('empty'))}</div>`}`;
  const s=$('srch');s.oninput=()=>{q.dir=s.value;const p=s.selectionStart;rDir();const n=$('srch');n.focus();n.setSelectionRange(p,p)};
 }
 function dirCard(c){
  const m=mById(c.memberId);
- return `<div class="card"><div class="who">${avatar(m,'lg',c.name)}<div><b>${esc(m?mName(m):c.name)}</b><div class="pos">${esc(c.position)}</div>${c.since?`<div class="meta">${esc(t('since'))} ${esc(fmtD(c.since))}</div>`:''}</div></div>
+ return `<div class="card"><div class="who">${avatar(m,'lg',c.name)}<div><b>${esc(m?mName(m):c.name)}</b><div class="pos">${esc(posName(c))}</div>${c.since?`<div class="meta">${esc(t('since'))} ${esc(fmtD(c.since))}</div>`:''}</div></div>
  <div class="meta" style="margin-top:8px">${m&&m.phone?`${esc(t('phone'))}: <a href="tel:${esc(m.phone.replace(/[^0-9+]/g,''))}">${esc(m.phone)}</a><br>`:''}${m&&m.email?`${esc(t('email'))}: <a href="mailto:${esc(m.email)}">${esc(m.email)}</a>`:''}</div>
  ${c.relPending?`<div style="margin-top:6px"><span class="tag alt">${esc(t('relPending'))}</span></div>`:''}
  ${canWrite?`<div class="acts">${m?`<button class="sm ghost" data-act="editmem" data-id="${esc(m.id)}">${esc(t('member'))}</button>`:''}<button class="sm ghost" data-act="editcard" data-b="callings" data-id="${esc(c.id)}">${esc(t('edit'))}</button>${c.relPending?'':`<button class="sm" data-act="rel" data-id="${esc(c.id)}">${esc(t('releaseBtn'))}</button>`}</div>`:''}</div>`;
+}
+
+/* ---------- calling catalog (one tree: groups at any depth, callings as leaves) ---------- */
+// Loaded from /api/catalog. Everyone gets the active nodes; admins also get inactive ones (only the editor shows those).
+let CAT=[],catShowOff=false;
+const nNode=code=>CAT.find(n=>n.code===code);
+const nName=n=>n?(lang==='es'?n.nameEs:n.nameEn)||n.nameEs:'';
+const nSort=(a,b)=>(a.sort-b.sort)||nName(a).localeCompare(nName(b));
+const nKids=(code,all)=>CAT.filter(n=>(n.parent||null)===(code||null)&&(all||n.active)).sort(nSort);
+// Root..node (the node included). Empty when a node on the way is missing.
+function nPath(code){const p=[];let n=nNode(code),k=0;while(n&&k++<50){p.unshift(n);n=n.parent?nNode(n.parent):null}return p}
+const nPathText=(code,withSelf)=>nPath(code).slice(0,withSelf?undefined:-1).map(nName).join(' › ');
+const posName=c=>{const n=c&&c.nodeCode&&nNode(c.nodeCode);return n?nName(n):(c&&c.position)||''};
+const needsReview=c=>c&&!c.nodeCode;
+// People holding a catalog calling now (done, not released), to show "1 of 2" next to it.
+const held=code=>S.callings.filter(c=>c.nodeCode===code&&c.kind!=='release'&&c.done&&!c.released).length;
+async function loadCatalog(){try{const c=await claude.use('catalog');CAT=c?await c.list():[]}catch(_){CAT=[]}}
+
+// The cascading picker: one select per level until a calling is picked, plus a search over full paths.
+function cascHtml(){return `<label class="f">${esc(t('findCalling'))}<input id="c-find" list="dl-cat" autocomplete="off" placeholder="${esc(t('findHint'))}"></label><div id="c-casc" style="display:grid;gap:8px"></div><datalist id="dl-cat"></datalist>`}
+function cascMount(start,onPick){
+ let picked=start||'';
+ const chain=()=>{const p=picked?nPath(picked).map(n=>n.code):[];return p};
+ const draw=()=>{
+  const sel=chain(),box=$('c-casc');if(!box)return;
+  const levels=[];let parent=null;
+  for(let i=0;;i++){
+   const kids=nKids(parent);if(!kids.length)break;
+   const cur=sel[i]||'';
+   levels.push(`<select data-lv="${i}" aria-label="${esc(t('level'))} ${i+1}"><option value="">${esc(t('choose'))}</option>${kids.map(k=>{const s=k.type==='calling'?` (${held(k.code)}/${k.seats||1})`:' ›';return `<option value="${esc(k.code)}" ${k.code===cur?'selected':''}>${esc(nName(k)+s)}</option>`}).join('')}</select>`);
+   const n=cur&&nNode(cur);if(!n||n.type==='calling')break;parent=cur;
+  }
+  box.innerHTML=levels.join('');
+  box.querySelectorAll('select').forEach(s=>s.onchange=()=>{const lv=+s.dataset.lv;picked=s.value||(lv>0?sel[lv-1]:'');const n=nNode(picked);onPick(n&&n.type==='calling'?picked:'');draw()});
+ };
+ const callings=CAT.filter(n=>n.type==='calling'&&n.active&&nPath(n.code).every(x=>x.active));
+ $('dl-cat').innerHTML=callings.map(n=>`<option value="${esc(nPathText(n.code,true))}">`).join('');
+ $('c-find').onchange=e=>{const v=e.target.value.trim(),n=callings.find(x=>nPathText(x.code,true)===v);if(n){picked=n.code;onPick(n.code);e.target.value='';draw()}};
+ draw();
+}
+
+// Directory: current callings grouped by the path of the group they sit in, in catalog order.
+function dirByPath(act){
+ const out=[],seen=new Set();
+ const walk=code=>{
+  const here=act.filter(c=>{const n=nNode(c.nodeCode);return n&&(n.parent||null)===code}).sort((a,b)=>nSort(nNode(a.nodeCode),nNode(b.nodeCode)));
+  if(here.length&&code){here.forEach(c=>seen.add(c.id));out.push(`<h3 class="org">${esc(nPathText(code,true))}</h3><div class="grid">${here.map(dirCard).join('')}</div>`)}
+  nKids(code,true).filter(n=>n.type==='group').forEach(n=>walk(n.code));
+ };
+ walk(null);
+ const rest=act.filter(c=>!seen.has(c.id));
+ if(rest.length)out.push(`<h3 class="org">${esc(t(canWrite?'needsReview':'otherCallings'))}</h3><div class="grid">${rest.map(dirCard).join('')}</div>`);
+ return out.join('');
+}
+
+// The catalog editor (admins): the tree with add child, rename, move, reorder and deactivate.
+function rCatalog(){
+ if(!canWrite){location.hash='#callings';return}
+ const row=(n,depth)=>{
+  const sib=nKids(n.parent,catShowOff),i=sib.findIndex(x=>x.code===n.code);
+  const kids=n.type==='group'?nKids(n.code,catShowOff):[];
+  return `<div class="catrow${n.active?'':' off'}" style="padding-left:${depth*22}px"><span class="catname">${n.type==='group'?'▸':'•'} <b>${esc(nName(n))}</b> <span class="small mut">${esc(lang==='es'?n.nameEn:n.nameEs)}</span>${n.type==='calling'?` <span class="tag alt">${esc(held(n.code))}/${esc(n.seats||1)}</span>`:''}${n.active?'':` <span class="tag alt">${esc(t('inactive'))}</span>`}</span>
+  <span class="catbtns">${i>0?`<button class="sm ghost" data-act="catmv" data-id="${esc(n.code)}" data-d="-1" aria-label="${esc(t('up'))}">↑</button>`:''}${i<sib.length-1?`<button class="sm ghost" data-act="catmv" data-id="${esc(n.code)}" data-d="1" aria-label="${esc(t('down'))}">↓</button>`:''}<button class="sm ghost" data-act="catedit" data-id="${esc(n.code)}">${esc(t('edit'))}</button>${n.type==='group'?`<button class="sm" data-act="catadd" data-id="${esc(n.code)}">${esc(t('addChild'))}</button>`:''}</span></div>${kids.map(k=>row(k,depth+1)).join('')}`;
+ };
+ $('view').innerHTML=`<div class="bar"><h2>${esc(t('cat'))}</h2><a class="small" href="#callings">← ${esc(t('callings'))}</a><span class="sp"></span><label class="small"><input type="checkbox" id="cat-off" ${catShowOff?'checked':''}> ${esc(t('showInactive'))}</label><button class="pri" data-act="catadd" data-id="">${esc(t('addRoot'))}</button></div>
+ <p class="small mut">${esc(t('catHelp'))}</p>
+ <div class="cattree">${nKids(null,catShowOff).map(n=>row(n,0)).join('')||`<div class="empty">${esc(t('empty'))}</div>`}</div>`;
+ $('cat-off').onchange=e=>{catShowOff=e.target.checked;rCatalog()};
+}
+const nBody=n=>({parent:n.parent||null,type:n.type,nameEs:n.nameEs,nameEn:n.nameEn,sort:n.sort,seats:n.type==='calling'?(n.seats||1):null,active:n.active});
+async function catSave(list){
+ try{const c=await claude.use('catalog');for(const n of list)await c.save(n.code,nBody(n));await loadCatalog();toast(t('saved'))}
+ catch(e){toast(e&&e.validationErrors?Object.values(e.validationErrors).flat().join(' '):t('err'));await loadCatalog()}
+ render();
+}
+function catMove(code,d){
+ const n=nNode(code);if(!n)return;
+ const sib=nKids(n.parent,catShowOff).map(x=>({...x}));const i=sib.findIndex(x=>x.code===code),j=i+d;if(j<0||j>=sib.length)return;
+ [sib[i],sib[j]]=[sib[j],sib[i]];sib.forEach((x,k)=>x.sort=(k+1)*10);
+ catSave(sib.filter(x=>x.sort!==nNode(x.code).sort));
+}
+// Groups a node may move into: any group that is not the node itself or under it.
+function catParents(n){return CAT.filter(g=>g.type==='group'&&(!n||!nPath(g.code).some(x=>x.code===n.code))).sort((a,b)=>nPathText(a.code,true).localeCompare(nPathText(b.code,true)))}
+function catDlg(code,parent){
+ const isNew=!code,n=isNew?{code:'n_'+crypto.randomUUID().replace(/-/g,'').slice(0,16),parent:parent||null,type:parent?'calling':'group',nameEs:'',nameEn:'',seats:1,active:true}:{...nNode(code)};
+ if(!n.code)return;
+ const opt=(v,l,cur)=>`<option value="${esc(v)}" ${v===cur?'selected':''}>${esc(l)}</option>`;
+ $('dlg').innerHTML=`<h3>${esc(t(isNew?(parent?'addChild':'addRoot'):'edit'))}</h3><div style="display:grid;gap:10px">
+ ${isNew&&parent?`<label class="f">${esc(t('kind'))}<select id="cn-type">${opt('calling',t('callingT'),n.type)}${opt('group',t('group'),n.type)}</select></label>`:''}
+ <label class="f">${esc(t('nameEs'))}<input id="cn-es" value="${esc(n.nameEs)}"></label>
+ <label class="f">${esc(t('nameEn'))}<input id="cn-en" value="${esc(n.nameEn)}"></label>
+ <label class="f" id="cn-seatsf" style="${n.type==='calling'?'':'display:none'}">${esc(t('seats'))}<input id="cn-seats" type="number" min="1" max="50" value="${esc(n.seats||1)}"></label>
+ <label class="f">${esc(t('parent'))}<select id="cn-parent">${n.type==='group'?opt('',t('topLevel'),n.parent||''):''}${catParents(isNew?null:n).map(g=>opt(g.code,nPathText(g.code,true),n.parent||'')).join('')}</select></label>
+ ${isNew?'':`<label class="small"><input type="checkbox" id="cn-active" ${n.active?'checked':''}> ${esc(t('active'))}</label>`}</div>
+ <div class="row"><span class="sp"></span><button data-act="close">${esc(t('cancel'))}</button><button class="pri" id="cn-save">${esc(t('save'))}</button></div>`;
+ openDlg();
+ if($('cn-type'))$('cn-type').onchange=e=>{$('cn-seatsf').style.display=e.target.value==='calling'?'':'none'};
+ $('cn-save').onclick=()=>{
+  if($('cn-type'))n.type=$('cn-type').value;
+  n.nameEs=$('cn-es').value.trim();n.nameEn=$('cn-en').value.trim()||n.nameEs;
+  if(!n.nameEs){toast(t('err'));return}
+  n.parent=$('cn-parent').value||null;
+  if(n.type==='calling'&&!n.parent){toast(t('err'));return}
+  n.seats=n.type==='calling'?Math.min(50,Math.max(1,+$('cn-seats').value||1)):null;
+  if($('cn-active'))n.active=$('cn-active').checked;
+  if(isNew)n.sort=((nKids(n.parent,true).slice(-1)[0]||{sort:0}).sort||0)+10;
+  else if((nNode(code).parent||null)!==n.parent)n.sort=((nKids(n.parent,true).slice(-1)[0]||{sort:0}).sort||0)+10;
+  closeDlg();catSave([n]);
+ };
 }
 
 /* ---------- talks and prayers (admins only) ---------- */
@@ -431,7 +545,7 @@ function rMembers(){
  if(srch)ms=ms.filter(m=>(mFull(m)+' '+(m.pref||'')+' '+(m.phone||'')+' '+(m.email||'')).toLowerCase().includes(srch));
  if(filt!=='all')ms=ms.filter(m=>(activeCallings(m.id).length>0)===(filt==='with'));
  $('view').innerHTML=`<div class="bar"><h2>${esc(t('members'))} <span class="mut small">${ms.length} ${esc(t('count'))}</span></h2><input type="search" id="srch" placeholder="${esc(t('search'))}" value="${esc(q.mem||'')}"><select id="filt"><option value="all">${esc(t('allM'))}</option><option value="none" ${filt==='none'?'selected':''}>${esc(t('noCall'))}</option><option value="with" ${filt==='with'?'selected':''}>${esc(t('withCall'))}</option></select>${canWrite?`<button class="pri" data-act="newmem">${esc(t('addMember'))}</button>`:''}</div>
- ${ms.length?`<div class="grid">${ms.map(m=>{const cs=activeCallings(m.id);return `<button class="person" data-act="editmem" data-id="${esc(m.id)}">${avatar(m,'lg')}<span><b>${esc(mFull(m))}</b><span class="c">${esc([m.gender,m.age?m.age+' '+(lang==='es'?'años':'yrs'):''].filter(Boolean).join(' · '))}${m.phone?' · '+esc(m.phone):''}</span>${cs.length?`<span class="c" style="color:var(--blue2);font-weight:700">${esc(cs.map(c=>c.position).join(', '))}</span>`:''}</span></button>`}).join('')}</div>`:`<div class="empty">${esc(t('empty'))}</div>`}`;
+ ${ms.length?`<div class="grid">${ms.map(m=>{const cs=activeCallings(m.id);return `<button class="person" data-act="editmem" data-id="${esc(m.id)}">${avatar(m,'lg')}<span><b>${esc(mFull(m))}</b><span class="c">${esc([m.gender,m.age?m.age+' '+(lang==='es'?'años':'yrs'):''].filter(Boolean).join(' · '))}${m.phone?' · '+esc(m.phone):''}</span>${cs.length?`<span class="c" style="color:var(--blue2);font-weight:700">${esc(cs.map(posName).join(', '))}</span>`:''}</span></button>`}).join('')}</div>`:`<div class="empty">${esc(t('empty'))}</div>`}`;
  const s=$('srch');s.oninput=()=>{q.mem=s.value;const p=s.selectionStart;rMembers();const n=$('srch');n.focus();n.setSelectionRange(p,p)};
  $('filt').onchange=e=>{filt=e.target.value;rMembers()};
 }
@@ -443,7 +557,7 @@ function memDlg(id){
  const cs=activeCallings(m.id);
  $('dlg').innerHTML=`<h3>${esc(mFull(m)||t('member'))}</h3>
  <div style="display:flex;gap:14px;align-items:center;margin-bottom:12px"><span id="m-av">${avatar(m,'xl')}</span><div style="display:grid;gap:6px">${canWrite&&assets?`<label class="f"><span>${esc(t('uploadPhoto'))}</span><input type="file" id="m-file" accept="image/*"></label>${m.photo?`<button class="sm ghost" id="m-rm">${esc(t('removePhoto'))}</button>`:''}`:`<span class="small mut">${esc(t('photoNA'))}</span>`}</div></div>
- ${cs.length?`<div class="small" style="margin-bottom:10px"><b>${esc(t('callings'))}:</b> ${esc(cs.map(c=>c.position).join(', '))}</div>`:''}
+ ${cs.length?`<div class="small" style="margin-bottom:10px"><b>${esc(t('callings'))}:</b> ${esc(cs.map(posName).join(', '))}</div>`:''}
  <div style="display:grid;gap:10px"><div class="f2" style="margin:0">${f('given','given')}${f('surname','surname')}${f('pref','pref')}${f('phone','phone','tel')}${f('email','email','email')}${f('age','age','number')}</div>
  <div class="f2" style="margin:0">${f('birthDate','birth','date')}</div>
  <h4 class="sec">${esc(t('addr'))}</h4><div class="f2" style="margin:0">${['street1','street2','city','state','postalCode','country'].map(k=>`<label class="f">${esc(t(k==='postalCode'?'postal':k))}<input ${ro} id="m-a-${k}" value="${esc((m.address||{})[k])}"></label>`).join('')}</div>
@@ -491,11 +605,15 @@ document.addEventListener('click',e=>{
  else if(a==='done')complete(b,id);
  else if(a==='restore'){const c=S[b].find(x=>x.id===id);c.done=false;c.updated=Date.now();put(b+'/'+id,strip(c));render()}
  else if(a==='addcur')cardDlg('callings',null,{stage:'setapart',done:true,since:today()});
- else if(a==='rel'){const o=S.callings.find(x=>x.id===id);if(!o)return;o.relPending=true;put('callings/'+o.id,strip(o));const r={id:uid('callings'),kind:'release',stage:'proposed',linked:o.id,memberId:o.memberId,name:o.name,position:o.position,org:o.org,updated:Date.now()};S.callings.push(r);put('callings/'+r.id,strip(r));toast(t('saved'));render()}
+ else if(a==='rel'){const o=S.callings.find(x=>x.id===id);if(!o)return;o.relPending=true;put('callings/'+o.id,strip(o));const r={id:uid('callings'),kind:'release',stage:'proposed',linked:o.id,memberId:o.memberId,name:o.name,position:o.position,org:o.org,nodeCode:o.nodeCode,updated:Date.now()};S.callings.push(r);put('callings/'+r.id,strip(r));toast(t('saved'));render()}
  else if(a==='newmem')memDlg();
  else if(a==='editmem')memDlg(id);
  else if(a==='newtalk')talkDlg();
  else if(a==='edittalk')talkDlg(id);
+ else if(a==='gocat')location.hash='#catalog';
+ else if(a==='catmv')catMove(id,+el.dataset.d);
+ else if(a==='catedit')catDlg(id);
+ else if(a==='catadd')catDlg(null,id||null);
  else if(a==='assigntalk')talkDlg(null,{memberId:id});
  else if(a==='assignprayer')talkDlg(null,{memberId:id,kind:'prayer'});
  else if(a==='newprayer')talkDlg(null,id?{kind:'prayer',date:id,part:b}:{kind:'prayer'});
@@ -528,6 +646,7 @@ async function boot(){
  if(!db){setStatus(t('nodb'));canWrite=false;render();return}
  try{const u=await claude.use('user');if(u&&u.role==='member'){VIEWS=['directory'];canWrite=false;route()}else if(u&&u.can){const w=await u.can('data.write');if(w===false)canWrite=false}}catch(_){}
  try{assets=await claude.use('assets')}catch(_){assets=null}
+ loadCatalog().then(()=>{if(!$('ov').classList.contains('show'))render()});
  const timer=setTimeout(()=>{if(Object.keys(loaded).length<COLS.length)setStatus(t('offline'))},10000);
  COLS.forEach(col=>{
   db.collection(col).onSnapshot(s=>{

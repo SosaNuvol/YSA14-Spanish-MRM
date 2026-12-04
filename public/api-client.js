@@ -3,6 +3,7 @@
 //   db      collections members, callings, missionaries, converts, agendas (GET /api/{col}, PUT/DELETE /api/{col}/{id})
 //   user    GET /api/me (role "admin" or "member")
 //   assets  photos (POST /api/photos, DELETE /api/photos/{id}); admins only
+//   catalog   the calling catalog tree (GET /api/catalog for everyone; PUT /api/catalog/{code} admins)
 //   speakers  talk and prayer suggestions (GET /api/talks/suggestions); admins only
 //   access  the access list (GET/PUT /api/app-users, DELETE /api/app-users/{email}); SuperAdmins (the bishopric) only
 // The talks collection (sacrament meeting talks) is admins only, like missionaries, converts and agendas.
@@ -202,6 +203,17 @@
     remove: (email) => call('DELETE', '/api/app-users/' + encodeURIComponent(email), null, { 'X-Requested-With': 'ysa14' }),
   };
 
+  const catalog = {
+    // The calling catalog tree, flat: [{code, parent, type: 'group'|'calling', nameEs, nameEn, sort, seats, active}].
+    async list() {
+      return (await call('GET', '/api/catalog')) || [];
+    },
+    // Create or change one node (admins). Send the whole node: parent, type, nameEs, nameEn, sort, seats, active.
+    async save(code, node) {
+      return call('PUT', '/api/catalog/' + encodeURIComponent(code), JSON.stringify(node));
+    },
+  };
+
   window.claude = {
     use: async (name) => {
       await ready;
@@ -212,6 +224,7 @@
       if (name === 'assets') return me.role === 'admin' ? assets : null;
       if (name === 'speakers') return me.role === 'admin' ? speakers : null;
       if (name === 'access') return me.superAdmin ? access : null;
+      if (name === 'catalog') return catalog;
       return null;
     },
   };

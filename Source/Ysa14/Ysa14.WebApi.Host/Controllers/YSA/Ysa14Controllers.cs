@@ -65,6 +65,27 @@ public class CallingsController(ICallingsFacade facade, ILogger<CallingsControll
         RespondAsync(nameof(CallingsController), () => facade.DeleteAsync(id, ct));
 }
 
+/// <summary>
+/// The calling catalog, one tree: groups at any depth (top-level ones are the organizations) and callings as leaves.
+/// Everyone signed in reads the active nodes (no personal data); admins also see inactive ones and are the only ones
+/// who can add, rename, move, reorder or deactivate.
+/// </summary>
+[Authorize(Policy = Policies.SignedIn)]
+[Route("api/catalog")]
+public class CatalogController(ICatalogFacade facade, ILogger<CatalogController> logger) : BaseApiController(logger)
+{
+    /// <summary>Every node, flat; Parent is the code of the group it sits in.</summary>
+    [HttpGet]
+    public Task<IActionResult> List(CancellationToken ct) =>
+        RespondAsync(nameof(CatalogController), () => facade.ListAsync(ct));
+
+    /// <summary>Create or change a node by code (the whole node: parent, type, names, sort, seats, active).</summary>
+    [Authorize(Policy = Policies.Admin)]
+    [HttpPut("{code}")]
+    public Task<IActionResult> Save(string code, [FromBody] CatalogNodeDoc body, CancellationToken ct) =>
+        RespondAsync(nameof(CatalogController), () => facade.SaveAsync(code, body, ct));
+}
+
 /// <summary>The future missionaries board (admins only).</summary>
 [Authorize(Policy = Policies.Admin)]
 [Route("api/missionaries")]

@@ -3,17 +3,20 @@ Object Type: Table
 Schema: YSA
 Name: Callings
 Description: The callings board: proposed callings and releases moving through their stages, and (when done) the callings people currently hold.
-Dependencies: YSA.Members, YSA.Organizations
+Dependencies: YSA.Members, YSA.Organizations, YSA.CallingNodes
 Author: Andres Sosa (with Claude)
 Created: 2026-11-30 (20261130_1610_AddYSA_Boards)
-Modified: 2026-11-30
+Modified: 2026-12-05 (20261205_0900_AddYSA_CallingNodes: CallingNodeId; OrganizationId NULL-able)
 */
 
 CREATE TABLE [YSA].[Callings]
 (
     [CallingID] [int] IDENTITY(1,1) NOT NULL,
     [MemberId] [int] NULL,
-    [OrganizationId] [int] NOT NULL,
+    -- Only for callings from before the catalog (a hint for whoever reviews them); the tree decides otherwise.
+    [OrganizationId] [int] NULL,
+    -- The catalog calling (YSA.CallingNodes, a 'calling' node). NULL means it needs review.
+    [CallingNodeId] [int] NULL,
     -- For a release: the calling being released.
     [LinkedCallingId] [int] NULL,
     [Proxy] [varchar](100) NOT NULL,
@@ -46,17 +49,21 @@ CREATE TABLE [YSA].[Callings]
     CONSTRAINT [PK_Callings] PRIMARY KEY CLUSTERED ([CallingID] ASC),
     CONSTRAINT [FK_Callings_Members] FOREIGN KEY ([MemberId]) REFERENCES [YSA].[Members] ([MemberID]),
     CONSTRAINT [FK_Callings_Organizations] FOREIGN KEY ([OrganizationId]) REFERENCES [YSA].[Organizations] ([OrganizationID]),
+    CONSTRAINT [FK_Callings_CallingNodes] FOREIGN KEY ([CallingNodeId]) REFERENCES [YSA].[CallingNodes] ([CallingNodeID]),
     CONSTRAINT [FK_Callings_Callings] FOREIGN KEY ([LinkedCallingId]) REFERENCES [YSA].[Callings] ([CallingID]),
     CONSTRAINT [UQ_Callings_Proxy] UNIQUE ([Proxy]),
     CONSTRAINT [CK_Callings_Kind] CHECK ([Kind] IN ('call', 'release')),
     CONSTRAINT [CK_Callings_Stage] CHECK ([Stage] IN ('proposed', 'approved', 'extended', 'accepted', 'sustained', 'setapart')),
     CONSTRAINT [CK_Callings_LinkedCallingId] CHECK ([LinkedCallingId] IS NULL OR [Kind] = 'release'),
+    CONSTRAINT [CK_Callings_Placement] CHECK ([CallingNodeId] IS NOT NULL OR [OrganizationId] IS NOT NULL),
     CONSTRAINT [CK_Callings_Person] CHECK ([MemberId] IS NOT NULL OR [PersonName] IS NOT NULL)
 );
 GO
 CREATE NONCLUSTERED INDEX [IX_Callings_MemberId] ON [YSA].[Callings] ([MemberId]) WHERE [MemberId] IS NOT NULL;
 GO
 CREATE NONCLUSTERED INDEX [IX_Callings_OrganizationId] ON [YSA].[Callings] ([OrganizationId]);
+GO
+CREATE NONCLUSTERED INDEX [IX_Callings_CallingNodeId] ON [YSA].[Callings] ([CallingNodeId]) WHERE [CallingNodeId] IS NOT NULL;
 GO
 CREATE NONCLUSTERED INDEX [IX_Callings_LinkedCallingId] ON [YSA].[Callings] ([LinkedCallingId]) WHERE [LinkedCallingId] IS NOT NULL;
 GO

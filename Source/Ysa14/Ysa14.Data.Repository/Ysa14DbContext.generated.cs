@@ -4,7 +4,7 @@
 // </copyright>
 // <summary>
 //     Document created on 11/30/2026 9:08:40 AM -07:00
-//     Document Modified on 12/3/2026 9:59:34 AM -07:00
+//     Document Modified on 12/4/2026 1:55:15 PM -07:00
 // </summary>
 // <author>Andrés Sosa</author>
 // <email>andres@nuvol9.com</email>
@@ -45,6 +45,11 @@ public partial class Ysa14DbContext
         /// Gets or sets the AppUsers DbSet.
         /// </summary>
         public virtual DbSet<AppUser> AppUsers { get; set; }
+
+        /// <summary>
+        /// Gets or sets the CallingNodes DbSet.
+        /// </summary>
+        public virtual DbSet<CallingNode> CallingNodes { get; set; }
 
         /// <summary>
         /// Gets or sets the Callings DbSet.

@@ -44,8 +44,10 @@ public sealed class CallingDoc
     public string? MemberId { get; set; }
     public string? Name { get; set; }
     public string? Position { get; set; }
-    /// <summary>Organization code: bishopric, clerks, eq, rs, ss, mission, temple, activities, music, other.</summary>
+    /// <summary>Organization code (bishopric, eq1, rs2, ...). Only for a calling from before the catalog (needs review).</summary>
     public string? Org { get; set; }
+    /// <summary>The catalog calling (a YSA.CallingNodes code of type calling). Empty for a calling that needs review.</summary>
+    public string? NodeCode { get; set; }
     /// <summary>call or release.</summary>
     public string? Kind { get; set; }
     public string? Stage { get; set; }

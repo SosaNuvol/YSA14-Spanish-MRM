@@ -65,6 +65,7 @@ public sealed class CallingsFacade(IUnitOfWork uow, ICurrentUser user) : ICallin
                     Name = d.PersonName,
                     Position = d.Position,
                     Org = d.OrganizationCode,
+                    NodeCode = d.CallingNodeCode,
                     Since = FacadeKit.Day(d.SinceDate),
                     Kind = "call",
                     Done = true,
@@ -77,7 +78,8 @@ public sealed class CallingsFacade(IUnitOfWork uow, ICurrentUser user) : ICallin
                 {
                     c,
                     MemberProxy = c.Member != null ? c.Member.Proxy : null,
-                    OrgCode = c.Organization.Code,
+                    OrgCode = c.Organization != null ? c.Organization.Code : null,
+                    NodeCode = c.CallingNode != null ? c.CallingNode.Code : null,
                 })
                 .ToListAsync(cancellationToken);
 
@@ -99,6 +101,7 @@ public sealed class CallingsFacade(IUnitOfWork uow, ICurrentUser user) : ICallin
                 Name = r.c.PersonName,
                 Position = r.c.Position,
                 Org = r.OrgCode,
+                NodeCode = r.NodeCode,
                 Kind = r.c.Kind,
                 Stage = r.c.Stage,
                 Extender = r.c.ExtendedBy,
@@ -123,7 +126,7 @@ public sealed class CallingsFacade(IUnitOfWork uow, ICurrentUser user) : ICallin
 
             var errors = new ValidationErrorCollector();
             var name = errors.Text(doc.Name, "name", 200);
-            var position = errors.Text(doc.Position, "position", 150, required: true);
+            var position = errors.Text(doc.Position, "position", 150);
             var kind = errors.OneOf(doc.Kind, "kind", "call", Stages.Kinds);
             var stage = errors.OneOf(doc.Stage, "stage", "proposed", Stages.Callings);
             var extender = errors.Text(doc.Extender, "extender", 150);
@@ -136,10 +139,35 @@ public sealed class CallingsFacade(IUnitOfWork uow, ICurrentUser user) : ICallin
             var memberId = await Lookups.MemberIdAsync(uow, errors, doc.MemberId, cancellationToken);
             Lookups.RequirePerson(errors, memberId, name);
 
-            var orgCode = string.IsNullOrWhiteSpace(doc.Org) ? "other" : doc.Org;
-            var orgId = await uow.Organizations.Query().Where(o => o.Code == orgCode && o.IsActive)
-                .Select(o => (int?)o.OrganizationID).FirstOrDefaultAsync(cancellationToken);
-            if (orgId is null) errors.AddError("org", "Unknown organization.");
+            var calling = await uow.Callings.Query(asNoTracking: false).FirstOrDefaultAsync(c => c.Proxy == id, cancellationToken);
+
+            // The catalog calling (a 'calling' node of YSA.CallingNodes) places the calling; then it has no
+            // organization of its own. Without one (a calling from before the catalog that still needs review) the old
+            // organization code is kept, and an inactive organization is only accepted for a row that already has it.
+            int? nodeId = null;
+            int? orgId = null;
+            if (!string.IsNullOrWhiteSpace(doc.NodeCode))
+            {
+                var node = await uow.CallingNodes.Query().Where(n => n.Code == doc.NodeCode)
+                    .Select(n => new { n.CallingNodeID, n.NodeType, n.NameEs, n.IsActive }).FirstOrDefaultAsync(cancellationToken);
+                if (node is null || node.NodeType != "calling" || (!node.IsActive && calling?.CallingNodeId != node.CallingNodeID))
+                    errors.AddError("nodeCode", "That calling is not in the catalog.");
+                else
+                {
+                    nodeId = node.CallingNodeID;
+                    position = node.NameEs;
+                }
+            }
+            else
+            {
+                var orgCode = string.IsNullOrWhiteSpace(doc.Org) ? "other" : doc.Org;
+                var org = await uow.Organizations.Query().Where(o => o.Code == orgCode)
+                    .Select(o => new { o.OrganizationID, o.IsActive }).FirstOrDefaultAsync(cancellationToken);
+                if (org is null || (!org.IsActive && calling?.OrganizationId != org.OrganizationID))
+                    errors.AddError("org", "Unknown organization. Pick the calling from the catalog.");
+                else orgId = org.OrganizationID;
+                if (position is null) errors.AddError("position", "position is required.");
+            }
 
             int? linkedId = null;
             if (!string.IsNullOrEmpty(doc.Linked))
@@ -151,7 +179,6 @@ public sealed class CallingsFacade(IUnitOfWork uow, ICurrentUser user) : ICallin
             }
             if (errors.HasErrors()) return envelope.Invalid(errors);
 
-            var calling = await uow.Callings.Query(asNoTracking: false).FirstOrDefaultAsync(c => c.Proxy == id, cancellationToken);
             if (calling is null)
             {
                 calling = new Calling { Proxy = id, PartKey = ProxyIds.PartKeyOf(id) };
@@ -165,7 +192,8 @@ public sealed class CallingsFacade(IUnitOfWork uow, ICurrentUser user) : ICallin
             calling.MemberId = memberId;
             calling.PersonName = name;
             calling.Position = position!;
-            calling.OrganizationId = orgId!.Value;
+            calling.OrganizationId = orgId;
+            calling.CallingNodeId = nodeId;
             calling.Kind = kind;
             calling.Stage = stage;
             calling.LinkedCallingId = linkedId;
