@@ -4,7 +4,7 @@
 // </copyright>
 // <summary>
 //     Document created on 11/30/2026 9:08:40 AM -07:00
-//     Document Modified on 11/30/2026 9:08:40 AM -07:00
+//     Document Modified on 12/4/2026 1:55:15 PM -07:00
 // </summary>
 // <author>Andrés Sosa</author>
 // <email>andres@nuvol9.com</email>
@@ -31,17 +31,20 @@ public partial class DirectoryView
 	[Column("CallingProxy", TypeName="varchar"), Required]
 	public virtual string CallingProxy { get; set; }
 
-	[Column("OrganizationCode", TypeName="varchar"), Required]
-	public virtual string OrganizationCode { get; set; }
+	[Column("OrganizationCode", TypeName="varchar")]
+	public virtual string? OrganizationCode { get; set; }
 
-	[Column("OrganizationNameEs", TypeName="nvarchar"), Required]
-	public virtual string OrganizationNameEs { get; set; }
+	[Column("OrganizationNameEs", TypeName="nvarchar")]
+	public virtual string? OrganizationNameEs { get; set; }
 
-	[Column("OrganizationNameEn", TypeName="nvarchar"), Required]
-	public virtual string OrganizationNameEn { get; set; }
+	[Column("OrganizationNameEn", TypeName="nvarchar")]
+	public virtual string? OrganizationNameEn { get; set; }
 
-	[Column("OrganizationSortOrder", TypeName="int"), Required]
-	public virtual int OrganizationSortOrder { get; set; }
+	[Column("OrganizationSortOrder", TypeName="int")]
+	public virtual int? OrganizationSortOrder { get; set; }
+
+	[Column("CallingNodeCode", TypeName="varchar")]
+	public virtual string? CallingNodeCode { get; set; }
 
 	[Column("Position", TypeName="nvarchar"), Required]
 	public virtual string Position { get; set; }

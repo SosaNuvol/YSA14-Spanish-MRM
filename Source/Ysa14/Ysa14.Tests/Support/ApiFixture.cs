@@ -85,6 +85,16 @@ public sealed class ApiFixture : WebApplicationFactory<Program>
         lock (_proxies) _proxies.Add(proxy);
     }
 
+    private readonly List<string> _nodes = [];
+
+    /// <summary>A fresh calling catalog node code, deleted (with any test node under it) when the tests finish.</summary>
+    public string NewNodeCode(string prefix = "t")
+    {
+        var code = $"{prefix}_{Guid.NewGuid():N}"[..Math.Min(40, prefix.Length + 21)];
+        lock (_nodes) _nodes.Add(code);
+        return code;
+    }
+
     private void EnsureAdmin()
     {
         if (_adminSeeded) return;
@@ -118,6 +128,17 @@ public sealed class ApiFixture : WebApplicationFactory<Program>
                 DELETE FROM YSA.Members WHERE Proxy IN (SELECT Proxy FROM @p);
                 DELETE FROM YSA.Photos WHERE Proxy IN (SELECT Proxy FROM @p);
                 DELETE FROM YSA.AppUsers WHERE Email IN (@admin, @member, @super, @managed);
+                DECLARE @n TABLE (Code varchar(40) PRIMARY KEY);
+                INSERT INTO @n SELECT value FROM OPENJSON(@nodes);
+                DELETE FROM YSA.Callings WHERE CallingNodeId IN (SELECT CallingNodeID FROM YSA.CallingNodes WHERE Code IN (SELECT Code FROM @n));
+                DECLARE @g int = 0;
+                WHILE @g < 20 AND EXISTS (SELECT 1 FROM YSA.CallingNodes WHERE Code IN (SELECT Code FROM @n))
+                BEGIN
+                    DELETE x FROM YSA.CallingNodes x
+                    WHERE x.Code IN (SELECT Code FROM @n)
+                      AND NOT EXISTS (SELECT 1 FROM YSA.CallingNodes c WHERE c.ParentId = x.CallingNodeID);
+                    SET @g += 1;
+                END;
                 """;
             await using var cmd = new SqlCommand(sql, cn);
             cmd.Parameters.AddWithValue("@list", System.Text.Json.JsonSerializer.Serialize(_proxies));
@@ -125,6 +146,7 @@ public sealed class ApiFixture : WebApplicationFactory<Program>
             cmd.Parameters.AddWithValue("@member", MemberEmail);
             cmd.Parameters.AddWithValue("@super", SuperAdminEmail);
             cmd.Parameters.AddWithValue("@managed", ManagedEmail);
+            cmd.Parameters.AddWithValue("@nodes", System.Text.Json.JsonSerializer.Serialize(_nodes));
             await cmd.ExecuteNonQueryAsync();
         }
         await base.DisposeAsync();

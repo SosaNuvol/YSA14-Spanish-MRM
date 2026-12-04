@@ -4,7 +4,7 @@
 // </copyright>
 // <summary>
 //     Document created on 11/30/2026 9:08:40 AM -07:00
-//     Document Modified on 12/3/2026 9:59:34 AM -07:00
+//     Document Modified on 12/4/2026 1:55:15 PM -07:00
 // </summary>
 // <author>Andrés Sosa</author>
 // <email>andres@nuvol9.com</email>
@@ -44,6 +44,11 @@ public partial interface IUnitOfWork : IDisposable
     /// Gets the AppUser repository.
     /// </summary>
     IAppUserRepository AppUsers { get; }
+
+    /// <summary>
+    /// Gets the CallingNode repository.
+    /// </summary>
+    ICallingNodeRepository CallingNodes { get; }
 
     /// <summary>
     /// Gets the Calling repository.

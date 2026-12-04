@@ -4,7 +4,7 @@
 // </copyright>
 // <summary>
 //     Document created on 11/30/2026 9:08:40 AM -07:00
-//     Document Modified on 11/30/2026 9:08:40 AM -07:00
+//     Document Modified on 12/4/2026 1:55:15 PM -07:00
 // </summary>
 // <author>Andrés Sosa</author>
 // <email>andres@nuvol9.com</email>
@@ -37,8 +37,8 @@ public partial class Calling : HistoricalEntity
 	public virtual int? MemberId { get; set; }
 
 	[ForeignKey("Organization")]
-	[Column("OrganizationId", TypeName="int"), Required]
-	public virtual int OrganizationId { get; set; }
+	[Column("OrganizationId", TypeName="int")]
+	public virtual int? OrganizationId { get; set; }
 
 	[Column("LinkedCallingId", TypeName="int")]
 	public virtual int? LinkedCallingId { get; set; }
@@ -88,11 +88,16 @@ public partial class Calling : HistoricalEntity
 	[Column("Notes", TypeName="nvarchar")]
 	public virtual string? Notes { get; set; }
 
+	[ForeignKey("CallingNode")]
+	[Column("CallingNodeId", TypeName="int")]
+	public virtual int? CallingNodeId { get; set; }
+
 	#endregion Columns
 
 	#region Foreign Keys
 	public virtual Member? Member { get; set; }
-	public virtual Organization Organization { get; set; }
+	public virtual Organization? Organization { get; set; }
+	public virtual CallingNode? CallingNode { get; set; }
 	#endregion
 
 }

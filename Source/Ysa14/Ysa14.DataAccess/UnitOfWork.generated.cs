@@ -4,7 +4,7 @@
 // </copyright>
 // <summary>
 //     Document created on 11/30/2026 9:08:40 AM -07:00
-//     Document Modified on 12/3/2026 9:59:34 AM -07:00
+//     Document Modified on 12/4/2026 1:55:15 PM -07:00
 // </summary>
 // <author>Andrés Sosa</author>
 // <email>andres@nuvol9.com</email>
@@ -33,6 +33,7 @@ public partial class UnitOfWork : IUnitOfWork
     private IAgendaItemRepository? _agendaItems;
     private IAgendaRepository? _agendas;
     private IAppUserRepository? _appUsers;
+    private ICallingNodeRepository? _callingNodes;
     private ICallingRepository? _callings;
     private IMemberRepository? _members;
     private IMissionaryCandidateRepository? _missionaryCandidates;
@@ -61,6 +62,9 @@ public partial class UnitOfWork : IUnitOfWork
 
     /// <inheritdoc />
     public IAppUserRepository AppUsers => _appUsers ??= new AppUserRepository(_context);
+
+    /// <inheritdoc />
+    public ICallingNodeRepository CallingNodes => _callingNodes ??= new CallingNodeRepository(_context);
 
     /// <inheritdoc />
     public ICallingRepository Callings => _callings ??= new CallingRepository(_context);
