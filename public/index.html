@@ -258,7 +258,7 @@ function sheet(){
  <h4 class="sec">${esc(t('actions'))}</h4>
  ${(a.actions||[]).map((x,i)=>`<div class="act"><input ${ro} type="checkbox" data-ac="${i}" data-k="done" ${x.done?'checked':''} aria-label="✓"><input ${ro} data-ac="${i}" data-k="t" value="${esc(x.t)}" placeholder="${esc(t('task'))}"><input ${ro} class="who2" data-ac="${i}" data-k="who" value="${esc(x.who)}" placeholder="${esc(t('who'))}" list="dl-mem">${canWrite?`<button class="ghost sm" data-act="acdel" data-i="${i}" aria-label="${esc(t('del'))}">✕</button>`:''}</div>`).join('')}
  ${canWrite?`<button class="sm" data-act="acadd">${esc(t('addAct'))}</button>`:''}
- <div class="bar" style="margin-top:26px"><span style="flex:1"></span><button data-act="copyag">${esc(t('copy'))}</button>${canWrite?`<button class="danger" data-act="delag">${esc(t('del'))}</button>`:''}</div></div>`;
+ <div class="bar" style="margin-top:26px"><span style="flex:1"></span><button data-act="copyag">${esc(t('copy'))}</button><button data-act="printag">${esc(t('pgPrint'))}</button>${canWrite?`<button class="danger" data-act="delag">${esc(t('del'))}</button>`:''}</div></div>`;
 }
 function feedList(arr,fn){return arr.length?`<ul>${arr.map(fn).join('')}</ul>`:`<div class="mut small">${esc(t('empty'))}</div>`}
 function feed(title,type){
@@ -279,6 +279,20 @@ function agText(){
  L.push('',t('items')+':');(a.items||[]).forEach((it,i)=>{L.push(`${i+1}. ${it.t}`);if(it.n)L.push('   '+it.n.replace(/\n/g,'\n   '))});
  if((a.actions||[]).length){L.push('',t('actions')+':');a.actions.forEach(x=>L.push(`[${x.done?'x':' '}] ${x.t}${x.who?' — '+x.who:''}`))}
  return L.join('\n');
+}
+function agPrint(){
+ // Same approach as pgPrint: a clean page in a new window, then the browser's print dialog.
+ const a=draft,title=t(a.type==='council'?'council':'bish');
+ const kv=[['presiding','presiding'],['conducting','conducting'],['attend','attend'],['op','op'],['cp','cp']].filter(([k])=>a[k]).map(([k,l])=>`<p>${esc(t(l))}: <b>${esc(a[k])}</b></p>`).join('');
+ const items=(a.items||[]).map((it,i)=>`<li><b>${esc(it.t)}</b>${it.n?`<div class="n">${esc(it.n)}</div>`:'<div class="lines"></div>'}${feed(it.t,a.type)}</li>`).join('');
+ const acts=(a.actions||[]).map(x=>`<li><span class="box">${x.done?'✓':''}</span>${esc(x.t)}${x.who?` — <b>${esc(x.who)}</b>`:''}</li>`).join('');
+ const html=`<!DOCTYPE html><html lang="${lang}"><head><meta charset="utf-8"><title>${esc(title+' '+fmtD(a.date))}</title><style>body{font:14px/1.45 Manrope,Arial,sans-serif;color:#15181d;max-width:680px;margin:28px auto;padding:0 20px}h1{font-size:24px;margin:0}h2{font-size:16px;margin:2px 0 14px;color:#16264A}.ward{font-size:12px;color:#5b6270;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}h3{font-size:15px;margin:18px 0 6px;border-bottom:1px solid #c9ced8;padding-bottom:3px}p{margin:2px 0}ol,ul{margin:2px 0;padding-left:22px}ol>li{margin:0 0 10px;break-inside:avoid}.n{white-space:pre-wrap;margin-top:2px}.lines{height:44px;background:repeating-linear-gradient(transparent 0 21px,#d5d9e1 21px 22px)}.feed{font-size:12.5px;margin-top:4px;padding:4px 8px;border-left:3px solid #c9ced8}.feed ul{margin:0 0 2px}.mut{color:#5b6270}.small{font-size:12.5px}.tag{font-size:11px;border:1px solid #c9ced8;border-radius:4px;padding:0 4px}.acts{list-style:none;padding-left:0}.acts li{margin:4px 0}.box{display:inline-block;width:13px;height:13px;border:1.5px solid #15181d;margin-right:8px;vertical-align:-2px;text-align:center;font-size:11px;line-height:12px}@page{margin:14mm}</style></head><body>
+ <div class="ward">${esc(t('sub'))}</div><h1>${esc(title)}</h1><h2>${esc(fmtD(a.date))}</h2>${kv}
+ <h3>${esc(t('items'))}</h3><ol>${items}</ol>
+ ${acts?`<h3>${esc(t('actions'))}</h3><ul class="acts">${acts}</ul>`:''}</body></html>`;
+ const w=window.open('','_blank');
+ if(!w){toast(t('err'));return}
+ w.document.open();w.document.write(html);w.document.close();w.focus();setTimeout(()=>w.print(),300);
 }
 function saveAg(now){editingAg=true;clearTimeout(saveT);const go=()=>{const d=JSON.parse(JSON.stringify(draft));put('agendas/'+d.id,strip(d)).then(()=>{if(!saveT)editingAg=false});saveT=null};if(now)go();else saveT=setTimeout(go,700)}
 function newAgenda(type){
@@ -825,6 +839,7 @@ document.addEventListener('click',e=>{
  else if(a==='acadd'){(draft.actions=draft.actions||[]).push({t:'',who:'',done:false});saveAg(true);rSheet()}
  else if(a==='acdel'){draft.actions.splice(i,1);saveAg(true);rSheet()}
  else if(a==='copyag'){navigator.clipboard.writeText(agText()).then(()=>toast(t('copied')),()=>{$('dlg').innerHTML=`<h3>${esc(t('copy'))}</h3><textarea rows="14" readonly>${esc(agText())}</textarea><div class="row"><button data-act="close">OK</button></div>`;openDlg()})}
+ else if(a==='printag'){if(draft)agPrint()}
  else if(a==='delag'){if(el.dataset.sure){S.agendas=S.agendas.filter(x=>x.id!==draft.id);drop('agendas/'+draft.id);clearTimeout(saveT);saveT=null;agId=null;editingAg=false;render()}else{el.dataset.sure=1;el.textContent=t('sure')}}
  else if(a==='newcard')cardDlg(b);
  else if(a==='editcard')cardDlg(b,id);
