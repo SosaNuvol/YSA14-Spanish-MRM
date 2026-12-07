@@ -4,7 +4,7 @@
 // </copyright>
 // <summary>
 //     Document created on 12/7/2026 9:00:00 AM -07:00
-//     Document Modified on 12/7/2026 9:00:00 AM -07:00
+//     Document Modified on 12/7/2026 4:29:12 PM -07:00
 // </summary>
 // <author>Andrés Sosa</author>
 // <email>andres@nuvol9.com</email>
@@ -45,5 +45,6 @@ public partial class TalkTopic : HistoricalEntity
 	public virtual string? Description { get; set; }
 
 	#endregion Columns
+
 
 }

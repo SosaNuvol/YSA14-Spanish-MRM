@@ -4,7 +4,7 @@
 // </copyright>
 // <summary>
 //     Document created on 11/30/2026 9:08:40 AM -07:00
-//     Document Modified on 12/4/2026 1:55:15 PM -07:00
+//     Document Modified on 12/7/2026 4:29:12 PM -07:00
 // </summary>
 // <author>Andrés Sosa</author>
 // <email>andres@nuvol9.com</email>
@@ -32,6 +32,10 @@ public partial class UnitOfWork : IUnitOfWork
     private IAgendaActionRepository? _agendaActions;
     private IAgendaItemRepository? _agendaItems;
     private IAgendaRepository? _agendas;
+    private IAppointmentDayRepository? _appointmentDays;
+    private IAppointmentHourRepository? _appointmentHours;
+    private IAppointmentReasonRepository? _appointmentReasons;
+    private IAppointmentRepository? _appointments;
     private IAppUserRepository? _appUsers;
     private ICallingNodeRepository? _callingNodes;
     private ICallingRepository? _callings;
@@ -43,10 +47,6 @@ public partial class UnitOfWork : IUnitOfWork
     private ISacramentProgramRepository? _sacramentPrograms;
     private ITalkRepository? _talks;
     private ITalkTopicRepository? _talkTopics;
-    private IAppointmentReasonRepository? _appointmentReasons;
-    private IAppointmentHourRepository? _appointmentHours;
-    private IAppointmentDayRepository? _appointmentDays;
-    private IAppointmentRepository? _appointments;
 
     #endregion YSA Repositories
     // AUTO GEN-END: YSA Repositories
@@ -65,6 +65,18 @@ public partial class UnitOfWork : IUnitOfWork
 
     /// <inheritdoc />
     public IAgendaRepository Agendas => _agendas ??= new AgendaRepository(_context);
+
+    /// <inheritdoc />
+    public IAppointmentDayRepository AppointmentDays => _appointmentDays ??= new AppointmentDayRepository(_context);
+
+    /// <inheritdoc />
+    public IAppointmentHourRepository AppointmentHours => _appointmentHours ??= new AppointmentHourRepository(_context);
+
+    /// <inheritdoc />
+    public IAppointmentReasonRepository AppointmentReasons => _appointmentReasons ??= new AppointmentReasonRepository(_context);
+
+    /// <inheritdoc />
+    public IAppointmentRepository Appointments => _appointments ??= new AppointmentRepository(_context);
 
     /// <inheritdoc />
     public IAppUserRepository AppUsers => _appUsers ??= new AppUserRepository(_context);
@@ -98,18 +110,6 @@ public partial class UnitOfWork : IUnitOfWork
 
     /// <inheritdoc />
     public ITalkTopicRepository TalkTopics => _talkTopics ??= new TalkTopicRepository(_context);
-
-    /// <inheritdoc />
-    public IAppointmentReasonRepository AppointmentReasons => _appointmentReasons ??= new AppointmentReasonRepository(_context);
-
-    /// <inheritdoc />
-    public IAppointmentHourRepository AppointmentHours => _appointmentHours ??= new AppointmentHourRepository(_context);
-
-    /// <inheritdoc />
-    public IAppointmentDayRepository AppointmentDays => _appointmentDays ??= new AppointmentDayRepository(_context);
-
-    /// <inheritdoc />
-    public IAppointmentRepository Appointments => _appointments ??= new AppointmentRepository(_context);
 
     #endregion
 

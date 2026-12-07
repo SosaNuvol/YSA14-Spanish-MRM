@@ -4,7 +4,7 @@
 // </copyright>
 // <summary>
 //     Document created on 12/4/2026 3:45:00 PM -07:00
-//     Document Modified on 12/4/2026 3:45:00 PM -07:00
+//     Document Modified on 12/7/2026 4:29:12 PM -07:00
 // </summary>
 // <author>Andrés Sosa</author>
 // <email>andres@nuvol9.com</email>
@@ -99,5 +99,6 @@ public partial class SacramentProgram : HistoricalEntity
 	public virtual DateTimeOffset? ApprovedDate { get; set; }
 
 	#endregion Columns
+
 
 }
