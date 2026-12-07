@@ -4,7 +4,7 @@
 // </copyright>
 // <summary>
 //     Document created on 11/30/2026 9:08:40 AM -07:00
-//     Document Modified on 12/4/2026 1:55:15 PM -07:00
+//     Document Modified on 12/7/2026 4:29:12 PM -07:00
 // </summary>
 // <author>Andrés Sosa</author>
 // <email>andres@nuvol9.com</email>
@@ -39,6 +39,26 @@ public partial interface IUnitOfWork : IDisposable
     /// Gets the Agenda repository.
     /// </summary>
     IAgendaRepository Agendas { get; }
+
+    /// <summary>
+    /// Gets the AppointmentDay repository.
+    /// </summary>
+    IAppointmentDayRepository AppointmentDays { get; }
+
+    /// <summary>
+    /// Gets the AppointmentHour repository.
+    /// </summary>
+    IAppointmentHourRepository AppointmentHours { get; }
+
+    /// <summary>
+    /// Gets the AppointmentReason repository.
+    /// </summary>
+    IAppointmentReasonRepository AppointmentReasons { get; }
+
+    /// <summary>
+    /// Gets the Appointment repository.
+    /// </summary>
+    IAppointmentRepository Appointments { get; }
 
     /// <summary>
     /// Gets the AppUser repository.
@@ -94,26 +114,6 @@ public partial interface IUnitOfWork : IDisposable
     /// Gets the TalkTopic repository.
     /// </summary>
     ITalkTopicRepository TalkTopics { get; }
-
-    /// <summary>
-    /// Gets the AppointmentReason repository.
-    /// </summary>
-    IAppointmentReasonRepository AppointmentReasons { get; }
-
-    /// <summary>
-    /// Gets the AppointmentHour repository.
-    /// </summary>
-    IAppointmentHourRepository AppointmentHours { get; }
-
-    /// <summary>
-    /// Gets the AppointmentDay repository.
-    /// </summary>
-    IAppointmentDayRepository AppointmentDays { get; }
-
-    /// <summary>
-    /// Gets the Appointment repository.
-    /// </summary>
-    IAppointmentRepository Appointments { get; }
 
     #endregion
 

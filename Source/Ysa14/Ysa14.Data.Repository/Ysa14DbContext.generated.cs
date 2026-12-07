@@ -4,7 +4,7 @@
 // </copyright>
 // <summary>
 //     Document created on 11/30/2026 9:08:40 AM -07:00
-//     Document Modified on 12/4/2026 1:55:15 PM -07:00
+//     Document Modified on 12/7/2026 4:29:12 PM -07:00
 // </summary>
 // <author>Andrés Sosa</author>
 // <email>andres@nuvol9.com</email>
@@ -40,6 +40,26 @@ public partial class Ysa14DbContext
         /// Gets or sets the Agendas DbSet.
         /// </summary>
         public virtual DbSet<Agenda> Agendas { get; set; }
+
+        /// <summary>
+        /// Gets or sets the AppointmentDays DbSet.
+        /// </summary>
+        public virtual DbSet<AppointmentDay> AppointmentDays { get; set; }
+
+        /// <summary>
+        /// Gets or sets the AppointmentHours DbSet.
+        /// </summary>
+        public virtual DbSet<AppointmentHour> AppointmentHours { get; set; }
+
+        /// <summary>
+        /// Gets or sets the AppointmentReasons DbSet.
+        /// </summary>
+        public virtual DbSet<AppointmentReason> AppointmentReasons { get; set; }
+
+        /// <summary>
+        /// Gets or sets the Appointments DbSet.
+        /// </summary>
+        public virtual DbSet<Appointment> Appointments { get; set; }
 
         /// <summary>
         /// Gets or sets the AppUsers DbSet.
@@ -95,26 +115,6 @@ public partial class Ysa14DbContext
         /// Gets or sets the TalkTopics DbSet.
         /// </summary>
         public virtual DbSet<TalkTopic> TalkTopics { get; set; }
-
-        /// <summary>
-        /// Gets or sets the AppointmentReasons DbSet.
-        /// </summary>
-        public virtual DbSet<AppointmentReason> AppointmentReasons { get; set; }
-
-        /// <summary>
-        /// Gets or sets the AppointmentHours DbSet.
-        /// </summary>
-        public virtual DbSet<AppointmentHour> AppointmentHours { get; set; }
-
-        /// <summary>
-        /// Gets or sets the AppointmentDays DbSet.
-        /// </summary>
-        public virtual DbSet<AppointmentDay> AppointmentDays { get; set; }
-
-        /// <summary>
-        /// Gets or sets the Appointments DbSet.
-        /// </summary>
-        public virtual DbSet<Appointment> Appointments { get; set; }
 
     #endregion DbSets - YSA (Schema)
 }
