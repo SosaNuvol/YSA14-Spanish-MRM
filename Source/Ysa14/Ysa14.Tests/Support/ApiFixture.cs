@@ -129,6 +129,8 @@ public class ApiFixture : WebApplicationFactory<Program>
                     OR MemberId IN (SELECT MemberID FROM YSA.Members WHERE Proxy IN (SELECT Proxy FROM @p))
                     OR TalkTopicId IN (SELECT TalkTopicID FROM YSA.TalkTopics WHERE Proxy IN (SELECT Proxy FROM @p));
                 DELETE FROM YSA.TalkTopics WHERE Proxy IN (SELECT Proxy FROM @p);
+                DELETE FROM YSA.Appointments WHERE Proxy IN (SELECT Proxy FROM @p)
+                    OR MemberId IN (SELECT MemberID FROM YSA.Members WHERE Proxy IN (SELECT Proxy FROM @p));
                 DELETE FROM YSA.SacramentPrograms WHERE Proxy IN (SELECT Proxy FROM @p);
                 DELETE FROM YSA.MissionaryCandidates WHERE Proxy IN (SELECT Proxy FROM @p);
                 DELETE FROM YSA.NewConverts WHERE Proxy IN (SELECT Proxy FROM @p);
@@ -138,6 +140,10 @@ public class ApiFixture : WebApplicationFactory<Program>
                 DECLARE @n TABLE (Code varchar(40) PRIMARY KEY);
                 INSERT INTO @n SELECT value FROM OPENJSON(@nodes);
                 DELETE FROM YSA.Callings WHERE CallingNodeId IN (SELECT CallingNodeID FROM YSA.CallingNodes WHERE Code IN (SELECT Code FROM @n));
+                -- Appointment reasons and day changes made by the tests (codes from NewNodeCode, dates in 2099).
+                DELETE FROM YSA.Appointments WHERE AppointmentReasonId IN (SELECT AppointmentReasonID FROM YSA.AppointmentReasons WHERE Code IN (SELECT Code FROM @n));
+                DELETE FROM YSA.AppointmentReasons WHERE Code IN (SELECT Code FROM @n);
+                DELETE FROM YSA.AppointmentDays WHERE DayDate >= '20990101';
                 DECLARE @g int = 0;
                 WHILE @g < 20 AND EXISTS (SELECT 1 FROM YSA.CallingNodes WHERE Code IN (SELECT Code FROM @n))
                 BEGIN

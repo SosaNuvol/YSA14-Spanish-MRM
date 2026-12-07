@@ -18,6 +18,8 @@ deployed**.
 | `YSTK` | `YSA.Talks` | `20261203_1700_AddYSA_Talks` |
 | `YSSP` | `YSA.SacramentPrograms` | `20261206_0900_AddYSA_SacramentPrograms` |
 | `YSTT` | `YSA.TalkTopics` | `20261207_0900_AddYSA_TalkTopics` |
+| `YSAP` | `YSA.Appointments` | `20261207_2300_AddYSA_Appointments` |
 
 No proxy: `YSA.AppUsers` (internal; looked up by email), `YSA.Organizations` (addressed by `Code`),
-`YSA.AgendaItems` and `YSA.AgendaActions` (children, addressed through their agenda).
+`YSA.AgendaItems` and `YSA.AgendaActions` (children, addressed through their agenda),
+`YSA.AppointmentReasons` (addressed by `Code`), `YSA.AppointmentHours` (by weekday) and `YSA.AppointmentDays` (by date).

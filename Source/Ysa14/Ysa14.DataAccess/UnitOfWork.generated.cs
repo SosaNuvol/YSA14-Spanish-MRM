@@ -43,6 +43,10 @@ public partial class UnitOfWork : IUnitOfWork
     private ISacramentProgramRepository? _sacramentPrograms;
     private ITalkRepository? _talks;
     private ITalkTopicRepository? _talkTopics;
+    private IAppointmentReasonRepository? _appointmentReasons;
+    private IAppointmentHourRepository? _appointmentHours;
+    private IAppointmentDayRepository? _appointmentDays;
+    private IAppointmentRepository? _appointments;
 
     #endregion YSA Repositories
     // AUTO GEN-END: YSA Repositories
@@ -94,6 +98,18 @@ public partial class UnitOfWork : IUnitOfWork
 
     /// <inheritdoc />
     public ITalkTopicRepository TalkTopics => _talkTopics ??= new TalkTopicRepository(_context);
+
+    /// <inheritdoc />
+    public IAppointmentReasonRepository AppointmentReasons => _appointmentReasons ??= new AppointmentReasonRepository(_context);
+
+    /// <inheritdoc />
+    public IAppointmentHourRepository AppointmentHours => _appointmentHours ??= new AppointmentHourRepository(_context);
+
+    /// <inheritdoc />
+    public IAppointmentDayRepository AppointmentDays => _appointmentDays ??= new AppointmentDayRepository(_context);
+
+    /// <inheritdoc />
+    public IAppointmentRepository Appointments => _appointments ??= new AppointmentRepository(_context);
 
     #endregion
 

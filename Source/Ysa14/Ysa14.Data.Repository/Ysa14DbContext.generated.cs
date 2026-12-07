@@ -96,5 +96,25 @@ public partial class Ysa14DbContext
         /// </summary>
         public virtual DbSet<TalkTopic> TalkTopics { get; set; }
 
+        /// <summary>
+        /// Gets or sets the AppointmentReasons DbSet.
+        /// </summary>
+        public virtual DbSet<AppointmentReason> AppointmentReasons { get; set; }
+
+        /// <summary>
+        /// Gets or sets the AppointmentHours DbSet.
+        /// </summary>
+        public virtual DbSet<AppointmentHour> AppointmentHours { get; set; }
+
+        /// <summary>
+        /// Gets or sets the AppointmentDays DbSet.
+        /// </summary>
+        public virtual DbSet<AppointmentDay> AppointmentDays { get; set; }
+
+        /// <summary>
+        /// Gets or sets the Appointments DbSet.
+        /// </summary>
+        public virtual DbSet<Appointment> Appointments { get; set; }
+
     #endregion DbSets - YSA (Schema)
 }

@@ -17,6 +17,7 @@ public static partial class ProxyIds
     public const string Talk = "YSTK";
     public const string SacramentProgram = "YSSP";
     public const string TalkTopic = "YSTT";
+    public const string Appointment = "YSAP";
 
     [GeneratedRegex(@"^(?<prefix>YS[A-Z]{2}):(?<part>P\d{3}):(?<guid>[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$")]
     private static partial Regex ProxyPattern();

@@ -206,6 +206,8 @@ public sealed class HttpContextCurrentUser(IHttpContextAccessor accessor) : ICur
     public bool IsSuperAdmin => User?.Identity?.IsAuthenticated == true && Role == Roles.SuperAdmin;
 
     public bool CanEditPrograms => User?.Identity?.IsAuthenticated == true && Roles.ProgramEditors.Contains(Role);
+
+    public bool CanManageAppointments => User?.Identity?.IsAuthenticated == true && Roles.AppointmentEditors.Contains(Role);
 }
 
 /// <summary>Authorization policy names.</summary>
@@ -225,6 +227,9 @@ public static class Policies
 
     /// <summary>The sacrament meeting program (Role in <see cref="Roles.ProgramEditors"/>: SuperAdmin, Admin, Leader).</summary>
     public const string Programs = "Programs";
+
+    /// <summary>The bishop's appointments (Role in <see cref="Roles.AppointmentEditors"/>: SuperAdmin, Admin).</summary>
+    public const string Appointments = "Appointments";
 
     /// <summary>Manages YSA.AppUsers (YSA.AppUsers.Role = SuperAdmin).</summary>
     public const string SuperAdmin = "SuperAdmin";

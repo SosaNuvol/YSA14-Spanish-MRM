@@ -95,6 +95,26 @@ public partial interface IUnitOfWork : IDisposable
     /// </summary>
     ITalkTopicRepository TalkTopics { get; }
 
+    /// <summary>
+    /// Gets the AppointmentReason repository.
+    /// </summary>
+    IAppointmentReasonRepository AppointmentReasons { get; }
+
+    /// <summary>
+    /// Gets the AppointmentHour repository.
+    /// </summary>
+    IAppointmentHourRepository AppointmentHours { get; }
+
+    /// <summary>
+    /// Gets the AppointmentDay repository.
+    /// </summary>
+    IAppointmentDayRepository AppointmentDays { get; }
+
+    /// <summary>
+    /// Gets the Appointment repository.
+    /// </summary>
+    IAppointmentRepository Appointments { get; }
+
     #endregion
 
 

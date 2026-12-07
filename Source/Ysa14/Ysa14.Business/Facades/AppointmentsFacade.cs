@@ -1,0 +1,377 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
+using NVL9.DSM.Core;
+using NVL9.DSM.Core.Models;
+using Ysa14.Business.Dsm;
+using Ysa14.Business.Helpers;
+using Ysa14.Business.Models;
+using Ysa14.Business.Security;
+using Ysa14.Data.Models.YSA;
+using Ysa14.DataAccess;
+
+namespace Ysa14.Business.Facades;
+
+/// <summary>An appointment with the bishop (YSA.Appointments).</summary>
+public sealed class AppointmentDoc
+{
+    public string Id { get; set; } = "";
+    /// <summary>Member proxy, or empty for someone not on the roster (then <see cref="Name"/>).</summary>
+    public string? MemberId { get; set; }
+    public string? Name { get; set; }
+    /// <summary>"yyyy-MM-dd".</summary>
+    public string? Date { get; set; }
+    /// <summary>Start, "HH:mm" (24 hours).</summary>
+    public string? Time { get; set; }
+    /// <summary>Length in minutes (5-240). Empty: the reason's usual length, or 15.</summary>
+    public int? Minutes { get; set; }
+    /// <summary>The reason's code (YSA.AppointmentReasons), or empty.</summary>
+    public string? Reason { get; set; }
+    /// <summary>scheduled, done, noshow or cancelled.</summary>
+    public string? Status { get; set; }
+    public string? Notes { get; set; }
+    public long? Updated { get; set; }
+}
+
+/// <summary>A reason for an appointment as the page sends it. The whole reason is sent each time.</summary>
+public sealed class AppointmentReasonDoc
+{
+    public string? NameEs { get; set; }
+    public string? NameEn { get; set; }
+    /// <summary>Order in the list. Empty puts a new reason last.</summary>
+    public int? Sort { get; set; }
+    /// <summary>Usual length in minutes (5-240, default 15).</summary>
+    public int? Minutes { get; set; }
+    /// <summary>Default true for a new reason; unchanged when empty.</summary>
+    public bool? Active { get; set; }
+}
+
+/// <summary>A reason for an appointment. Inactive ones are sent too, so old appointments keep their label.</summary>
+public sealed record AppointmentReasonDto(string Code, string NameEs, string NameEn, int Sort, int Minutes, bool Active);
+
+/// <summary>The usual hours on one weekday. <see cref="Weekday"/>: 0 = Sunday ... 6 = Saturday.</summary>
+public sealed class WeeklyHoursDoc
+{
+    public int Weekday { get; set; }
+    /// <summary>"HH:mm".</summary>
+    public string? Start { get; set; }
+    /// <summary>"HH:mm", after <see cref="Start"/>.</summary>
+    public string? End { get; set; }
+    /// <summary>False: no appointments on that weekday.</summary>
+    public bool Active { get; set; } = true;
+}
+
+/// <summary>A change on one date: other hours (or an extra day), or closed.</summary>
+public sealed class AppointmentDayDoc
+{
+    /// <summary>"yyyy-MM-dd". Taken from the URL when saving.</summary>
+    public string? Date { get; set; }
+    /// <summary>"HH:mm"; required unless <see cref="Closed"/>.</summary>
+    public string? Start { get; set; }
+    public string? End { get; set; }
+    /// <summary>The bishop does not see anyone that day.</summary>
+    public bool Closed { get; set; }
+    public string? Notes { get; set; }
+}
+
+/// <summary>The bishop's hours: the weekly ones and the changes on single dates (recent and future).</summary>
+public sealed record AppointmentScheduleDto(List<WeeklyHoursDoc> Weekly, List<AppointmentDayDoc> Days);
+
+/// <summary>
+/// The bishop's appointments (Citas tab), for the bishopric and the clerks and secretaries (SuperAdmin and Admin) only:
+/// the list says who meets the bishop and why. The appointments, the reason catalog and the hours.
+/// </summary>
+public interface IAppointmentsFacade
+{
+    /// <summary>Active appointments from a year ago on.</summary>
+    Task<DSMEnvelope<List<AppointmentDoc>>> ListAsync(CancellationToken cancellationToken = default);
+    Task<DSMEnvelope<SavedDto>> SaveAsync(string id, AppointmentDoc doc, CancellationToken cancellationToken = default);
+    Task<DSMEnvelope<bool>> DeleteAsync(string id, CancellationToken cancellationToken = default);
+
+    Task<DSMEnvelope<List<AppointmentReasonDto>>> ReasonsAsync(CancellationToken cancellationToken = default);
+    Task<DSMEnvelope<bool>> SaveReasonAsync(string code, AppointmentReasonDoc doc, CancellationToken cancellationToken = default);
+
+    /// <summary>The weekly hours and the day changes from 60 days ago on.</summary>
+    Task<DSMEnvelope<AppointmentScheduleDto>> ScheduleAsync(CancellationToken cancellationToken = default);
+    Task<DSMEnvelope<bool>> SaveWeeklyAsync(int weekday, WeeklyHoursDoc doc, CancellationToken cancellationToken = default);
+    Task<DSMEnvelope<bool>> SaveDayAsync(string date, AppointmentDayDoc doc, CancellationToken cancellationToken = default);
+    /// <summary>Takes the change off a date: it goes back to the weekly hours.</summary>
+    Task<DSMEnvelope<bool>> DeleteDayAsync(string date, CancellationToken cancellationToken = default);
+}
+
+/// <inheritdoc />
+public sealed partial class AppointmentsFacade(IUnitOfWork uow, ICurrentUser user) : IAppointmentsFacade
+{
+    public static readonly string[] Statuses = ["scheduled", "done", "noshow", "cancelled"];
+    public const int MinMinutes = 5;
+    public const int MaxMinutes = 240;
+
+    [GeneratedRegex("^[a-z0-9_]{2,40}$")]
+    private static partial Regex CodePattern();
+
+    [GeneratedRegex(@"^([01]\d|2[0-3]):[0-5]\d$")]
+    private static partial Regex TimePattern();
+
+    /// <summary>"HH:mm" as a time of day, or null when empty; adds an error when it is not one.</summary>
+    private static TimeSpan? Time(ValidationErrorCollector errors, string? value, string field, bool required = false)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            if (required) errors.AddError(field, $"{field} is required.");
+            return null;
+        }
+        var v = value.Trim();
+        // Accept "HH:mm:ss" from browsers that send seconds; keep only hours and minutes.
+        if (v.Length == 8 && v[5] == ':') v = v[..5];
+        if (TimePattern().IsMatch(v)) return TimeSpan.ParseExact(v, @"hh\:mm", CultureInfo.InvariantCulture);
+        errors.AddError(field, $"{field} must be a time (HH:mm).");
+        return null;
+    }
+
+    private static string Hm(TimeSpan t) => t.ToString(@"hh\:mm", CultureInfo.InvariantCulture);
+
+    // ---------------------------------------------------------------------------------------------- appointments
+
+    public Task<DSMEnvelope<List<AppointmentDoc>>> ListAsync(CancellationToken cancellationToken = default) =>
+        FacadeKit.Run<List<AppointmentDoc>>(nameof(AppointmentsFacade), async envelope =>
+        {
+            if (!user.CanManageAppointments) return envelope.Forbidden();
+            var from = DateTime.Today.AddYears(-1);
+            var rows = await uow.Appointments.Query().Where(a => a.IsActive && a.AppointmentDate >= from)
+                .Select(a => new
+                {
+                    a,
+                    MemberProxy = a.Member != null ? a.Member.Proxy : null,
+                    ReasonCode = a.AppointmentReason != null ? a.AppointmentReason.Code : null,
+                })
+                .ToListAsync(cancellationToken);
+            return envelope.Succeed(rows
+                .OrderBy(r => r.a.AppointmentDate).ThenBy(r => r.a.StartTime)
+                .Select(r => new AppointmentDoc
+                {
+                    Id = r.a.Proxy,
+                    MemberId = r.MemberProxy,
+                    Name = r.a.PersonName,
+                    Date = FacadeKit.Day(r.a.AppointmentDate),
+                    Time = Hm(r.a.StartTime),
+                    Minutes = r.a.Minutes,
+                    Reason = r.ReasonCode,
+                    Status = r.a.Status,
+                    Notes = r.a.Notes,
+                    Updated = FacadeKit.Ms(r.a.ModifiedDate),
+                }).ToList());
+        });
+
+    public Task<DSMEnvelope<SavedDto>> SaveAsync(string id, AppointmentDoc doc, CancellationToken cancellationToken = default) =>
+        FacadeKit.Run<SavedDto>(nameof(AppointmentsFacade), async envelope =>
+        {
+            if (!user.CanManageAppointments) return envelope.Forbidden();
+            if (!ProxyIds.IsValid(id, ProxyIds.Appointment)) return envelope.Invalid("id", "Not an appointment id.");
+
+            var errors = new ValidationErrorCollector();
+            var name = errors.Text(doc.Name, "name", 200);
+            var date = errors.Date(doc.Date, "date");
+            if (date is null && !errors.GetErrors().ContainsKey("date")) errors.AddError("date", "date is required.");
+            var time = Time(errors, doc.Time, "time", required: true);
+            var status = errors.OneOf(doc.Status, "status", "scheduled", Statuses);
+            var notes = errors.Text(doc.Notes, "notes", 2000);
+            if (doc.Minutes is < MinMinutes or > MaxMinutes)
+                errors.AddError("minutes", $"minutes must be between {MinMinutes} and {MaxMinutes}.");
+            if (time is { } t && t.Add(TimeSpan.FromMinutes(doc.Minutes ?? MinMinutes)) > TimeSpan.FromHours(24))
+                errors.AddError("time", "The appointment must end before midnight.");
+            var memberId = await Lookups.MemberIdAsync(uow, errors, doc.MemberId, cancellationToken);
+            Lookups.RequirePerson(errors, memberId, name);
+
+            var row = await uow.Appointments.Query(asNoTracking: false).FirstOrDefaultAsync(a => a.Proxy == id, cancellationToken);
+            if (row is not null && !row.IsActive) return envelope.NotFound("Appointment");
+
+            // The reason must be active, unless the appointment already had it (an old appointment keeps its reason).
+            int? reasonId = null;
+            var reasonMinutes = 15;
+            if (!string.IsNullOrWhiteSpace(doc.Reason))
+            {
+                var reason = await uow.AppointmentReasons.Query().Where(r => r.Code == doc.Reason)
+                    .Select(r => new { r.AppointmentReasonID, r.IsActive, r.Minutes }).FirstOrDefaultAsync(cancellationToken);
+                if (reason is null || (!reason.IsActive && row?.AppointmentReasonId != reason.AppointmentReasonID))
+                    errors.AddError("reason", "That reason does not exist.");
+                else
+                {
+                    reasonId = reason.AppointmentReasonID;
+                    reasonMinutes = reason.Minutes;
+                }
+            }
+            if (errors.HasErrors()) return envelope.Invalid(errors);
+
+            if (row is null)
+            {
+                row = new Appointment { Proxy = id, PartKey = ProxyIds.PartKeyOf(id) };
+                await uow.Appointments.AddAsync(row, cancellationToken);
+            }
+
+            row.MemberId = memberId;
+            row.PersonName = memberId is null ? name : null;
+            row.AppointmentDate = date!.Value;
+            row.StartTime = time!.Value;
+            row.Minutes = doc.Minutes ?? reasonMinutes;
+            row.AppointmentReasonId = reasonId;
+            row.Status = status;
+            row.Notes = notes;
+
+            await uow.SaveChangesAsync(cancellationToken);
+            return envelope.Succeed(new SavedDto(row.Proxy, FacadeKit.Ms(row.ModifiedDate)));
+        });
+
+    public Task<DSMEnvelope<bool>> DeleteAsync(string id, CancellationToken cancellationToken = default) =>
+        FacadeKit.Run<bool>(nameof(AppointmentsFacade), async envelope =>
+        {
+            if (!user.CanManageAppointments) return envelope.Forbidden();
+            var row = await uow.Appointments.Query(asNoTracking: false).FirstOrDefaultAsync(a => a.Proxy == id && a.IsActive, cancellationToken);
+            if (row is null) return envelope.NotFound("Appointment");
+            row.IsActive = false;
+            await uow.SaveChangesAsync(cancellationToken);
+            return envelope.Succeed(true);
+        });
+
+    // ---------------------------------------------------------------------------------------------- reasons
+
+    public Task<DSMEnvelope<List<AppointmentReasonDto>>> ReasonsAsync(CancellationToken cancellationToken = default) =>
+        FacadeKit.Run<List<AppointmentReasonDto>>(nameof(AppointmentsFacade), async envelope =>
+        {
+            if (!user.CanManageAppointments) return envelope.Forbidden();
+            var rows = await uow.AppointmentReasons.Query().OrderBy(r => r.SortOrder).ThenBy(r => r.NameEs).ToListAsync(cancellationToken);
+            return envelope.Succeed(rows.Select(r => new AppointmentReasonDto(r.Code, r.NameEs, r.NameEn, r.SortOrder, r.Minutes, r.IsActive)).ToList());
+        });
+
+    public Task<DSMEnvelope<bool>> SaveReasonAsync(string code, AppointmentReasonDoc doc, CancellationToken cancellationToken = default) =>
+        FacadeKit.Run<bool>(nameof(AppointmentsFacade), async envelope =>
+        {
+            if (!user.CanManageAppointments) return envelope.Forbidden();
+
+            var errors = new ValidationErrorCollector();
+            if (string.IsNullOrEmpty(code) || !CodePattern().IsMatch(code))
+                errors.AddError("code", "code must be 2-40 lowercase letters, digits or _.");
+            var nameEs = errors.Text(doc.NameEs, "nameEs", 150, required: true);
+            var nameEn = errors.Text(doc.NameEn, "nameEn", 150) ?? nameEs;
+            if (doc.Sort is < 0 or > 100000) errors.AddError("sort", "sort must be between 0 and 100000.");
+            if (doc.Minutes is < MinMinutes or > MaxMinutes)
+                errors.AddError("minutes", $"minutes must be between {MinMinutes} and {MaxMinutes}.");
+            if (errors.HasErrors()) return envelope.Invalid(errors);
+
+            var row = await uow.AppointmentReasons.Query(asNoTracking: false).FirstOrDefaultAsync(r => r.Code == code, cancellationToken);
+            if (row is null)
+            {
+                var last = await uow.AppointmentReasons.Query().Select(r => (int?)r.SortOrder).MaxAsync(cancellationToken);
+                row = new AppointmentReason { Code = code, SortOrder = (last ?? 0) + 10, Minutes = 15 };
+                await uow.AppointmentReasons.AddAsync(row, cancellationToken);
+            }
+            row.NameEs = nameEs!;
+            row.NameEn = nameEn!;
+            if (doc.Sort is { } sort) row.SortOrder = sort;
+            if (doc.Minutes is { } minutes) row.Minutes = minutes;
+            if (doc.Active is { } active) row.IsActive = active;
+
+            await uow.SaveChangesAsync(cancellationToken);
+            return envelope.Succeed(true);
+        });
+
+    // ---------------------------------------------------------------------------------------------- hours
+
+    public Task<DSMEnvelope<AppointmentScheduleDto>> ScheduleAsync(CancellationToken cancellationToken = default) =>
+        FacadeKit.Run<AppointmentScheduleDto>(nameof(AppointmentsFacade), async envelope =>
+        {
+            if (!user.CanManageAppointments) return envelope.Forbidden();
+            var weekly = await uow.AppointmentHours.Query().OrderBy(h => h.Weekday).ToListAsync(cancellationToken);
+            var from = DateTime.Today.AddDays(-60);
+            var days = await uow.AppointmentDays.Query().Where(d => d.IsActive && d.DayDate >= from).OrderBy(d => d.DayDate)
+                .ToListAsync(cancellationToken);
+            return envelope.Succeed(new AppointmentScheduleDto(
+                weekly.Select(h => new WeeklyHoursDoc { Weekday = h.Weekday, Start = Hm(h.StartTime), End = Hm(h.EndTime), Active = h.IsActive }).ToList(),
+                days.Select(d => new AppointmentDayDoc
+                {
+                    Date = FacadeKit.Day(d.DayDate),
+                    Start = d.StartTime is { } s ? Hm(s) : null,
+                    End = d.EndTime is { } e ? Hm(e) : null,
+                    Closed = d.IsClosed,
+                    Notes = d.Notes,
+                }).ToList()));
+        });
+
+    public Task<DSMEnvelope<bool>> SaveWeeklyAsync(int weekday, WeeklyHoursDoc doc, CancellationToken cancellationToken = default) =>
+        FacadeKit.Run<bool>(nameof(AppointmentsFacade), async envelope =>
+        {
+            if (!user.CanManageAppointments) return envelope.Forbidden();
+            var errors = new ValidationErrorCollector();
+            if (weekday is < 0 or > 6) errors.AddError("weekday", "weekday must be 0 (Sunday) to 6 (Saturday).");
+            var start = Time(errors, doc.Start, "start", required: doc.Active);
+            var end = Time(errors, doc.End, "end", required: doc.Active);
+            if (start is { } s && end is { } e && e <= s) errors.AddError("end", "end must be after start.");
+            if (errors.HasErrors()) return envelope.Invalid(errors);
+
+            var row = await uow.AppointmentHours.Query(asNoTracking: false).FirstOrDefaultAsync(h => h.Weekday == weekday, cancellationToken);
+            if (row is null)
+            {
+                // Turning off a weekday that has no hours: nothing to keep.
+                if (!doc.Active) return envelope.Succeed(true);
+                row = new AppointmentHour { Weekday = (byte)weekday };
+                await uow.AppointmentHours.AddAsync(row, cancellationToken);
+            }
+            // A weekday turned off keeps its last hours, so turning it on again brings them back.
+            if (start is not null && end is not null)
+            {
+                row.StartTime = start.Value;
+                row.EndTime = end.Value;
+            }
+            row.IsActive = doc.Active;
+
+            await uow.SaveChangesAsync(cancellationToken);
+            return envelope.Succeed(true);
+        });
+
+    public Task<DSMEnvelope<bool>> SaveDayAsync(string date, AppointmentDayDoc doc, CancellationToken cancellationToken = default) =>
+        FacadeKit.Run<bool>(nameof(AppointmentsFacade), async envelope =>
+        {
+            if (!user.CanManageAppointments) return envelope.Forbidden();
+            var errors = new ValidationErrorCollector();
+            var day = errors.Date(date, "date");
+            if (day is null && !errors.GetErrors().ContainsKey("date")) errors.AddError("date", "date is required.");
+            TimeSpan? start = null, end = null;
+            if (!doc.Closed)
+            {
+                start = Time(errors, doc.Start, "start", required: true);
+                end = Time(errors, doc.End, "end", required: true);
+                if (start is { } s && end is { } e && e <= s) errors.AddError("end", "end must be after start.");
+            }
+            var notes = errors.Text(doc.Notes, "notes", 500);
+            if (errors.HasErrors()) return envelope.Invalid(errors);
+
+            // One row per date (UQ_AppointmentDays_DayDate): a change taken off earlier is reused.
+            var row = await uow.AppointmentDays.Query(asNoTracking: false).FirstOrDefaultAsync(d => d.DayDate == day!.Value, cancellationToken);
+            if (row is null)
+            {
+                row = new AppointmentDay { DayDate = day!.Value };
+                await uow.AppointmentDays.AddAsync(row, cancellationToken);
+            }
+            row.IsClosed = doc.Closed;
+            row.StartTime = start;
+            row.EndTime = end;
+            row.Notes = notes;
+            row.IsActive = true;
+
+            await uow.SaveChangesAsync(cancellationToken);
+            return envelope.Succeed(true);
+        });
+
+    public Task<DSMEnvelope<bool>> DeleteDayAsync(string date, CancellationToken cancellationToken = default) =>
+        FacadeKit.Run<bool>(nameof(AppointmentsFacade), async envelope =>
+        {
+            if (!user.CanManageAppointments) return envelope.Forbidden();
+            var errors = new ValidationErrorCollector();
+            var day = errors.Date(date, "date");
+            if (day is null) return envelope.Invalid("date", "date must be a date (yyyy-MM-dd).");
+            var row = await uow.AppointmentDays.Query(asNoTracking: false).FirstOrDefaultAsync(d => d.DayDate == day.Value && d.IsActive, cancellationToken);
+            if (row is null) return envelope.NotFound("Day change");
+            row.IsActive = false;
+            await uow.SaveChangesAsync(cancellationToken);
+            return envelope.Succeed(true);
+        });
+}
