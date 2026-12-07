@@ -1,25 +1,29 @@
 // Connects the page to the YSA14 API (SQL Server SOS_YSA14SP behind ASP.NET Core on IIS).
 // It provides the small `claude.use("db" | "user" | "assets")` interface the page was written against:
-//   db      collections members, callings, missionaries, converts, agendas, talks, topics, programs (GET /api/{col}, PUT/DELETE /api/{col}/{id})
+//   db      collections members, callings, missionaries, converts, agendas, talks, topics, programs, appointments (GET /api/{col}, PUT/DELETE /api/{col}/{id})
 //   user    GET /api/me (role "admin", "member" or "none"; leader and superAdmin flags)
 //   assets  photos (POST /api/photos, DELETE /api/photos/{id}); admins only
 //   catalog   the calling catalog tree (GET /api/catalog for everyone; PUT /api/catalog/{code} admins)
 //   speakers  talk and prayer suggestions (GET /api/talks/suggestions); admins only
+//   appts   the bishop's hours and appointment reasons (GET/PUT /api/appointment-schedule, /api/appointment-reasons); SuperAdmin and Admin only
 //   access  the access list (GET/PUT /api/app-users, DELETE /api/app-users/{email}); SuperAdmins (the bishopric) only
 // The talks and topics collections (sacrament meeting talks and their topics) are admins only, like missionaries, converts and agendas. The programs
 // collection (sacrament meeting programs, one per Sunday) is for SuperAdmin, Admin and Leader; only a SuperAdmin approves.
+// The appointments collection (the bishop's appointments) is for SuperAdmin and Admin only: not Leaders.
 // Every API response is a DSM envelope; the data is in "payload". Ids are proxies made by the page (see uid() in
 // index.html). Writes send X-Requested-With: ysa14, which the API requires (CSRF guard).
 // When the page runs as a claude.ai artifact, the platform already defines window.claude and this file does nothing.
 (function () {
   if (window.claude) return;
 
-  const COLLECTIONS = ['members', 'callings', 'missionaries', 'converts', 'agendas', 'talks', 'topics', 'programs'];
+  const COLLECTIONS = ['members', 'callings', 'missionaries', 'converts', 'agendas', 'talks', 'topics', 'programs', 'appointments'];
   const JSON_HEADERS = { 'Content-Type': 'application/json', 'X-Requested-With': 'ysa14' };
   const POLL_MS = 20000;
 
   // Roles (lower case) that see the Programa tab; the API's Roles.ProgramEditors decides.
   const PROGRAM_ROLES = ['superadmin', 'admin', 'leader'];
+  // Roles that see the Citas tab (the bishop's appointments); the API's Roles.AppointmentEditors decides.
+  const APPOINTMENT_ROLES = ['superadmin', 'admin'];
 
   let me = null;
   const ready = fetch('/api/me', { credentials: 'same-origin', headers: { Accept: 'application/json' } })
@@ -39,6 +43,8 @@
             leader: role === 'leader',
             // May see and edit the sacrament meeting program (the API's Programs policy).
             programs: PROGRAM_ROLES.includes(role),
+            // May see and keep the bishop's appointments (the API's Appointments policy).
+            appointments: APPOINTMENT_ROLES.includes(role),
             // The role as the API names it (SuperAdmin, Admin, Leader, Member, None), for the header.
             apiRole: String(p.role || ''),
           }
@@ -98,7 +104,7 @@
 
   // Boards only admins may read. A member's page still subscribes to them, so it gets empty lists instead of 403s
   // (the API refuses them either way).
-  const ADMIN_ONLY = ['missionaries', 'converts', 'agendas', 'talks', 'topics', 'programs'];
+  const ADMIN_ONLY = ['missionaries', 'converts', 'agendas', 'talks', 'topics', 'programs', 'appointments'];
 
   const listeners = {}; // collection -> Set<{next, error, first}>
   async function refresh(col) {
@@ -107,7 +113,9 @@
     let rows;
     try {
       rows =
-        (me && me.role !== 'admin' && ADMIN_ONLY.includes(col)) || (col === 'programs' && me && !me.programs)
+        (me && me.role !== 'admin' && ADMIN_ONLY.includes(col)) ||
+        (col === 'programs' && me && !me.programs) ||
+        (col === 'appointments' && me && !me.appointments)
           ? []
           : (await call('GET', listUrl(col))) || [];
     } catch (e) {
@@ -184,6 +192,9 @@
     get programs() {
       return !!(me && me.programs);
     },
+    get appointments() {
+      return !!(me && me.appointments);
+    },
     get apiRole() {
       return (me && me.apiRole) || '';
     },
@@ -236,6 +247,18 @@
     },
   };
 
+  // The bishop's hours and the reasons for an appointment (the appointments themselves are the 'appointments' collection).
+  const appts = {
+    // [{code, nameEs, nameEn, sort, minutes, active}], inactive ones too.
+    reasons: async () => (await call('GET', '/api/appointment-reasons')) || [],
+    saveReason: (code, r) => call('PUT', '/api/appointment-reasons/' + encodeURIComponent(code), JSON.stringify(r)),
+    // {weekly: [{weekday, start, end, active}], days: [{date, start, end, closed, notes}]}
+    schedule: async () => (await call('GET', '/api/appointment-schedule')) || { weekly: [], days: [] },
+    saveWeekly: (weekday, h) => call('PUT', '/api/appointment-schedule/weekly/' + Number(weekday), JSON.stringify(h)),
+    saveDay: (date, d) => call('PUT', '/api/appointment-schedule/days/' + encodeURIComponent(date), JSON.stringify(d)),
+    deleteDay: (date) => call('DELETE', '/api/appointment-schedule/days/' + encodeURIComponent(date), null, { 'X-Requested-With': 'ysa14' }),
+  };
+
   window.claude = {
     use: async (name) => {
       await ready;
@@ -247,6 +270,7 @@
       if (name === 'speakers') return me.role === 'admin' ? speakers : null;
       if (name === 'access') return me.superAdmin ? access : null;
       if (name === 'catalog') return catalog;
+      if (name === 'appts') return me.appointments ? appts : null;
       return null;
     },
   };

@@ -41,6 +41,15 @@ The API filters the data before it is sent, so hiding it in the page is not what
 
 In **Discursos → Temas**, Leaders, Admins and SuperAdmins keep a list of talk topics (`YSA.TalkTopics`, API `/api/topics`): a title and a description written in Markdown (headings, bold, italics, lists, quotes, rules, `[text](url)` and bare `https://…` links, which open with a click). The page's own small renderer (`md()` in `index.html`) escapes all text and only builds those tags, so typed HTML stays text and only http(s) links are allowed. Long descriptions show in a scrolling box. A talk gets a topic from the list in its dialog (`YSA.Talks.TalkTopicId`; the title is also kept in `Topic`, which the program and history show). **Enviar por WhatsApp** in the talk dialog saves the talk and opens `wa.me` with the invitation, the topic and its description (Markdown turned into WhatsApp's *bold* and _italics_), in Spanish, to the member's phone from Miembros (without a phone, WhatsApp asks which contact). Nothing is sent from the server.
 
+### Appointments with the bishop
+
+The **Citas** tab is for SuperAdmins and Admins only (the bishopric, clerks and secretaries; not Leaders, since the list says who meets the bishop and why). API: `/api/appointments` (`YSA.Appointments`, proxy `YSAP`), `/api/appointment-reasons` (`YSA.AppointmentReasons`) and `/api/appointment-schedule` (`YSA.AppointmentHours` and `YSA.AppointmentDays`), behind the `Appointments` policy (`Roles.AppointmentEditors`).
+
+- **Próximas**: the next weeks' appointment days, each with who comes, at what time, for how long and why, and the free time left. **+ Cita** books someone (a member from Miembros or any name), proposes the first free time and the reason's usual length, and warns when the time is outside the day's hours or overlaps someone. **Recordatorio por WhatsApp** saves and opens `wa.me` with the day and time in Spanish (never the reason). **Imprimir** prints the list for the bishop.
+- **Horario**: the usual weekly hours (seeded: Sunday 11:00-13:00, Tuesday and Thursday 19:30-21:30) and one-day changes: other hours (Sunday from 10:00), an extra day, or no appointments that day. "Horario de este día" on a day does the same.
+- **Motivos**: the reasons, kept like the calling catalog (Spanish and English names, usual length, order, active). Seeded: temple recommend interview, follow-up visit, counseling, tithing declaration, calling interview, other.
+- **Historial**: past appointments, with search and dates.
+
 ### Where roles live
 
 - **Who has which role**: `YSA.AppUsers.Role`, one row per email, edited in the Accesos tab. `CK_AppUsers_Role` limits it to `SuperAdmin`, `Admin`, `Leader`, `Member`.

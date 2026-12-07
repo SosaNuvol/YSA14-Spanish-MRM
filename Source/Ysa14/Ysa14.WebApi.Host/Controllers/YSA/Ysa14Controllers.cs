@@ -247,6 +247,70 @@ public class ProgramsController(IProgramsFacade facade, ILogger<ProgramsControll
         RespondAsync(nameof(ProgramsController), () => facade.DeleteAsync(id, ct));
 }
 
+/// <summary>
+/// The bishop's appointments (SuperAdmin and Admin: the bishopric, clerks and secretaries). Who comes, when, for how
+/// long and why. Not for Leaders or Members.
+/// </summary>
+[Authorize(Policy = Policies.Appointments)]
+[Route("api/appointments")]
+public class AppointmentsController(IAppointmentsFacade facade, ILogger<AppointmentsController> logger) : BaseApiController(logger)
+{
+    /// <summary>Active appointments from a year ago on, by date and time.</summary>
+    [HttpGet]
+    public Task<IActionResult> List(CancellationToken ct) =>
+        RespondAsync(nameof(AppointmentsController), () => facade.ListAsync(ct));
+
+    [HttpPut("{id}")]
+    public Task<IActionResult> Save(string id, [FromBody] AppointmentDoc body, CancellationToken ct) =>
+        RespondAsync(nameof(AppointmentsController), () => facade.SaveAsync(id, body, ct));
+
+    [HttpDelete("{id}")]
+    public Task<IActionResult> Delete(string id, CancellationToken ct) =>
+        RespondAsync(nameof(AppointmentsController), () => facade.DeleteAsync(id, ct));
+}
+
+/// <summary>Reasons for an appointment (temple recommend interview, counseling, ...), kept like the calling catalog.</summary>
+[Authorize(Policy = Policies.Appointments)]
+[Route("api/appointment-reasons")]
+public class AppointmentReasonsController(IAppointmentsFacade facade, ILogger<AppointmentReasonsController> logger) : BaseApiController(logger)
+{
+    /// <summary>Every reason, inactive ones too (old appointments keep their label).</summary>
+    [HttpGet]
+    public Task<IActionResult> List(CancellationToken ct) =>
+        RespondAsync(nameof(AppointmentReasonsController), () => facade.ReasonsAsync(ct));
+
+    /// <summary>Create or change a reason by code. Nothing is deleted: send active=false.</summary>
+    [HttpPut("{code}")]
+    public Task<IActionResult> Save(string code, [FromBody] AppointmentReasonDoc body, CancellationToken ct) =>
+        RespondAsync(nameof(AppointmentReasonsController), () => facade.SaveReasonAsync(code, body, ct));
+}
+
+/// <summary>The bishop's hours for appointments: the weekly ones, and changes on single dates.</summary>
+[Authorize(Policy = Policies.Appointments)]
+[Route("api/appointment-schedule")]
+public class AppointmentScheduleController(IAppointmentsFacade facade, ILogger<AppointmentScheduleController> logger) : BaseApiController(logger)
+{
+    /// <summary>The weekly hours and the day changes from 60 days ago on.</summary>
+    [HttpGet]
+    public Task<IActionResult> Get(CancellationToken ct) =>
+        RespondAsync(nameof(AppointmentScheduleController), () => facade.ScheduleAsync(ct));
+
+    /// <summary>The usual hours on a weekday (0 = Sunday ... 6 = Saturday), or active=false for none.</summary>
+    [HttpPut("weekly/{weekday:int}")]
+    public Task<IActionResult> SaveWeekly(int weekday, [FromBody] WeeklyHoursDoc body, CancellationToken ct) =>
+        RespondAsync(nameof(AppointmentScheduleController), () => facade.SaveWeeklyAsync(weekday, body, ct));
+
+    /// <summary>Other hours on one date (yyyy-MM-dd), an extra day, or closed.</summary>
+    [HttpPut("days/{date}")]
+    public Task<IActionResult> SaveDay(string date, [FromBody] AppointmentDayDoc body, CancellationToken ct) =>
+        RespondAsync(nameof(AppointmentScheduleController), () => facade.SaveDayAsync(date, body, ct));
+
+    /// <summary>Back to the weekly hours on that date.</summary>
+    [HttpDelete("days/{date}")]
+    public Task<IActionResult> DeleteDay(string date, CancellationToken ct) =>
+        RespondAsync(nameof(AppointmentScheduleController), () => facade.DeleteDayAsync(date, ct));
+}
+
 /// <summary>Who may use the app and with which role (YSA.AppUsers). SuperAdmins (the bishopric) only.</summary>
 [Authorize(Policy = Policies.SuperAdmin)]
 [Route("api/app-users")]
