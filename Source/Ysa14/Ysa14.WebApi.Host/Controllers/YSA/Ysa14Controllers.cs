@@ -204,6 +204,28 @@ public class TalksController(ITalksFacade facade, ILogger<TalksController> logge
 }
 
 /// <summary>
+/// Talk topics for the talk tracker (admins only): a title and a description, plain text with links. A talk points to
+/// its topic with topicId.
+/// </summary>
+[Authorize(Policy = Policies.Admin)]
+[Route("api/topics")]
+public class TalkTopicsController(ITalkTopicsFacade facade, ILogger<TalkTopicsController> logger) : BaseApiController(logger)
+{
+    [HttpGet]
+    public Task<IActionResult> List(CancellationToken ct) =>
+        RespondAsync(nameof(TalkTopicsController), () => facade.ListAsync(ct));
+
+    [HttpPut("{id}")]
+    public Task<IActionResult> Save(string id, [FromBody] TalkTopicDoc body, CancellationToken ct) =>
+        RespondAsync(nameof(TalkTopicsController), () => facade.SaveAsync(id, body, ct));
+
+    /// <summary>Deactivate a topic. Talks that had it keep its title.</summary>
+    [HttpDelete("{id}")]
+    public Task<IActionResult> Delete(string id, CancellationToken ct) =>
+        RespondAsync(nameof(TalkTopicsController), () => facade.DeleteAsync(id, ct));
+}
+
+/// <summary>
 /// The sacrament meeting program, one per Sunday (Leaders, Admins and SuperAdmins). Only a SuperAdmin approves, and an
 /// approved program only changes through a SuperAdmin.
 /// </summary>

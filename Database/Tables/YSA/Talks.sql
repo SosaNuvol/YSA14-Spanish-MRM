@@ -4,10 +4,10 @@ Schema: YSA
 Name: Talks
 Description: Sacrament meeting talk tracker: who was asked to speak (or pray), when, on what, and whether they did.
   Admins only.
-Dependencies: YSA.Members
+Dependencies: YSA.Members, YSA.TalkTopics
 Author: Andres Sosa (with Claude)
 Created: 2026-12-03 (20261203_1700_AddYSA_Talks)
-Modified: 2026-12-03
+Modified: 2026-12-07 (20261207_0900_AddYSA_TalkTopics: TalkTopicId)
 */
 
 CREATE TABLE [YSA].[Talks]
@@ -23,10 +23,13 @@ CREATE TABLE [YSA].[Talks]
     [Kind] [varchar](10) NOT NULL CONSTRAINT [DF_Talks_Kind] DEFAULT ('talk'),
     -- Prayers only: opening (invocation) or closing (benediction). Added by 20261204_2000_AlterYSA_TalksPrayers.
     [Part] [varchar](10) NULL,
+    -- The topic's title when one is assigned (as it was then), or a free-text topic.
     [Topic] [nvarchar](200) NULL,
     -- assigned, given, declined.
     [Status] [varchar](10) NOT NULL CONSTRAINT [DF_Talks_Status] DEFAULT ('assigned'),
     [Notes] [nvarchar](2000) NULL,
+    -- The assigned talk topic (YSA.TalkTopics). Added by 20261207_0900_AddYSA_TalkTopics.
+    [TalkTopicId] [int] NULL,
     [IsActive]     [bit]               NOT NULL CONSTRAINT [DF_Talks_IsActive]     DEFAULT ((1)),
     [IsDeleted]    [bit]               NOT NULL CONSTRAINT [DF_Talks_IsDeleted]    DEFAULT ((0)),
     [ModifiedDate] [datetimeoffset](7) NOT NULL CONSTRAINT [DF_Talks_ModifiedDate] DEFAULT (SYSDATETIMEOFFSET()),
@@ -36,6 +39,7 @@ CREATE TABLE [YSA].[Talks]
     [DEX_ROW_TS]   [datetimeoffset](7) NOT NULL CONSTRAINT [DF_Talks_DEX_ROW_TS]   DEFAULT (SYSDATETIMEOFFSET()),
     CONSTRAINT [PK_Talks] PRIMARY KEY CLUSTERED ([TalkID] ASC),
     CONSTRAINT [FK_Talks_Members] FOREIGN KEY ([MemberId]) REFERENCES [YSA].[Members] ([MemberID]),
+    CONSTRAINT [FK_Talks_TalkTopics] FOREIGN KEY ([TalkTopicId]) REFERENCES [YSA].[TalkTopics] ([TalkTopicID]),
     CONSTRAINT [UQ_Talks_Proxy] UNIQUE ([Proxy]),
     CONSTRAINT [CK_Talks_Kind] CHECK ([Kind] IN ('talk', 'youth', 'testimony', 'prayer')),
     CONSTRAINT [CK_Talks_Status] CHECK ([Status] IN ('assigned', 'given', 'declined')),
@@ -46,4 +50,6 @@ GO
 CREATE NONCLUSTERED INDEX [IX_Talks_MemberId] ON [YSA].[Talks] ([MemberId], [TalkDate]) INCLUDE ([Kind], [Status]) WHERE [IsActive] = 1 AND [MemberId] IS NOT NULL;
 GO
 CREATE NONCLUSTERED INDEX [IX_Talks_TalkDate] ON [YSA].[Talks] ([TalkDate] DESC) WHERE [IsActive] = 1;
+GO
+CREATE NONCLUSTERED INDEX [IX_Talks_TalkTopicId] ON [YSA].[Talks] ([TalkTopicId], [TalkDate]) WHERE [IsActive] = 1 AND [TalkTopicId] IS NOT NULL;
 GO

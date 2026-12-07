@@ -4,7 +4,7 @@
 // </copyright>
 // <summary>
 //     Document created on 12/3/2026 9:59:34 AM -07:00
-//     Document Modified on 12/4/2026 1:01:34 PM -07:00
+//     Document Modified on 12/7/2026 9:00:00 AM -07:00
 // </summary>
 // <author>Andrés Sosa</author>
 // <email>andres@nuvol9.com</email>
@@ -63,10 +63,15 @@ public partial class Talk : HistoricalEntity
 	[Column("Part", TypeName="varchar")]
 	public virtual string? Part { get; set; }
 
+	[ForeignKey("TalkTopic")]
+	[Column("TalkTopicId", TypeName="int")]
+	public virtual int? TalkTopicId { get; set; }
+
 	#endregion Columns
 
 	#region Foreign Keys
 	public virtual Member? Member { get; set; }
+	public virtual TalkTopic? TalkTopic { get; set; }
 	#endregion
 
 }

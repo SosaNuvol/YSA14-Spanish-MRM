@@ -37,6 +37,10 @@ Browser ──► /  and static files: public welcome page and link preview (no 
 
 The API filters the data before it is sent, so hiding it in the page is not what keeps it private.
 
+### Talk topics
+
+In **Discursos → Temas**, Leaders, Admins and SuperAdmins keep a list of talk topics (`YSA.TalkTopics`, API `/api/topics`): a title and a description in plain text. Links in the description (`https://…` or `www.…`) open with a click when it is shown; the page escapes everything else and never renders the description as HTML. A talk gets a topic from the list in its dialog (`YSA.Talks.TalkTopicId`; the title is also kept in `Topic`, which the program and history show). **Enviar por WhatsApp** in the talk dialog saves the talk and opens `wa.me` with the invitation, the topic and its description, in Spanish, to the member's phone from Miembros (without a phone, WhatsApp asks which contact). Nothing is sent from the server.
+
 ### Where roles live
 
 - **Who has which role**: `YSA.AppUsers.Role`, one row per email, edited in the Accesos tab. `CK_AppUsers_Role` limits it to `SuperAdmin`, `Admin`, `Leader`, `Member`.
