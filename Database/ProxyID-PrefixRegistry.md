@@ -17,6 +17,7 @@ deployed**.
 | `YSAG` | `YSA.Agendas` | `20261130_1620_AddYSA_Agendas` |
 | `YSTK` | `YSA.Talks` | `20261203_1700_AddYSA_Talks` |
 | `YSSP` | `YSA.SacramentPrograms` | `20261206_0900_AddYSA_SacramentPrograms` |
+| `YSTT` | `YSA.TalkTopics` | `20261207_0900_AddYSA_TalkTopics` |
 
 No proxy: `YSA.AppUsers` (internal; looked up by email), `YSA.Organizations` (addressed by `Code`),
 `YSA.AgendaItems` and `YSA.AgendaActions` (children, addressed through their agenda).

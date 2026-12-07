@@ -1,12 +1,12 @@
 // Connects the page to the YSA14 API (SQL Server SOS_YSA14SP behind ASP.NET Core on IIS).
 // It provides the small `claude.use("db" | "user" | "assets")` interface the page was written against:
-//   db      collections members, callings, missionaries, converts, agendas, talks, programs (GET /api/{col}, PUT/DELETE /api/{col}/{id})
+//   db      collections members, callings, missionaries, converts, agendas, talks, topics, programs (GET /api/{col}, PUT/DELETE /api/{col}/{id})
 //   user    GET /api/me (role "admin", "member" or "none"; leader and superAdmin flags)
 //   assets  photos (POST /api/photos, DELETE /api/photos/{id}); admins only
 //   catalog   the calling catalog tree (GET /api/catalog for everyone; PUT /api/catalog/{code} admins)
 //   speakers  talk and prayer suggestions (GET /api/talks/suggestions); admins only
 //   access  the access list (GET/PUT /api/app-users, DELETE /api/app-users/{email}); SuperAdmins (the bishopric) only
-// The talks collection (sacrament meeting talks) is admins only, like missionaries, converts and agendas. The programs
+// The talks and topics collections (sacrament meeting talks and their topics) are admins only, like missionaries, converts and agendas. The programs
 // collection (sacrament meeting programs, one per Sunday) is for SuperAdmin, Admin and Leader; only a SuperAdmin approves.
 // Every API response is a DSM envelope; the data is in "payload". Ids are proxies made by the page (see uid() in
 // index.html). Writes send X-Requested-With: ysa14, which the API requires (CSRF guard).
@@ -14,7 +14,7 @@
 (function () {
   if (window.claude) return;
 
-  const COLLECTIONS = ['members', 'callings', 'missionaries', 'converts', 'agendas', 'talks', 'programs'];
+  const COLLECTIONS = ['members', 'callings', 'missionaries', 'converts', 'agendas', 'talks', 'topics', 'programs'];
   const JSON_HEADERS = { 'Content-Type': 'application/json', 'X-Requested-With': 'ysa14' };
   const POLL_MS = 20000;
 
@@ -98,7 +98,7 @@
 
   // Boards only admins may read. A member's page still subscribes to them, so it gets empty lists instead of 403s
   // (the API refuses them either way).
-  const ADMIN_ONLY = ['missionaries', 'converts', 'agendas', 'talks', 'programs'];
+  const ADMIN_ONLY = ['missionaries', 'converts', 'agendas', 'talks', 'topics', 'programs'];
 
   const listeners = {}; // collection -> Set<{next, error, first}>
   async function refresh(col) {

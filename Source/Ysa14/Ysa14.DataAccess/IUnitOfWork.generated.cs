@@ -90,6 +90,11 @@ public partial interface IUnitOfWork : IDisposable
     /// </summary>
     ITalkRepository Talks { get; }
 
+    /// <summary>
+    /// Gets the TalkTopic repository.
+    /// </summary>
+    ITalkTopicRepository TalkTopics { get; }
+
     #endregion
 
 

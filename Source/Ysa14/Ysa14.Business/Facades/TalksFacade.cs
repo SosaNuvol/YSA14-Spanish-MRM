@@ -23,7 +23,10 @@ public sealed class TalkDoc
     public string? Kind { get; set; }
     /// <summary>Prayers only: opening (invocation) or closing (benediction).</summary>
     public string? Part { get; set; }
+    /// <summary>The topic's title (kept as it was when assigned), or a free-text topic.</summary>
     public string? Topic { get; set; }
+    /// <summary>Talk topic proxy (YSA.TalkTopics), or empty. Only active topics are sent.</summary>
+    public string? TopicId { get; set; }
     /// <summary>assigned, given or declined.</summary>
     public string? Status { get; set; }
     public string? Notes { get; set; }
@@ -68,7 +71,12 @@ public sealed class TalksFacade(IUnitOfWork uow, ICurrentUser user) : ITalksFaca
         {
             if (!user.IsAdmin) return envelope.Forbidden();
             var rows = await uow.Talks.Query().Where(t => t.IsActive)
-                .Select(t => new { t, MemberProxy = t.Member != null ? t.Member.Proxy : null })
+                .Select(t => new
+                {
+                    t,
+                    MemberProxy = t.Member != null ? t.Member.Proxy : null,
+                    TopicProxy = t.TalkTopic != null && t.TalkTopic.IsActive ? t.TalkTopic.Proxy : null,
+                })
                 .ToListAsync(cancellationToken);
             return envelope.Succeed(rows.Select(r => new TalkDoc
             {
@@ -79,6 +87,7 @@ public sealed class TalksFacade(IUnitOfWork uow, ICurrentUser user) : ITalksFaca
                 Kind = r.t.Kind,
                 Part = r.t.Part,
                 Topic = r.t.Topic,
+                TopicId = r.TopicProxy,
                 Status = r.t.Status,
                 Notes = r.t.Notes,
                 Updated = FacadeKit.Ms(r.t.ModifiedDate),
@@ -106,6 +115,19 @@ public sealed class TalksFacade(IUnitOfWork uow, ICurrentUser user) : ITalksFaca
             var topic = errors.Text(doc.Topic, "topic", 200);
             var notes = errors.Text(doc.Notes, "notes", 2000);
             var memberId = await Lookups.MemberIdAsync(uow, errors, doc.MemberId, cancellationToken);
+            int? topicId = null;
+            if (!string.IsNullOrEmpty(doc.TopicId))
+            {
+                var found = await uow.TalkTopics.Query().Where(x => x.Proxy == doc.TopicId && x.IsActive)
+                    .Select(x => new { x.TalkTopicID, x.Title }).FirstOrDefaultAsync(cancellationToken);
+                if (found is null) errors.AddError("topicId", "That talk topic does not exist.");
+                else
+                {
+                    topicId = found.TalkTopicID;
+                    // Without a typed topic, the talk keeps the topic's title (the program and history show it).
+                    topic ??= found.Title;
+                }
+            }
             Lookups.RequirePerson(errors, memberId, name);
             if (errors.HasErrors()) return envelope.Invalid(errors);
 
@@ -126,6 +148,7 @@ public sealed class TalksFacade(IUnitOfWork uow, ICurrentUser user) : ITalksFaca
             row.Kind = kind;
             row.Part = part;
             row.Topic = topic;
+            row.TalkTopicId = topicId;
             row.Status = status;
             row.Notes = notes;
 

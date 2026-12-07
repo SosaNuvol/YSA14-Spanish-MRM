@@ -42,6 +42,7 @@ public partial class UnitOfWork : IUnitOfWork
     private IPhotoRepository? _photos;
     private ISacramentProgramRepository? _sacramentPrograms;
     private ITalkRepository? _talks;
+    private ITalkTopicRepository? _talkTopics;
 
     #endregion YSA Repositories
     // AUTO GEN-END: YSA Repositories
@@ -90,6 +91,9 @@ public partial class UnitOfWork : IUnitOfWork
 
     /// <inheritdoc />
     public ITalkRepository Talks => _talks ??= new TalkRepository(_context);
+
+    /// <inheritdoc />
+    public ITalkTopicRepository TalkTopics => _talkTopics ??= new TalkTopicRepository(_context);
 
     #endregion
 
