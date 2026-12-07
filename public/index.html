@@ -105,7 +105,9 @@ label.f input,label.f select,label.f textarea{margin-top:3px;color:var(--ink);fo
 .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30}
 .toast.show{opacity:1}
 a.wa{display:inline-flex;align-items:center;min-height:32px;padding:4px 12px;border-radius:8px;background:#25D366;color:#0b3d1f;font-weight:700;font-size:14px;text-decoration:none}a.wa:focus-visible{outline:2px solid var(--blue2);outline-offset:1px}
-.desc{white-space:pre-wrap;overflow-wrap:anywhere}.desc a{color:var(--blue2);text-decoration:underline}.card .desc{font-size:14px;color:var(--mut);margin-top:6px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.desc{white-space:pre-wrap;overflow-wrap:anywhere}
+.md{font-size:15px;line-height:1.5;overflow-wrap:anywhere}.md>:first-child{margin-top:0}.md>:last-child{margin-bottom:0}.md p{margin:0 0 10px}.md h3{font-size:19px;margin:14px 0 6px}.md h4{font-size:17px;margin:12px 0 4px}.md h5,.md h6{font-size:15px;margin:10px 0 4px}.md ul,.md ol{margin:0 0 10px;padding-left:22px}.md li{margin:2px 0}.md hr{border:0;border-top:1px solid var(--line);margin:12px 0}.md blockquote{margin:0 0 10px;padding:2px 12px;border-left:3px solid var(--gold);color:var(--mut)}.md code{font-family:ui-monospace,Consolas,monospace;font-size:.9em;background:var(--col);padding:1px 4px;border-radius:4px}.md a{color:var(--blue2);text-decoration:underline}
+.mdbox{max-height:min(45vh,420px);overflow:auto;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--col)}.dlg.wide{width:min(820px,100%)}.card .desc{font-size:14px;color:var(--mut);margin-top:6px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 .empty{padding:30px;text-align:center;color:var(--mut);border:1px dashed var(--line);border-radius:12px}
 .status{font-size:13px;color:var(--mut);margin:-8px 0 12px}
 details.arch{margin-top:16px}details.arch summary{cursor:pointer;color:var(--mut);font-weight:600}
@@ -138,7 +140,7 @@ const T={es:{
  birthdays:'Cumpleaños',bdToday:'Hoy',bdWeek:'Próximos 7 días',bdRecent:'Hace poco (últimos 7 días)',bdTurns:'cumple',bdTurned:'cumplió',bdYears:'años',bdWa:'WhatsApp',bdSent:'Enviado',bdNoPhone:'Sin teléfono para WhatsApp',bdMissing:'miembros sin fecha de nacimiento',bdMissingShow:'Ver quiénes',bdNone:'Nadie tiene fecha de nacimiento todavía. Agrégala en Miembros.',bdMsg:'Mensaje de WhatsApp',bdMsgHelp:'{nombre} se cambia por el nombre de cada miembro. Se guarda en este dispositivo.',bdMsgReset:'Restablecer',bdDefault:'¡Feliz cumpleaños, {nombre}! 🎉 Que nuestro Padre Celestial te bendiga mucho en este nuevo año de vida. Te queremos. Con cariño, el obispado del Barrio YSA 14.',
 tkAdd:'+ Discurso',tkHist:'Historial',tkSugg:'Sugerencias',tkSuggHelp:'Quienes no han hablado van primero; luego quien habló hace más tiempo.',tkHide:'Ocultar si habló en los últimos',tkMonths:'meses',tkNone:'no ocultar',tkFrom:'Desde',tkTo:'Hasta',tkLast:'Último discurso',tkNever:'Nunca',tk12:'en 12 meses',tkNext:'Asignado para',tkAssign:'Asignar',tkKind:'Tipo',tkTopic:'Tema',tkStatus:'Estado',tkWho:'Orador',tkDlg:'Discurso',tkMemHist:'Discursos y oraciones',tkNoneYet:'Sin discursos ni oraciones registrados.',tkSuggErr:'No se pudieron cargar las sugerencias.',tkModes:{talk:'Discursos',prayer:'Oraciones',topics:'Temas'},tkParts:{opening:'Inicial',closing:'Final'},tkPart:'Oración',prAdd:'+ Oración',prLast:'Última oración',prSuggHelp:'Quienes nunca han orado van primero; luego quien oró hace más tiempo.',prHide:'Ocultar si oró en los últimos',prBySun:'Por domingo',prDlg:'Oración',prNone:'Sin asignar',cat:'Catálogo de llamamientos',catBtn:'Catálogo',catHelp:'Organizaciones, grupos y llamamientos, a cualquier profundidad. Los llamamientos siempre van dentro de un grupo. Nada se borra: desactiva lo que ya no se use.',findCalling:'Buscar llamamiento',findHint:'Escribe para buscar, p. ej. Sociedad de Socorro 2 › Presidencia',choose:'— elegir —',level:'Nivel',needsReview:'Por revisar',reviewHint:'Llamamiento de antes del catálogo. Elige abajo a qué llamamiento corresponde.',pickCalling:'Elige el llamamiento.',addRoot:'+ Organización',addChild:'+ Agregar',group:'Grupo',callingT:'Llamamiento',seats:'Puestos',nameEs:'Nombre (español)',nameEn:'Nombre (inglés)',parent:'Dentro de',topLevel:'(organización, nivel superior)',showInactive:'Mostrar inactivos',active:'Activo',inactive:'Inactivo',up:'Subir',down:'Bajar',otherCallings:'Otros llamamientos',
 tkKinds:{talk:'Discurso',youth:'Joven orador',testimony:'Testimonio',prayer:'Oración'},
-tpAdd:'+ Tema',tpDlg:'Tema de discurso',tpTitle:'Título',tpDesc:'Descripción',tpDescHelp:'Escribe o pega los enlaces (https://…); al verlo se pueden abrir con un clic.',tpPreview:'Vista previa',tpNone:'Todavía no hay temas. Agrega el primero con + Tema.',tpTalks:'discursos',tpTalk1:'discurso',tpNotYet:'Sin asignar todavía',tpLast:'último',tpPick:'Tema de la lista',tpNoPick:'— ninguno —',tpWith:'Discursos con este tema',tpNoTitle:'El tema necesita un título.',tpSearch:'Buscar tema…',waSend:'Enviar por WhatsApp',waSave:'Se guarda el discurso y se abre WhatsApp con el tema.',waNoPhone:'Sin teléfono en Miembros: WhatsApp te deja elegir el contacto.',tkStatuses:{assigned:'Asignado',given:'Dado',declined:'No aceptó'},
+tpAdd:'+ Tema',tpDlg:'Tema de discurso',tpTitle:'Título',tpDesc:'Descripción',tpDescHelp:'Acepta Markdown: # títulos, **negritas**, *cursivas*, - listas, [texto](https://…). Los enlaces se abren con un clic.',tpPreview:'Vista previa',tpNone:'Todavía no hay temas. Agrega el primero con + Tema.',tpTalks:'discursos',tpTalk1:'discurso',tpNotYet:'Sin asignar todavía',tpLast:'último',tpPick:'Tema de la lista',tpNoPick:'— ninguno —',tpWith:'Discursos con este tema',tpNoTitle:'El tema necesita un título.',tpSearch:'Buscar tema…',waSend:'Enviar por WhatsApp',waSave:'Se guarda el discurso y se abre WhatsApp con el tema.',waNoPhone:'Sin teléfono en Miembros: WhatsApp te deja elegir el contacto.',tkStatuses:{assigned:'Asignado',given:'Dado',declined:'No aceptó'},
  programs:'Programa',pgAdd:'+ Programa',pgNone:'Aún no hay programas. Crea el del próximo domingo con el botón de arriba.',pgTitle:'Reunión sacramental',pgTypes:{regular:'Reunión sacramental',fast:'Ayuno y testimonios',conference:'Conferencia (sin reunión)',other:'Otra'},pgType:'Tipo de reunión',pgStatuses:{draft:'Borrador',ready:'Listo para revisión',approved:'Aprobado por el obispado'},
 pgOrganist:'Organista',pgChorister:'Director(a) de música',pgOpenHymn:'Himno inicial',pgOpenPrayer:'Primera oración',pgAnn:'Anuncios',pgRel:'Relevos',pgSus:'Sostenimientos',pgBus:'Otros asuntos del barrio o la estaca',pgLines:'Uno por línea',pgSacHymn:'Himno sacramental',pgSacrament:'Administración de la Santa Cena',pgParts:'Discursos y música',pgCloseHymn:'Himno final',pgClosePrayer:'Última oración',pgNotes:'Notas (no se imprimen)',
 pgPartTypes:{talk:'Discurso',youth:'Joven orador',testimony:'Testimonios',hymn:'Himno intermedio',musical:'Número musical',other:'Otro'},pgAddTalk:'+ Discurso',pgAddHymn:'+ Himno intermedio',pgAddMusic:'+ Número musical',pgWho:'Nombre o himno',pgFromTalks:'Traer de Discursos',pgFromTalksHelp:'Agrega los discursos y oraciones asignados para este domingo en Discursos.',pgFromTalksNone:'No hay discursos ni oraciones asignados para este domingo.',pgFromTalksDone:'Agregados desde Discursos',
@@ -165,7 +167,7 @@ pgReady:'Marcar listo para revisión',pgApprove:'Aprobar',pgReopen:'Reabrir',pgB
  birthdays:'Birthdays',bdToday:'Today',bdWeek:'Next 7 days',bdRecent:'Recently (last 7 days)',bdTurns:'turns',bdTurned:'turned',bdYears:'',bdWa:'WhatsApp',bdSent:'Sent',bdNoPhone:'No phone for WhatsApp',bdMissing:'members without a birth date',bdMissingShow:'Show who',bdNone:'Nobody has a birth date yet. Add them in Members.',bdMsg:'WhatsApp message',bdMsgHelp:'{nombre} is replaced with each member\'s name. Saved on this device.',bdMsgReset:'Reset',bdDefault:'¡Feliz cumpleaños, {nombre}! 🎉 Que nuestro Padre Celestial te bendiga mucho en este nuevo año de vida. Te queremos. Con cariño, el obispado del Barrio YSA 14.',
 tkAdd:'+ Talk',tkHist:'History',tkSugg:'Suggestions',tkSuggHelp:'People who have never spoken come first, then whoever spoke longest ago.',tkHide:'Hide if they spoke in the last',tkMonths:'months',tkNone:'don\'t hide',tkFrom:'From',tkTo:'To',tkLast:'Last talk',tkNever:'Never',tk12:'in 12 months',tkNext:'Assigned for',tkAssign:'Assign',tkKind:'Kind',tkTopic:'Topic',tkStatus:'Status',tkWho:'Speaker',tkDlg:'Talk',tkMemHist:'Talks and prayers',tkNoneYet:'No talks or prayers recorded.',tkSuggErr:'Could not load the suggestions.',tkModes:{talk:'Talks',prayer:'Prayers',topics:'Topics'},tkParts:{opening:'Opening',closing:'Closing'},tkPart:'Prayer',prAdd:'+ Prayer',prLast:'Last prayer',prSuggHelp:'People who have never prayed come first, then whoever prayed longest ago.',prHide:'Hide if they prayed in the last',prBySun:'By Sunday',prDlg:'Prayer',prNone:'Not assigned',cat:'Calling catalog',catBtn:'Catalog',catHelp:'Organizations, groups and callings, at any depth. Callings always sit inside a group. Nothing is deleted: deactivate what is no longer used.',findCalling:'Find a calling',findHint:'Type to search, e.g. Relief Society 2 › Presidency',choose:'— choose —',level:'Level',needsReview:'Needs review',reviewHint:'A calling from before the catalog. Pick below which calling it is.',pickCalling:'Pick the calling.',addRoot:'+ Organization',addChild:'+ Add',group:'Group',callingT:'Calling',seats:'Seats',nameEs:'Name (Spanish)',nameEn:'Name (English)',parent:'Inside',topLevel:'(organization, top level)',showInactive:'Show inactive',active:'Active',inactive:'Inactive',up:'Move up',down:'Move down',otherCallings:'Other callings',
 tkKinds:{talk:'Talk',youth:'Youth speaker',testimony:'Testimony',prayer:'Prayer'},
-tpAdd:'+ Topic',tpDlg:'Talk topic',tpTitle:'Title',tpDesc:'Description',tpDescHelp:'Type or paste links (https://…); they can be opened with a click when viewed.',tpPreview:'Preview',tpNone:'No topics yet. Add the first one with + Topic.',tpTalks:'talks',tpTalk1:'talk',tpNotYet:'Not assigned yet',tpLast:'last',tpPick:'Topic from the list',tpNoPick:'— none —',tpWith:'Talks with this topic',tpNoTitle:'The topic needs a title.',tpSearch:'Search topics…',waSend:'Send by WhatsApp',waSave:'Saves the talk and opens WhatsApp with the topic.',waNoPhone:'No phone in Members: WhatsApp lets you pick the contact.',tkStatuses:{assigned:'Assigned',given:'Given',declined:'Declined'},
+tpAdd:'+ Topic',tpDlg:'Talk topic',tpTitle:'Title',tpDesc:'Description',tpDescHelp:'Markdown works: # headings, **bold**, *italics*, - lists, [text](https://…). Links open with a click.',tpPreview:'Preview',tpNone:'No topics yet. Add the first one with + Topic.',tpTalks:'talks',tpTalk1:'talk',tpNotYet:'Not assigned yet',tpLast:'last',tpPick:'Topic from the list',tpNoPick:'— none —',tpWith:'Talks with this topic',tpNoTitle:'The topic needs a title.',tpSearch:'Search topics…',waSend:'Send by WhatsApp',waSave:'Saves the talk and opens WhatsApp with the topic.',waNoPhone:'No phone in Members: WhatsApp lets you pick the contact.',tkStatuses:{assigned:'Assigned',given:'Given',declined:'Declined'},
  programs:'Program',pgAdd:'+ Program',pgNone:'No programs yet. Start next Sunday\'s with the button above.',pgTitle:'Sacrament meeting',pgTypes:{regular:'Sacrament meeting',fast:'Fast and testimony',conference:'Conference (no meeting)',other:'Other'},pgType:'Meeting type',pgStatuses:{draft:'Draft',ready:'Ready for review',approved:'Approved by the bishopric'},
 pgOrganist:'Organist',pgChorister:'Chorister',pgOpenHymn:'Opening hymn',pgOpenPrayer:'Opening prayer',pgAnn:'Announcements',pgRel:'Releases',pgSus:'Sustainings',pgBus:'Other ward or stake business',pgLines:'One per line',pgSacHymn:'Sacrament hymn',pgSacrament:'Administration of the sacrament',pgParts:'Talks and music',pgCloseHymn:'Closing hymn',pgClosePrayer:'Closing prayer',pgNotes:'Notes (not printed)',
 pgPartTypes:{talk:'Talk',youth:'Youth speaker',testimony:'Testimonies',hymn:'Intermediate hymn',musical:'Musical number',other:'Other'},pgAddTalk:'+ Talk',pgAddHymn:'+ Intermediate hymn',pgAddMusic:'+ Musical number',pgWho:'Name or hymn',pgFromTalks:'Bring from Talks',pgFromTalksHelp:'Adds the talks and prayers assigned for this Sunday in Talks.',pgFromTalksNone:'No talks or prayers are assigned for this Sunday.',pgFromTalksDone:'Added from Talks',
@@ -563,12 +565,12 @@ function talkDlg(id,preset){
  <div id="tk-body" style="display:grid;gap:10px"><label class="f">${esc(t('tkWho'))}<input ${ro} id="tk-who" list="dl-mem" value="${esc(m?mFull(m):(x.name||''))}"></label>
  <div class="f2" style="margin:0"><label class="f">${esc(t('date'))}<input ${ro} type="date" id="tk-date" value="${esc(x.date)}"></label><label class="f">${esc(t('tkKind'))}${sel('tk-kind',t('tkKinds'),x.kind)}</label><label class="f" id="tk-partf" style="${isPr(x)?'':'display:none'}">${esc(t('tkPart'))}${sel('tk-part',t('tkParts'),x.part||'opening')}</label><label class="f">${esc(t('tkStatus'))}${sel('tk-status',t('tkStatuses'),x.status)}</label></div>
  <div id="tk-tpf" style="display:${isPr(x)?'none':'grid'};gap:10px"><label class="f">${esc(t('tpPick'))}<select ${ro} id="tk-tp"><option value="">${esc(t('tpNoPick'))}</option>${tpSorted().map(p=>`<option value="${esc(p.id)}" ${p.id===x.topicId?'selected':''}>${esc(p.title)}</option>`).join('')}</select></label>
- <div id="tk-tpdesc" class="desc small"></div>
+ <div id="tk-tpdesc" class="md mdbox"></div>
  <label class="f">${esc(t('tkTopic'))}<input ${ro} id="tk-topic" value="${esc(x.topic)}"></label></div>
  <label class="f">${esc(t('notes'))}<textarea ${ro} id="tk-notes" rows="3">${esc(x.notes)}</textarea></label>
  <div id="tk-wa"></div></div>
  <div class="row">${id&&canWrite?`<button class="danger" id="tk-del">${esc(t('del'))}</button>`:''}<span class="sp"></span><button data-act="close">${esc(t('cancel'))}</button>${canWrite?`<button class="pri" id="tk-save">${esc(t('save'))}</button>`:''}</div>`;
- openDlg();
+ $('dlg').classList.add('wide');openDlg();
  // The dialog as it is now (saved or not): what Save stores and what the WhatsApp message says.
  const cur=()=>{const nv=$('tk-who').value.trim(),mm=S.members.find(z=>mFull(z)===nv),kind=$('tk-kind').value,y={...x};
   y.memberId=mm?mm.id:'';y.name=mm?'':nv;if(!y.memberId)delete y.memberId;if(!y.name)delete y.name;
@@ -577,7 +579,7 @@ function talkDlg(id,preset){
   return y};
  // The WhatsApp link is updated in place: replacing it while a field loses focus would swallow the click.
  $('tk-wa').innerHTML=`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><a class="wa" id="tk-wasend" href="#" target="_blank" rel="noopener noreferrer" title="${esc(canWrite?t('waSave'):'')}">${esc(t('waSend'))}</a><span class="small mut" id="tk-wanum">${esc(t('waNoPhone'))}</span></div>`;
- const upd=()=>{const y=cur(),tp=tpById(y.topicId);$('tk-tpdesc').innerHTML=tp&&tp.description?linkify(tp.description):'';$('tk-tpdesc').style.display=tp&&tp.description?'':'none';
+ const upd=()=>{const y=cur(),tp=tpById(y.topicId);$('tk-tpdesc').innerHTML=tp&&tp.description?md(tp.description):'';$('tk-tpdesc').style.display=tp&&tp.description?'':'none';
   const m2=mById(y.memberId),num=m2?waNum(m2.phone):null;
   $('tk-wa').style.display=y.date&&(y.memberId||y.name)?'':'none';$('tk-wasend').href=waTalkUrl(y,num);$('tk-wanum').style.display=num?'none':''};
  $('tk-wasend').onclick=e=>{if(canWrite&&!save(false))e.preventDefault()};
@@ -597,27 +599,67 @@ function talkDlg(id,preset){
 }
 
 /* ---------- talk topics (admins only) ---------- */
-// Topics the bishopric assigns to talks: a title and a description in plain text. The description is never shown
-// as HTML: linkify() escapes it and only turns http(s) links into links that open in a new tab.
+// Topics the bishopric assigns to talks: a title and a description written in Markdown. The description is never
+// inserted as HTML: md() escapes every piece of text itself and only builds a few tags (headings, paragraphs, lists,
+// quotes, rules, bold, italic, code and links). Links must be http(s); they open in a new tab.
 const tpById=id=>id?S.topics.find(p=>p.id===id):null;
 const tpSorted=()=>[...S.topics].sort((a,b)=>(a.title||'').localeCompare(b.title||'',lang));
 const tpTalks=id=>S.talks.filter(x=>x.topicId===id).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
 function tkModeBtns(){return Object.entries(t('tkModes')).map(([k,l])=>`<button class="sm ${k===tq.mode?'pri':''}" data-act="tkmode" data-id="${k}">${esc(l)}</button>`).join(' ')}
 const URL_RE=/\bhttps?:\/\/[^\s<>"']+|\bwww\.[^\s<>"']+/gi;
-function linkify(text){
- const s=String(text??'');let out='',i=0;
- for(const m of s.matchAll(URL_RE)){
-  let u=m[0];
-  // Punctuation after a link is not part of it; a closing bracket is, when the link opened it.
-  for(;;){const c=u.slice(-1),cnt=ch=>u.split(ch).length-1;
-   if('.,;:!?\'"'.includes(c)||(c===')'&&cnt(')')>cnt('('))||(c===']'&&cnt(']')>cnt('[')))u=u.slice(0,-1);else break}
-  if(!u)continue;
-  let href=/^www\./i.test(u)?'https://'+u:u,ok=false;
-  try{ok=['http:','https:'].includes(new URL(href).protocol)}catch(_){}
-  if(!ok)continue;
-  out+=esc(s.slice(i,m.index))+`<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(u)}</a>`;i=m.index+u.length;
+// A link's href when it is http(s), else null.
+function safeHref(u){const h=/^www\./i.test(u)?'https://'+u:u;try{return ['http:','https:'].includes(new URL(h).protocol)?h:null}catch(_){return null}}
+// Punctuation after a bare link is not part of it; a closing bracket is, when the link opened it.
+function trimUrl(u){for(;;){const c=u.slice(-1),cnt=ch=>u.split(ch).length-1;
+ if(c&&('.,;:!?\'"*_'.includes(c)||(c===')'&&cnt(')')>cnt('('))||(c===']'&&cnt(']')>cnt('['))))u=u.slice(0,-1);else return u}}
+const aTag=(href,html)=>`<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${html}</a>`;
+// Bold, italic and strikethrough on text that is already escaped.
+const mdEm=h=>h.replace(/\*\*(?=\S)(.+?)\*\*|__(?=\S)(.+?)__/g,(_,a,b)=>`<strong>${a??b}</strong>`)
+ .replace(/(^|[^*\w])\*(?=\S)([^*]+?)\*(?!\w)/g,'$1<em>$2</em>').replace(/(^|[^_\w])_(?=\S)([^_]+?)_(?!\w)/g,'$1<em>$2</em>')
+ .replace(/~~(?=\S)(.+?)~~/g,'<del>$1</del>');
+// One line of Markdown: `code`, [text](url), bare links, then emphasis on the rest.
+function mdInline(s){
+ const re=/`([^`]+)`|\[([^\]]+)\]\(\s*([^\s()]+(?:\([^\s()]*\)[^\s()]*)*)\s*\)|(\bhttps?:\/\/[^\s<>"']+|\bwww\.[^\s<>"']+)/gi;
+ let out='',i=0,m;
+ while((m=re.exec(s))){
+  let piece=null,len=m[0].length;
+  if(m[1]!==undefined)piece=`<code>${esc(m[1])}</code>`;
+  else if(m[2]!==undefined){const h=safeHref(m[3]);if(h)piece=aTag(h,mdEm(esc(m[2])))}
+  else{const u=trimUrl(m[4]),h=u&&safeHref(u);if(h){piece=aTag(h,esc(u));len=u.length}}
+  if(piece===null)continue;
+  out+=mdEm(esc(s.slice(i,m.index)))+piece;i=m.index+len;re.lastIndex=i;
  }
- return out+esc(s.slice(i));
+ return out+mdEm(esc(s.slice(i)));
+}
+function md(text){
+ const lines=String(text??'').replace(/\r\n?/g,'\n').split('\n');let out='',para=[],list=null,quote=[];
+ const flushP=()=>{if(para.length)out+=`<p>${para.map(mdInline).join('<br>')}</p>`;para=[]};
+ const flushL=()=>{if(list)out+=`<${list.t}>${list.items.map(x=>`<li>${mdInline(x)}</li>`).join('')}</${list.t}>`;list=null};
+ const flushQ=()=>{if(quote.length)out+=`<blockquote>${md(quote.join('\n'))}</blockquote>`;quote=[]};
+ const flush=()=>{flushP();flushL();flushQ()};
+ for(const ln of lines){
+  let m;
+  if(/^\s*>/.test(ln)){flushP();flushL();quote.push(ln.replace(/^\s*>\s?/,''));continue}
+  flushQ();
+  if(!ln.trim()){flushP();flushL()}
+  else if((m=ln.match(/^\s*(#{1,6})\s+(.*?)\s*#*\s*$/))){flush();const h=Math.min(6,m[1].length+2);out+=`<h${h}>${mdInline(m[2])}</h${h}>`}
+  else if(/^\s*([-*_])(\s*\1){1,}\s*$/.test(ln)&&!/^\s*[*_]\s*[*_]\s*$/.test(ln)){flush();out+='<hr>'}
+  else if((m=ln.match(/^\s*[-*+•]\s+(.*)$/))){flushP();if(!list||list.t!=='ul'){flushL();list={t:'ul',items:[]}}list.items.push(m[1])}
+  else if((m=ln.match(/^\s*\d+[.)]\s+(.*)$/))){flushP();if(!list||list.t!=='ol'){flushL();list={t:'ol',items:[]}}list.items.push(m[1])}
+  else if(list&&/^\s{2,}\S/.test(ln))list.items[list.items.length-1]+=' '+ln.trim();
+  else{flushL();para.push(ln.trim())}
+ }
+ flush();return out;
+}
+// Plain text of the Markdown (for the short preview on the cards).
+const mdPlain=t=>String(t??'').replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').replace(/^\s*(#{1,6}|>|[-*+•]|\d+[.)])\s+/gm,'').replace(/^\s*([-*_])(\s*\1)+\s*$/gm,'').replace(/(\*\*|__|~~|`)/g,'').replace(/(^|[^\w*])[*_](?=\S)([^*_]+?)[*_](?!\w)/g,'$1$2').replace(/\s+/g,' ').trim();
+// Markdown to WhatsApp's own formatting: *bold*, _italic_, ~strike~, headings in bold, links as "text (url)".
+function mdToWa(t){
+ return String(t??'').replace(/\r\n?/g,'\n').split('\n').map(ln=>{
+  let m=ln.match(/^\s*#{1,6}\s+(.*?)\s*#*\s*$/);if(m)ln='\u0001'+m[1].replace(/\*\*|__/g,'')+'\u0001';
+  ln=ln.replace(/^(\s*)[*+]\s+/,'$1- ').replace(/\[([^\]]+)\]\(\s*([^\s()]+(?:\([^\s()]*\)[^\s()]*)*)\s*\)/g,'$1 ($2)');
+  return ln.replace(/\*\*(?=\S)(.+?)\*\*|__(?=\S)(.+?)__/g,(_,a,b)=>'\u0001'+(a??b)+'\u0001').replace(/(^|[^*\w])\*(?=\S)([^*\u0001]+?)\*(?!\w)/g,'$1_$2_').replace(/\u0001/g,'*').replace(/~~(?=\S)(.+?)~~/g,'~$1~');
+ }).join('\n');
 }
 // The WhatsApp message to the speaker: always in Spanish (the ward's language), with the topic and its description.
 function waTalkMsg(x){
@@ -627,7 +669,7 @@ function waTalkMsg(x){
  const tp=tpById(x.topicId),title=tp?tp.title:(x.topic||'');
  let msg=`Hola, ${name}.\n\nEl obispado del Barrio YSA 14 te invita a ${what} en la reunión sacramental del ${day}.`;
  if(x.kind!=='prayer'&&title)msg+=`\n\n*Tema:* ${title}`;
- if(x.kind!=='prayer'&&tp&&tp.description)msg+=`\n\n${tp.description}`;
+ if(x.kind!=='prayer'&&tp&&tp.description)msg+=`\n\n${mdToWa(tp.description)}`;
  return msg+'\n\n¡Gracias!';
 }
 // With a number, wa.me opens that chat; without one, WhatsApp asks which contact to send it to.
@@ -636,7 +678,7 @@ function rTopics(){
  const q2=(tq.tp||'').toLowerCase();
  const list=tpSorted().filter(p=>!q2||(p.title||'').toLowerCase().includes(q2)||(p.description||'').toLowerCase().includes(q2));
  const card=p=>{const ts=tpTalks(p.id),last=ts[0];
-  return `<div class="card" data-act="edittopic" data-id="${esc(p.id)}" tabindex="0" role="button"><b>${esc(p.title)}</b>${p.description?`<div class="desc">${linkify(p.description)}</div>`:''}<div class="meta">${ts.length?`${ts.length} ${esc(t(ts.length===1?'tpTalk1':'tpTalks'))} · ${esc(t('tpLast'))}: ${esc(fmtD(last.date))} (${esc(tkWho(last))})`:esc(t('tpNotYet'))}</div></div>`};
+  return `<div class="card" data-act="edittopic" data-id="${esc(p.id)}" tabindex="0" role="button"><b>${esc(p.title)}</b>${p.description?`<div class="desc">${esc(mdPlain(p.description))}</div>`:''}<div class="meta">${ts.length?`${ts.length} ${esc(t(ts.length===1?'tpTalk1':'tpTalks'))} · ${esc(t('tpLast'))}: ${esc(fmtD(last.date))} (${esc(tkWho(last))})`:esc(t('tpNotYet'))}</div></div>`};
  $('view').innerHTML=`<div class="bar"><h2>${esc(t('talks'))}</h2><span>${tkModeBtns()}</span><span class="sp"></span>${canWrite?`<button class="pri" data-act="newtopic">${esc(t('tpAdd'))}</button>`:''}</div>
  <div class="bar"><input type="search" id="srch" placeholder="${esc(t('tpSearch'))}" value="${esc(tq.tp||'')}"></div>
  ${list.length?`<div class="grid">${list.map(card).join('')}</div>`:`<div class="empty">${esc(t(S.topics.length?'empty':'tpNone'))}</div>`}`;
@@ -648,13 +690,13 @@ function topicDlg(id){
  const ro=canWrite?'':'disabled',ts=id?tpTalks(id):[];
  $('dlg').innerHTML=`<h3>${esc(t('tpDlg'))}</h3>
  <div style="display:grid;gap:10px"><label class="f">${esc(t('tpTitle'))}<input ${ro} id="tp-title" maxlength="200" value="${esc(x.title)}"></label>
- <label class="f">${esc(t('tpDesc'))}<textarea ${ro} id="tp-desc" rows="8" maxlength="4000">${esc(x.description)}</textarea></label>
+ <label class="f">${esc(t('tpDesc'))}<textarea ${ro} id="tp-desc" rows="10" maxlength="4000">${esc(x.description)}</textarea></label>
  <div class="small mut">${esc(t('tpDescHelp'))}</div>
- <div><div class="small mut" style="font-weight:700">${esc(t('tpPreview'))}</div><div id="tp-prev" class="desc feed" style="margin-top:4px"></div></div>
+ <div><div class="small mut" style="font-weight:700">${esc(t('tpPreview'))}</div><div id="tp-prev" class="md mdbox" style="margin-top:4px"></div></div>
  ${id?`<h4 class="sec" style="margin:10px 0 0">${esc(t('tpWith'))}</h4>${ts.length?`<div class="small">${ts.map(k=>`<div>${esc(fmtD(k.date))} · ${esc(tkWho(k))} · ${esc(t('tkStatuses')[k.status]||k.status)}</div>`).join('')}</div>`:`<div class="small mut">${esc(t('tpNotYet'))}</div>`}`:''}</div>
  <div class="row">${id&&canWrite?`<button class="danger" id="tp-del">${esc(t('del'))}</button>`:''}<span class="sp"></span><button data-act="close">${esc(t('cancel'))}</button>${canWrite?`<button class="pri" id="tp-save">${esc(t('save'))}</button>`:''}</div>`;
- openDlg();
- const prev=()=>{const v=$('tp-desc').value;$('tp-prev').innerHTML=v.trim()?linkify(v):`<span class="mut">—</span>`};
+ $('dlg').classList.add('wide');openDlg();
+ const prev=()=>{const v=$('tp-desc').value;$('tp-prev').innerHTML=v.trim()?md(v):`<span class="mut">—</span>`};
  $('tp-desc').oninput=prev;prev();
  if($('tp-save'))$('tp-save').onclick=()=>{
   const title=$('tp-title').value.trim();if(!title){toast(t('tpNoTitle'));$('tp-title').focus();return}
@@ -910,7 +952,7 @@ function rBirthdays(){
 /* ---------- dialog + events ---------- */
 let lastFocus=null;
 function openDlg(){lastFocus=document.activeElement;$('ov').classList.add('show');const f=$('dlg').querySelector('input,select,textarea');if(f)f.focus()}
-function closeDlg(){$('ov').classList.remove('show');$('dlg').innerHTML='';if(lastFocus&&document.contains(lastFocus))lastFocus.focus()}
+function closeDlg(){$('ov').classList.remove('show');$('dlg').innerHTML='';$('dlg').classList.remove('wide');if(lastFocus&&document.contains(lastFocus))lastFocus.focus()}
 $('ov').addEventListener('click',e=>{if(e.target.id==='ov')closeDlg()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('ov').classList.contains('show'))closeDlg()});
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.card[data-act]')){e.preventDefault();e.target.click()}});
