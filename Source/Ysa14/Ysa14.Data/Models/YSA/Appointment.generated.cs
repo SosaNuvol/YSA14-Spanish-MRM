@@ -85,11 +85,16 @@ public partial class Appointment : HistoricalEntity
 	[Column("NotifiedStatus", TypeName="varchar")]
 	public virtual string? NotifiedStatus { get; set; }
 
+	[ForeignKey("HostUser")]
+	[Column("HostUserId", TypeName="int")]
+	public virtual int? HostUserId { get; set; }
+
 	#endregion Columns
 
 	#region Foreign Keys
 	public virtual Member? Member { get; set; }
 	public virtual AppointmentReason? AppointmentReason { get; set; }
+	public virtual AppUser? HostUser { get; set; }
 	#endregion
 
 }

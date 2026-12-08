@@ -123,7 +123,9 @@ public sealed partial class PublicBookingFacade(IUnitOfWork uow, BookingOptions 
         var weekly = await uow.AppointmentHours.Query().Where(h => h.IsActive).ToListAsync(ct);
         var changes = await uow.AppointmentDays.Query().Where(d => d.IsActive && d.DayDate >= first && d.DayDate <= last).ToListAsync(ct);
         var taken = await uow.Appointments.Query()
-            .Where(a => a.IsActive && a.AppointmentDate >= first && a.AppointmentDate <= last && !AppointmentsFacade.FreeStatuses.Contains(a.Status))
+            .Where(a => a.IsActive && a.AppointmentDate >= first && a.AppointmentDate <= last && !AppointmentsFacade.FreeStatuses.Contains(a.Status)
+                // The bishop's time: a counselor's appointments do not take it.
+                && a.HostUserId == null)
             .Select(a => new { a.AppointmentDate, a.StartTime, a.Minutes })
             .ToListAsync(ct);
 

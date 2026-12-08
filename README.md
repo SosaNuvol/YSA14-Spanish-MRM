@@ -43,7 +43,7 @@ In **Discursos → Temas**, Leaders, Admins and SuperAdmins keep a list of talk 
 
 ### Appointments with the bishop
 
-The **Citas** tab is for SuperAdmins and Admins only (the bishopric, clerks and secretaries; not Leaders, since the list says who meets the bishop and why). API: `/api/appointments` (`YSA.Appointments`, proxy `YSAP`), `/api/appointment-reasons` (`YSA.AppointmentReasons`) and `/api/appointment-schedule` (`YSA.AppointmentHours` and `YSA.AppointmentDays`), behind the `Appointments` policy (`Roles.AppointmentEditors`).
+The **Citas** tab is for SuperAdmins and Admins only (the bishopric, clerks and secretaries; not Leaders, since the list says who meets the bishop and why), and for a counselor who receives appointments (only their own; see below). API: `/api/appointments` (`YSA.Appointments`, proxy `YSAP`), `/api/appointment-reasons` (`YSA.AppointmentReasons`) and `/api/appointment-schedule` (`YSA.AppointmentHours` and `YSA.AppointmentDays`), behind the `Appointments` policy (`Roles.AppointmentEditors`).
 
 - **Próximas**: the next weeks' appointment days, each with who comes, at what time, for how long and why, and the free time left. **+ Cita** books someone (a member from Miembros or any name), proposes the first free time and the reason's usual length, and warns when the time is outside the day's hours or overlaps someone. **Recordatorio por WhatsApp** saves and opens `wa.me` with the day and time in Spanish (never the reason). **Imprimir** prints the list for the bishop.
 - **Horario**: the usual weekly hours (seeded: Sunday 11:00-13:00, Tuesday and Thursday 19:30-21:30) and one-day changes: other hours (Sunday from 10:00), an extra day, or no appointments that day. "Horario de este día" on a day does the same.
@@ -64,6 +64,14 @@ To turn it on (once):
 3. API: IIS app pool variable `Booking__PublicKey` with the same value as `PUBLIC_KEY`, then recycle. Optional: `Booking__Weeks` (4), `Booking__MinDaysAhead` (1), `Booking__MaxDaysAhead` (35), `Booking__MaxOpenPerContact` (2), `Booking__MaxPending` (40).
 
 Without the key the page says there are no free times, and nothing else changes.
+
+### Citas with the counselors
+
+In **Accesos**, a SuperAdmin marks who is the **Primer consejero** and the **Segundo consejero** ("Recibe citas", `YSA.AppUsers.AppointmentHost` = `counselor1` or `counselor2`; one person each, only SuperAdmin, Admin or Leader). In the Citas dialog the secretaries then pick **Con**: the bishop (the default) or a counselor (`YSA.Appointments.HostUserId`). Próximas and Historial can be filtered by who receives the person, and the WhatsApp messages say "con el hermano ...".
+
+A counselor sees the tab as **Mis citas**: only the appointments given to them (the API filters them, and refuses to change or delete anyone else's), and what they add stays theirs. The bishop (`CanReadNotes`) and the secretaries (Admin) still see every appointment. Only the bishop's own appointments take his free time, so a counselor's never closes a time on the public page.
+
+The integration tests give the counselor codes to test users for a moment and put the real ones back at the end.
 
 ### The bishop's private notes
 
