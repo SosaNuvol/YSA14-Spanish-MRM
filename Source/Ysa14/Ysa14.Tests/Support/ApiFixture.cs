@@ -59,6 +59,10 @@ public class ApiFixture : WebApplicationFactory<Program>
             ["Access:Audience"] = AccessTokens.Audience,
             ["Access:DevEmail"] = "",
             ["Access:RequireListed"] = RequireListed ? "true" : "false",
+            // The public request page: on, and open far ahead so the tests can use dates in 2099.
+            ["Booking:PublicKey"] = PublicKey,
+            ["Booking:MaxDaysAhead"] = "40000",
+            ["Booking:MaxPending"] = "100000",
         }));
         builder.ConfigureServices(services =>
         {
@@ -74,6 +78,24 @@ public class ApiFixture : WebApplicationFactory<Program>
         var client = CreateClient();
         if (email is not null) client.DefaultRequestHeaders.Add(CloudflareAccessHandler.TokenHeader, Tokens.Create(email));
         if (appHeader) client.DefaultRequestHeaders.Add("X-Requested-With", "ysa14");
+        client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+        return client;
+    }
+
+    /// <summary>The key the Worker sends to the public request page's endpoints.</summary>
+    public string PublicKey { get; } = $"test-public-key-{Guid.NewGuid():N}";
+
+    /// <summary>
+    /// A visitor of the public request page, as the Worker forwards it: no sign-in, the public key and the app header,
+    /// and its own address (each test uses a new one, so the per-visitor rate limits never mix).
+    /// </summary>
+    public HttpClient PublicClient(bool key = true, string? ip = null)
+    {
+        EnsureAdmin();
+        var client = CreateClient();
+        if (key) client.DefaultRequestHeaders.Add("X-Ysa14-Public-Key", PublicKey);
+        client.DefaultRequestHeaders.Add("X-Ysa14-Client-IP", ip ?? $"203.0.113.{Random.Shared.Next(1, 255)}-{Guid.NewGuid():N}");
+        client.DefaultRequestHeaders.Add("X-Requested-With", "ysa14");
         client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
         return client;
     }
@@ -153,6 +175,9 @@ public class ApiFixture : WebApplicationFactory<Program>
                 DELETE FROM YSA.Appointments WHERE AppointmentReasonId IN (SELECT AppointmentReasonID FROM YSA.AppointmentReasons WHERE Code IN (SELECT Code FROM @n));
                 DELETE FROM YSA.AppointmentReasons WHERE Code IN (SELECT Code FROM @n);
                 DELETE FROM YSA.AppointmentDays WHERE DayDate >= '20990101';
+                -- Requests from the public page in the tests (their proxies are made by the API; dates in 2099).
+                DELETE FROM YSA.MemberNotes WHERE AppointmentId IN (SELECT AppointmentID FROM YSA.Appointments WHERE AppointmentDate >= '20990101');
+                DELETE FROM YSA.Appointments WHERE AppointmentDate >= '20990101';
                 DECLARE @g int = 0;
                 WHILE @g < 20 AND EXISTS (SELECT 1 FROM YSA.CallingNodes WHERE Code IN (SELECT Code FROM @n))
                 BEGIN

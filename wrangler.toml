@@ -13,9 +13,14 @@ routes = [
 [assets]
 directory = "./public"
 binding = "ASSETS"
-run_worker_first = ["/api/*", "/_blob/*", "/", "/app", "/app/*"]
+run_worker_first = ["/api/*", "/_blob/*", "/", "/app", "/app/*", "/cita", "/cita/*"]
 
 [vars]
 # The API's public hostname (IIS on QUADITMAPP001 through a Cloudflare Tunnel, in the same Access application
 # as ysa14.nuvol9.com). Not secret. For local work, override it in .dev.vars (API_ORIGIN=http://localhost:5094).
 API_ORIGIN = "https://api-ysa14.nuvol9.com"
+
+# Secrets for the public request page (/cita), set with `npx wrangler secret put <NAME>`, never here:
+#   PUBLIC_KEY            the same value as the API's Booking__PublicKey (without it /cita/api answers 404)
+#   ACCESS_CLIENT_ID      a Cloudflare Access service token allowed by the API hostname's Access application
+#   ACCESS_CLIENT_SECRET  (Service Auth policy), so the Worker reaches the API for visitors who do not sign in

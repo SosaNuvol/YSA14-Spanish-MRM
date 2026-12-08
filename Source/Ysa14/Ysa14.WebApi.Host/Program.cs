@@ -33,6 +33,7 @@ try
 
     builder.Services.AddYsa14Services(builder.Configuration);
     builder.Services.AddAccessAuthentication(builder.Configuration, builder.Environment);
+    builder.Services.AddPublicRateLimits();
 
     var app = builder.Build();
 
@@ -50,6 +51,9 @@ try
     // No CORS: the page and the API share one origin (the Worker forwards /api/* to this API).
     app.UseAuthentication();
     app.UseAuthorization();
+
+    // Per-visitor limits on the public request page (/cita).
+    app.UseRateLimiter();
 
     app.MapControllers();
 

@@ -4,7 +4,7 @@
 // </copyright>
 // <summary>
 //     Document created on 12/7/2026 4:00:00 PM -07:00
-//     Document Modified on 12/7/2026 4:00:00 PM -07:00
+//     Document Modified on 12/8/2026 5:00:00 PM -07:00
 // </summary>
 // <author>Andrés Sosa</author>
 // <email>andres@nuvol9.com</email>
@@ -46,6 +46,9 @@ public partial class AppointmentReason : HistoricalEntity
 
 	[Column("Minutes", TypeName="int"), Required]
 	public virtual int Minutes { get; set; }
+
+	[Column("IsPublic", TypeName="bit"), Required]
+	public virtual bool IsPublic { get; set; }
 
 	#endregion Columns
 

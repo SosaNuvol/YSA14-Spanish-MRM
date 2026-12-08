@@ -50,6 +50,21 @@ The **Citas** tab is for SuperAdmins and Admins only (the bishopric, clerks and 
 - **Motivos**: the reasons, kept like the calling catalog (Spanish and English names, usual length, order, active). Seeded: temple recommend interview, follow-up visit, counseling, tithing declaration, calling interview, other.
 - **Historial**: past appointments, with search and dates.
 
+### Members ask for a cita (public page)
+
+**https://ysa14.nuvol9.com/cita** (`public/cita.html`) lets anyone with the link or the QR code ask for an appointment, without signing in. It shows only the bishop's free times (never who comes or why) and the reasons marked public (`YSA.AppointmentReasons.IsPublic`; "Entrevista para un llamamiento" is not). The person picks the reason, day and time and leaves a name, phone or email, and how to be told (WhatsApp, text message or email). The request holds its time with status `requested`, and the person gets a private link (`/cita?t=...`) to see it, accept another time, or cancel.
+
+In Citas, **Solicitudes** lists what waits: **Confirmar y avisar**, **Proponer otra hora…** (status `proposed`; the person accepts it from the link) and **Rechazar y avisar**. Each button saves the status and opens the message in the person's channel (`wa.me`, `sms:` or `mailto:`), sent from the ward's own phone or email, never with the reason. **Enlace y QR** shares the link and prints a poster with the QR code (`public/brand/cita-qr.png`, with the ward's crest).
+
+How it is wired: the Worker serves `/cita` and forwards only its calls (`/cita/api/*`) to the API's `/api/public/citas` (`PublicBookingFacade`, `[AllowAnonymous]`), with an Access service token and a shared key. The API answers 404 without the key, limits each visitor (60 reads a minute, 5 requests an hour), allows two waiting requests per phone or email, and links a request to a member only when exactly one member has that phone or email.
+
+To turn it on (once):
+1. Cloudflare Zero Trust: create a service token, and add a **Service Auth** policy with it to the Access application that covers `api-ysa14.nuvol9.com`.
+2. Worker secrets: `npx wrangler secret put ACCESS_CLIENT_ID`, `ACCESS_CLIENT_SECRET` (the token) and `PUBLIC_KEY` (a long random value).
+3. API: IIS app pool variable `Booking__PublicKey` with the same value as `PUBLIC_KEY`, then recycle. Optional: `Booking__Weeks` (4), `Booking__MinDaysAhead` (1), `Booking__MaxDaysAhead` (35), `Booking__MaxOpenPerContact` (2), `Booking__MaxPending` (40).
+
+Without the key the page says there are no free times, and nothing else changes.
+
 ### The bishop's private notes
 
 The **Notas** tab, and the private box in the Citas dialog, show only for a SuperAdmin whose `YSA.AppUsers.CanReadNotes` is 1 (the bishop). Secretaries, counselors, Leaders and Members never get them: `/api/notes` (`YSA.MemberNotes`, proxy `YSMN`, `MemberNotesFacade`) answers 403 to anyone else, and `/api/me` says `notes: true` only for the bishop.
@@ -90,7 +105,7 @@ When someone pastes https://ysa14.nuvol9.com in WhatsApp, iMessage, Facebook or 
 
 | Access application destinations (`ysa14.nuvol9.com`) | Public |
 |---|---|
-| `ysa14.nuvol9.com/app`, `ysa14.nuvol9.com/api`, and `api-ysa14.nuvol9.com` | `/`, `/bienvenidos`, `/og-image.jpg`, icons, `/brand/*`, `index.html` and `api-client.js` (page code, already public on GitHub) |
+| `ysa14.nuvol9.com/app`, `ysa14.nuvol9.com/api`, and `api-ysa14.nuvol9.com` | `/cita` and `/cita/api/*` (the public request page), `/`, `/bienvenidos`, `/og-image.jpg`, icons, `/brand/*`, `index.html` and `api-client.js` (page code, already public on GitHub) |
 
 The data stays private either way: the API needs a valid Access token for every request and filters what each person sees. WhatsApp caches a preview for a while, so after a change test with a new link such as `https://ysa14.nuvol9.com/?v=2`.
 

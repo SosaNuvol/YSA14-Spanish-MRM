@@ -3,11 +3,12 @@ Object Type: Table
 Schema: YSA
 Name: Appointments
 Description: The bishop's appointments: who (a member, or a name), when (date, start time, length), why (a reason from
-  YSA.AppointmentReasons) and how it went (scheduled, done, noshow, cancelled). SuperAdmin and Admin only.
+  YSA.AppointmentReasons) and how it went. Members may ask for one on the public page (/cita): it comes in as
+  requested, and the secretaries approve it (scheduled), decline it or propose another time (proposed). SuperAdmin and Admin only.
 Dependencies: YSA.Members, YSA.AppointmentReasons
 Author: Andres Sosa (with Claude)
 Created: 2026-12-07 (20261207_2300_AddYSA_Appointments)
-Modified: 2026-12-07
+Modified: 2026-12-08 (20261208_1700_AddYSA_AppointmentRequests)
 */
 
 CREATE TABLE [YSA].[Appointments]
@@ -22,9 +23,21 @@ CREATE TABLE [YSA].[Appointments]
     [AppointmentDate] [date] NOT NULL,
     [StartTime] [time](0) NOT NULL,
     [Minutes] [int] NOT NULL CONSTRAINT [DF_Appointments_Minutes] DEFAULT ((15)),
-    -- scheduled, done, noshow, cancelled.
+    -- requested, proposed, scheduled, done, noshow, cancelled, declined.
     [Status] [varchar](10) NOT NULL CONSTRAINT [DF_Appointments_Status] DEFAULT ('scheduled'),
     [Notes] [nvarchar](2000) NULL,
+    -- How to reach the person, and how they prefer (whatsapp, sms, email).
+    [ContactPhone] [nvarchar](40) NULL,
+    [ContactEmail] [nvarchar](200) NULL,
+    [ContactChannel] [varchar](10) NULL,
+    -- The person's private status link (/cita?t=...).
+    [RequestToken] [uniqueidentifier] NULL,
+    -- What the person wrote when asking on the public page.
+    [RequestMessage] [nvarchar](1000) NULL,
+    -- When it came from the public page; NULL when the secretaries booked it.
+    [RequestedAt] [datetimeoffset](7) NULL,
+    -- The status the person was last told about.
+    [NotifiedStatus] [varchar](10) NULL,
     [IsActive]     [bit]               NOT NULL CONSTRAINT [DF_Appointments_IsActive]     DEFAULT ((1)),
     [IsDeleted]    [bit]               NOT NULL CONSTRAINT [DF_Appointments_IsDeleted]    DEFAULT ((0)),
     [ModifiedDate] [datetimeoffset](7) NOT NULL CONSTRAINT [DF_Appointments_ModifiedDate] DEFAULT (SYSDATETIMEOFFSET()),
@@ -36,7 +49,8 @@ CREATE TABLE [YSA].[Appointments]
     CONSTRAINT [FK_Appointments_Members] FOREIGN KEY ([MemberId]) REFERENCES [YSA].[Members] ([MemberID]),
     CONSTRAINT [FK_Appointments_AppointmentReasons] FOREIGN KEY ([AppointmentReasonId]) REFERENCES [YSA].[AppointmentReasons] ([AppointmentReasonID]),
     CONSTRAINT [UQ_Appointments_Proxy] UNIQUE ([Proxy]),
-    CONSTRAINT [CK_Appointments_Status] CHECK ([Status] IN ('scheduled', 'done', 'noshow', 'cancelled')),
+    CONSTRAINT [CK_Appointments_Status] CHECK ([Status] IN ('requested', 'proposed', 'scheduled', 'done', 'noshow', 'cancelled', 'declined')),
+    CONSTRAINT [CK_Appointments_ContactChannel] CHECK ([ContactChannel] IS NULL OR [ContactChannel] IN ('whatsapp', 'sms', 'email')),
     CONSTRAINT [CK_Appointments_Minutes] CHECK ([Minutes] BETWEEN 5 AND 240),
     CONSTRAINT [CK_Appointments_Person] CHECK ([MemberId] IS NOT NULL OR [PersonName] IS NOT NULL)
 );
@@ -44,4 +58,6 @@ GO
 CREATE NONCLUSTERED INDEX [IX_Appointments_AppointmentDate] ON [YSA].[Appointments] ([AppointmentDate], [StartTime]) WHERE [IsActive] = 1;
 GO
 CREATE NONCLUSTERED INDEX [IX_Appointments_MemberId] ON [YSA].[Appointments] ([MemberId], [AppointmentDate]) WHERE [IsActive] = 1 AND [MemberId] IS NOT NULL;
+GO
+CREATE UNIQUE NONCLUSTERED INDEX [UX_Appointments_RequestToken] ON [YSA].[Appointments] ([RequestToken]) WHERE [RequestToken] IS NOT NULL;
 GO

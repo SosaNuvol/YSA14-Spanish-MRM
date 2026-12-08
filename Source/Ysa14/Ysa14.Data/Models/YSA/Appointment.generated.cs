@@ -4,7 +4,7 @@
 // </copyright>
 // <summary>
 //     Document created on 12/7/2026 4:00:00 PM -07:00
-//     Document Modified on 12/7/2026 4:00:00 PM -07:00
+//     Document Modified on 12/8/2026 5:00:00 PM -07:00
 // </summary>
 // <author>Andrés Sosa</author>
 // <email>andres@nuvol9.com</email>
@@ -63,6 +63,27 @@ public partial class Appointment : HistoricalEntity
 
 	[Column("Notes", TypeName="nvarchar")]
 	public virtual string? Notes { get; set; }
+
+	[Column("ContactPhone", TypeName="nvarchar")]
+	public virtual string? ContactPhone { get; set; }
+
+	[Column("ContactEmail", TypeName="nvarchar")]
+	public virtual string? ContactEmail { get; set; }
+
+	[Column("ContactChannel", TypeName="varchar")]
+	public virtual string? ContactChannel { get; set; }
+
+	[Column("RequestToken", TypeName="uniqueidentifier")]
+	public virtual Guid? RequestToken { get; set; }
+
+	[Column("RequestMessage", TypeName="nvarchar")]
+	public virtual string? RequestMessage { get; set; }
+
+	[Column("RequestedAt", TypeName="datetimeoffset")]
+	public virtual DateTimeOffset? RequestedAt { get; set; }
+
+	[Column("NotifiedStatus", TypeName="varchar")]
+	public virtual string? NotifiedStatus { get; set; }
 
 	#endregion Columns
 

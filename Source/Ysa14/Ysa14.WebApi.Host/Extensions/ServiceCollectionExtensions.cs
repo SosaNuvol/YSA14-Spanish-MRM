@@ -51,6 +51,29 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ICatalogFacade, CatalogFacade>();
         services.AddScoped<IAppointmentsFacade, AppointmentsFacade>();
         services.AddScoped<IMemberNotesFacade, MemberNotesFacade>();
+        // The public request page (/cita). Read per request, so the test host and IIS variables apply.
+        services.Configure<BookingOptions>(configuration.GetSection(BookingOptions.Section));
+        services.AddScoped(sp => sp.GetRequiredService<Microsoft.Extensions.Options.IOptionsSnapshot<BookingOptions>>().Value);
+        services.AddScoped<IPublicBookingFacade, PublicBookingFacade>();
+        return services;
+    }
+
+    /// <summary>
+    /// Rate limits for the public request page, per visitor (the Worker's X-Ysa14-Client-IP): 60 reads a minute and
+    /// 5 requests an hour. Over the limit the API answers 429.
+    /// </summary>
+    public static IServiceCollection AddPublicRateLimits(this IServiceCollection services)
+    {
+        services.AddRateLimiter(o =>
+        {
+            o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            o.AddPolicy(RateLimits.Public, http => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+                Ysa14.WebApi.Host.Filters.RequirePublicKeyFilter.ClientIp(http),
+                _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions { PermitLimit = 60, Window = TimeSpan.FromMinutes(1) }));
+            o.AddPolicy(RateLimits.PublicRequest, http => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+                Ysa14.WebApi.Host.Filters.RequirePublicKeyFilter.ClientIp(http),
+                _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromHours(1) }));
+        });
         return services;
     }
 
@@ -94,4 +117,11 @@ public static class ServiceCollectionExtensions
         });
         return services;
     }
+}
+
+/// <summary>Rate limit policy names.</summary>
+public static class RateLimits
+{
+    public const string Public = "public";
+    public const string PublicRequest = "public-request";
 }

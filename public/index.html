@@ -114,6 +114,7 @@ a.wa{display:inline-flex;align-items:center;min-height:32px;padding:4px 12px;bor
 details.arch{margin-top:16px}details.arch summary{cursor:pointer;color:var(--mut);font-weight:600}
 .prow{display:grid;grid-template-columns:minmax(120px,180px) minmax(0,1fr) minmax(0,1fr);gap:6px}
 .nt{display:grid;grid-template-columns:260px minmax(0,1fr);gap:20px;align-items:start}.ntlist{display:grid;gap:8px}.ntlist .aglist{max-height:calc(100vh - 230px);overflow:auto;padding-right:2px}.ntback{display:none;margin-bottom:10px}.ntlist2{display:grid;gap:8px}.ntitem{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--col)}.ntitem.fut{border-style:dashed}.nthead{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px}.nthead .sp{flex:1}.ntitem .md{font-size:14.5px;margin-top:6px}.ntbox textarea{border-color:var(--gold)}
+a.abtn{display:inline-flex;align-items:center;min-height:32px;padding:4px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:inherit;font-weight:700;font-size:14px;text-decoration:none}a.abtn.pri{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}a.abtn.danger{color:#c0392b}a.abtn:focus-visible{outline:2px solid var(--blue2);outline-offset:1px}.rqitem{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--col);margin-bottom:10px}.rqinfo{display:grid;gap:4px;margin-top:6px}.rqacts{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
 @media(max-width:800px){.nt{grid-template-columns:1fr}.nt.sel .ntlist{display:none}.nt:not(.sel) #nsheet{display:none}.ntback{display:inline-block}.ntlist .aglist{max-height:none;flex-direction:column;overflow:visible}.ntlist .aglist button{width:100%}}
 @media(max-width:800px){.ag{grid-template-columns:1fr}.aglist{flex-direction:row;overflow-x:auto}.aglist button{flex:none;width:auto}}
 @media(max-width:600px){.prow{grid-template-columns:1fr}.act{grid-template-columns:32px minmax(0,1fr) 36px}.act .who2{grid-column:2}.bar h2{font-size:22px}}
@@ -145,7 +146,8 @@ tkAdd:'+ Discurso',tkHist:'Historial',tkSugg:'Sugerencias',tkSuggHelp:'Quienes n
 tkKinds:{talk:'Discurso',youth:'Joven orador',testimony:'Testimonio',prayer:'Oración'},
 tpAdd:'+ Tema',tpDlg:'Tema de discurso',tpTitle:'Título',tpDesc:'Descripción',tpDescHelp:'Acepta Markdown: # títulos, **negritas**, *cursivas*, - listas, [texto](https://…). Los enlaces se abren con un clic.',tpPreview:'Vista previa',tpNone:'Todavía no hay temas. Agrega el primero con + Tema.',tpTalks:'discursos',tpTalk1:'discurso',tpNotYet:'Sin asignar todavía',tpLast:'último',tpPick:'Tema de la lista',tpNoPick:'— ninguno —',tpWith:'Discursos con este tema',tpNoTitle:'El tema necesita un título.',tpSearch:'Buscar tema…',waSend:'Enviar por WhatsApp',waSave:'Se guarda el discurso y se abre WhatsApp con el tema.',waNoPhone:'Sin teléfono en Miembros: WhatsApp te deja elegir el contacto.',tkStatuses:{assigned:'Asignado',given:'Dado',declined:'No aceptó'},
  ntTitle:'Notas del obispo',ntHelp:'Privadas: solo tú las ves; los secretarios y los consejeros no.',ntPick:'Elige a un miembro para ver sus notas.',ntProfile:'Información personal',ntProfileHelp:'Lo que quieras recordar de esta persona, aparte de las citas: familia, estudios, trabajo, metas… Se guarda sola.',ntTimeline:'Notas y citas',ntAdd:'+ Nota',ntNote:'Nota',ntAppt:'Cita',ntApptNotes:'Notas del obispo (privadas)',ntApptHelp:'Solo tú ves estas notas.',ntSecNotes:'Notas para la secretaría (las ven todos)',ntDictate:'En el teléfono puedes dictar con el micrófono del teclado.',ntNone:'Todavía no hay notas ni citas.',ntAddAp:'+ Notas',ntAll:'Ver todas sus notas',ntBack:'← Miembros',ntGone:'Cita borrada',ntOpen:'Abrir',ntOne:'nota',ntMany:'notas',ntDlg:'Nota del obispo',
- appts:'Citas',apAdd:'+ Cita',apModes:{upcoming:'Próximas',history:'Historial',hours:'Horario',reasons:'Motivos'},apDlg:'Cita con el obispo',apWho:'Persona',apTime:'Hora',apLen:'Duración',apMin:'min',apReason:'Motivo',apNoReason:'— sin motivo —',apStatus:'Estado',apStatuses:{scheduled:'Programada',done:'Atendida',noshow:'No vino',cancelled:'Cancelada'},
+ rqHelp:'Pedidas por los miembros en la página pública (ysa14.nuvol9.com/cita). Confirma, propone otra hora o rechaza: el botón guarda el cambio y abre el mensaje para la persona, sin el motivo.',rqNew:'Por confirmar',rqWait:'Esperando que la persona acepte la nueva hora',rqTell:'Por avisar',rqNone:'No hay solicitudes por confirmar.',rqApprove:'Confirmar y avisar por {ch}',rqDecline:'Rechazar y avisar',rqOther:'Proponer otra hora…',rqTellBtn:'Avisar por {ch}',rqAgain:'Volver a avisar por {ch}',rqAlready:'Ya le avisé',rqCh:{whatsapp:'WhatsApp',sms:'mensaje',email:'correo'},rqChannel:'Avisar por',rqMsg:'Mensaje de la persona',rqAt:'pedida el',rqPhone:'Teléfono',rqEmail:'Correo',rqNoCh:'— no avisar —',rqChs:{whatsapp:'WhatsApp',sms:'Mensaje de texto',email:'Correo'},rqNotify:'Guardar y avisar por {ch}',rqShare:'Enlace y QR',rqShareTitle:'Página para pedir citas',rqShareHelp:'Compártela por WhatsApp o imprime el cartel con el código QR. Los miembros solo ven horas libres: nadie ve quién viene ni por qué. Cada solicitud espera a que la confirmen aquí.',rqCopy:'Copiar enlace',rqWaShare:'Compartir por WhatsApp',rqPrintQr:'Imprimir cartel con QR',rqShareMsg:'Para pedir una cita con el obispo, escoge un horario aquí:',rqPublic:'Los miembros pueden pedirla en la página pública',rqPrivate:'Solo obispado',
+ appts:'Citas',apAdd:'+ Cita',apModes:{upcoming:'Próximas',requests:'Solicitudes',history:'Historial',hours:'Horario',reasons:'Motivos'},apDlg:'Cita con el obispo',apWho:'Persona',apTime:'Hora',apLen:'Duración',apMin:'min',apReason:'Motivo',apNoReason:'— sin motivo —',apStatus:'Estado',apStatuses:{requested:'Solicitada',proposed:'Otro horario propuesto',scheduled:'Programada',done:'Atendida',noshow:'No vino',cancelled:'Cancelada',declined:'Rechazada'},
  apFree:'Libre',apFreeTimes:'Horas libres',apNoFree:'Ya no quedan horas libres ese día.',apOutside:'Queda fuera del horario de ese día.',apClosedDay:'Ese día el obispo no tiene citas.',apNoHours:'Ese día no es de citas. Puedes guardarla igual, o agregar el día en Horario.',apOverlap:'Se cruza con',apHoursOf:'Horario',apChanged:'Horario cambiado',apExtra:'Día extra',apClosed:'Sin citas este día',apDayBtn:'Horario de este día',apNone:'No hay días de citas en estas semanas. Revisa el Horario.',apMore:'Ver 4 semanas más',apEmptyDay:'Nadie todavía.',apCount1:'cita',apCountN:'citas',apToday:'Hoy',
  apWa:'Recordatorio por WhatsApp',apWaHelp:'Se guarda la cita y se abre WhatsApp con el recordatorio (sin el motivo).',apWaNoPhone:'Sin teléfono en Miembros: WhatsApp te deja elegir el contacto.',
  apDay:'Horario de un día',apDayHelp:'Cambia el horario solo para esta fecha (por ejemplo, desde las 10:00), agrega un día extra o márcalo sin citas.',apStart:'Desde',apEnd:'Hasta',apDayClosed:'Sin citas este día (el obispo no está disponible)',apDayNotes:'Nota',apDayReset:'Volver al horario normal',apAddDay:'+ Cambio de un día',
@@ -179,7 +181,8 @@ tkAdd:'+ Talk',tkHist:'History',tkSugg:'Suggestions',tkSuggHelp:'People who have
 tkKinds:{talk:'Talk',youth:'Youth speaker',testimony:'Testimony',prayer:'Prayer'},
 tpAdd:'+ Topic',tpDlg:'Talk topic',tpTitle:'Title',tpDesc:'Description',tpDescHelp:'Markdown works: # headings, **bold**, *italics*, - lists, [text](https://…). Links open with a click.',tpPreview:'Preview',tpNone:'No topics yet. Add the first one with + Topic.',tpTalks:'talks',tpTalk1:'talk',tpNotYet:'Not assigned yet',tpLast:'last',tpPick:'Topic from the list',tpNoPick:'— none —',tpWith:'Talks with this topic',tpNoTitle:'The topic needs a title.',tpSearch:'Search topics…',waSend:'Send by WhatsApp',waSave:'Saves the talk and opens WhatsApp with the topic.',waNoPhone:'No phone in Members: WhatsApp lets you pick the contact.',tkStatuses:{assigned:'Assigned',given:'Given',declined:'Declined'},
  ntTitle:"Bishop's notes",ntHelp:'Private: only you see them; secretaries and counselors do not.',ntPick:'Pick a member to see their notes.',ntProfile:'Personal information',ntProfileHelp:'What you want to remember about this person, apart from appointments: family, school, work, goals… It saves itself.',ntTimeline:'Notes and appointments',ntAdd:'+ Note',ntNote:'Note',ntAppt:'Appointment',ntApptNotes:"Bishop's notes (private)",ntApptHelp:'Only you see these notes.',ntSecNotes:'Notes for the secretaries (everyone sees them)',ntDictate:'On the phone you can dictate with the keyboard microphone.',ntNone:'No notes or appointments yet.',ntAddAp:'+ Notes',ntAll:'See all their notes',ntBack:'← Members',ntGone:'Appointment deleted',ntOpen:'Open',ntOne:'note',ntMany:'notes',ntDlg:"Bishop's note",
- appts:'Appointments',apAdd:'+ Appointment',apModes:{upcoming:'Upcoming',history:'History',hours:'Hours',reasons:'Reasons'},apDlg:'Appointment with the bishop',apWho:'Person',apTime:'Time',apLen:'Length',apMin:'min',apReason:'Reason',apNoReason:'— no reason —',apStatus:'Status',apStatuses:{scheduled:'Scheduled',done:'Done',noshow:'No-show',cancelled:'Cancelled'},
+ rqHelp:'Asked for by members on the public page (ysa14.nuvol9.com/cita). Confirm, propose another time or decline: the button saves the change and opens the message for the person, without the reason.',rqNew:'To confirm',rqWait:'Waiting for the person to accept the new time',rqTell:'To tell',rqNone:'No requests to confirm.',rqApprove:'Confirm and tell by {ch}',rqDecline:'Decline and tell',rqOther:'Propose another time…',rqTellBtn:'Tell by {ch}',rqAgain:'Tell again by {ch}',rqAlready:'Already told',rqCh:{whatsapp:'WhatsApp',sms:'text',email:'email'},rqChannel:'Tell by',rqMsg:'Their message',rqAt:'asked on',rqPhone:'Phone',rqEmail:'Email',rqNoCh:'— do not tell —',rqChs:{whatsapp:'WhatsApp',sms:'Text message',email:'Email'},rqNotify:'Save and tell by {ch}',rqShare:'Link and QR',rqShareTitle:'Page to ask for appointments',rqShareHelp:'Share it by WhatsApp or print the poster with the QR code. Members only see open times: nobody sees who comes or why. Each request waits until it is confirmed here.',rqCopy:'Copy link',rqWaShare:'Share by WhatsApp',rqPrintQr:'Print poster with QR',rqShareMsg:'Para pedir una cita con el obispo, escoge un horario aquí:',rqPublic:'Members may ask for it on the public page',rqPrivate:'Bishopric only',
+ appts:'Appointments',apAdd:'+ Appointment',apModes:{upcoming:'Upcoming',requests:'Requests',history:'History',hours:'Hours',reasons:'Reasons'},apDlg:'Appointment with the bishop',apWho:'Person',apTime:'Time',apLen:'Length',apMin:'min',apReason:'Reason',apNoReason:'— no reason —',apStatus:'Status',apStatuses:{requested:'Requested',proposed:'Other time proposed',scheduled:'Scheduled',done:'Done',noshow:'No-show',cancelled:'Cancelled',declined:'Declined'},
  apFree:'Free',apFreeTimes:'Free times',apNoFree:'No free time left that day.',apOutside:'Outside that day\'s hours.',apClosedDay:'The bishop has no appointments that day.',apNoHours:'That is not an appointment day. You can still save it, or add the day under Hours.',apOverlap:'Overlaps with',apHoursOf:'Hours',apChanged:'Hours changed',apExtra:'Extra day',apClosed:'No appointments this day',apDayBtn:'Hours this day',apNone:'No appointment days in these weeks. Check the Hours.',apMore:'Show 4 more weeks',apEmptyDay:'Nobody yet.',apCount1:'appointment',apCountN:'appointments',apToday:'Today',
  apWa:'WhatsApp reminder',apWaHelp:'Saves the appointment and opens WhatsApp with the reminder (without the reason).',apWaNoPhone:'No phone in Members: WhatsApp lets you pick the contact.',
  apDay:'Hours on one day',apDayHelp:'Change the hours for this date only (for example, from 10:00), add an extra day, or mark it with no appointments.',apStart:'From',apEnd:'To',apDayClosed:'No appointments this day (the bishop is not available)',apDayNotes:'Note',apDayReset:'Back to the usual hours',apAddDay:'+ One-day change',
@@ -936,7 +939,7 @@ const rsName=r=>r?(lang==='es'?r.nameEs:r.nameEn)||r.nameEs:'';
 const rsSorted=all=>AP.reasons.filter(r=>all||r.active).sort((a,b)=>(a.sort-b.sort)||rsName(a).localeCompare(rsName(b)));
 const apWho=x=>{const m=mById(x.memberId);return m?mFull(m):(x.name||'')};
 // Appointments that take the bishop's time (a cancelled one frees it).
-const apBusy=x=>x.status!=='cancelled';
+const apBusy=x=>x.status!=='cancelled'&&x.status!=='declined';
 // The hours on a date: {start,end} (changed: a one-day change, extra: a day that is not in the weekly hours),
 // {closed:true}, or null when it is not an appointment day.
 function apHours(date){
@@ -980,7 +983,7 @@ function apRow(x){
  const m=mById(x.memberId),r=rsByCode(x.reason),end=minT(tMin(x.time)+(+x.minutes||15)),off=x.status==='cancelled';
  return `<div class="card aprow${off?' off':''}" data-act="apedit" data-id="${esc(x.id)}" role="button" tabindex="0" aria-label="${esc(t('edit')+': '+apWho(x))}">
  <div class="aptime">${esc(fmtT(x.time))}<span>${esc(fmtT(end))}</span></div>
- <div class="who">${avatar(m,'',x.name)}<div><b>${esc(apWho(x)||'—')}</b><div class="meta">${r?`<span class="tag">${esc(rsName(r))}</span> `:''}${x.status&&x.status!=='scheduled'?`<span class="tag alt">${esc(t('apStatuses')[x.status]||x.status)}</span> `:''}${esc(x.minutes||15)} ${esc(t('apMin'))}</div>${x.notes?`<div class="note">${esc(x.notes)}</div>`:''}</div></div></div>`;
+ <div class="who">${avatar(m,'',x.name)}<div><b>${esc(apWho(x)||'—')}</b><div class="meta">${r?`<span class="tag">${esc(rsName(r))}</span> `:''}${x.status&&x.status!=='scheduled'?`<span class="tag ${x.status==='requested'||x.status==='proposed'?'warn':'alt'}">${esc(t('apStatuses')[x.status]||x.status)}</span> `:''}${apToTell(x)?`<span class="tag warn">${esc(t('rqTell'))}</span> `:''}${esc(x.minutes||15)} ${esc(t('apMin'))}</div>${x.notes?`<div class="note">${esc(x.notes)}</div>`:''}</div></div></div>`;
 }
 function apDayCard(date){
  const h=apHours(date),list=apOn(date),busy=list.filter(apBusy).length;
@@ -992,12 +995,13 @@ function apDayCard(date){
  <div class="aplist">${list.length?list.map(apRow).join(''):`<div class="small mut">${esc(t('apEmptyDay'))}</div>`}</div>
  ${gaps?`<div class="apgaps">${gaps}</div>`:''}</div>`;
 }
-function apModeBtns(){return Object.entries(t('apModes')).map(([k,l])=>`<button class="sm ${k===aq.mode?'pri':''}" data-act="apmode" data-id="${k}">${esc(l)}</button>`).join(' ')}
+function apModeBtns(){const n=apReqCount();return Object.entries(t('apModes')).map(([k,l])=>`<button class="sm ${k===aq.mode?'pri':''}" data-act="apmode" data-id="${k}">${esc(l)}${k==='requests'&&n?` <span class="tag warn">${n}</span>`:''}</button>`).join(' ')}
 function rAppts(){
  if(!canAppts){location.hash='#'+VIEWS[0];return}
  const head=extra=>`<div class="bar"><h2>${esc(t('appts'))}</h2><span>${apModeBtns()}</span><span class="sp"></span>${extra||''}</div>`;
  if(aq.mode==='hours')return rApHours(head);
  if(aq.mode==='reasons')return rApReasons(head);
+ if(aq.mode==='requests')return rApRequests(head);
  if(aq.mode==='history'){
   const who=(aq.who||'').toLowerCase(),td=today();
   const past=S.appointments.filter(x=>x.date<td&&(!aq.from||x.date>=aq.from)&&(!aq.to||x.date<=aq.to)&&(!who||(apWho(x)+' '+rsName(rsByCode(x.reason))+' '+(x.notes||'')).toLowerCase().includes(who)));
@@ -1009,7 +1013,7 @@ function rAppts(){
   return;
  }
  const days=apUpcomingDays();
- $('view').innerHTML=`${head(`<button data-act="apprint">${esc(t('apPrint'))}</button>${canWrite?`<button class="pri" data-act="apnew">${esc(t('apAdd'))}</button>`:''}`)}
+ $('view').innerHTML=`${head(`<button data-act="apshare">${esc(t('rqShare'))}</button><button data-act="apprint">${esc(t('apPrint'))}</button>${canWrite?`<button class="pri" data-act="apnew">${esc(t('apAdd'))}</button>`:''}`)}
  ${apLoaded||S.appointments.length?(days.length?`<div class="apdays">${days.map(apDayCard).join('')}</div>`:`<div class="empty">${esc(t('apNone'))}</div>`):`<div class="empty">${esc(t('loading'))}</div>`}
  <div class="bar" style="margin-top:16px"><button data-act="apmore">${esc(t('apMore'))}</button></div>`;
 }
@@ -1037,12 +1041,12 @@ function rApReasons(head){
  const list=rsSorted(aq.rsOff);
  $('view').innerHTML=`${head(`<label class="small"><input type="checkbox" id="rs-off" ${aq.rsOff?'checked':''}> ${esc(t('showInactive'))}</label>${canWrite?`<button class="pri" data-act="apreason">${esc(t('apRsAdd'))}</button>`:''}`)}
  <p class="small mut">${esc(t('apRsHelp'))}</p>
- <div class="cattree">${list.map((r,i)=>`<div class="catrow${r.active?'':' off'}"><span><b>${esc(rsName(r))}</b> <span class="small mut">${esc(lang==='es'?r.nameEn:r.nameEs)}</span> <span class="tag alt">${esc(r.minutes)} ${esc(t('apMin'))}</span>${r.active?'':` <span class="tag warn">${esc(t('inactive'))}</span>`}</span>
+ <div class="cattree">${list.map((r,i)=>`<div class="catrow${r.active?'':' off'}"><span><b>${esc(rsName(r))}</b> <span class="small mut">${esc(lang==='es'?r.nameEn:r.nameEs)}</span> <span class="tag alt">${esc(r.minutes)} ${esc(t('apMin'))}</span>${r.public===false?` <span class="tag">${esc(t('rqPrivate'))}</span>`:''}${r.active?'':` <span class="tag warn">${esc(t('inactive'))}</span>`}</span>
  ${canWrite?`<span class="catbtns">${i>0?`<button class="sm ghost" data-act="aprsmv" data-id="${esc(r.code)}" data-d="-1" aria-label="${esc(t('up'))}">↑</button>`:''}${i<list.length-1?`<button class="sm ghost" data-act="aprsmv" data-id="${esc(r.code)}" data-d="1" aria-label="${esc(t('down'))}">↓</button>`:''}<button class="sm ghost" data-act="apreason" data-id="${esc(r.code)}">${esc(t('edit'))}</button></span>`:''}</div>`).join('')||`<div class="empty">${esc(t('empty'))}</div>`}</div>`;
  $('rs-off').onchange=e=>{aq.rsOff=e.target.checked;rAppts()};
 }
 async function apSaveReasons(list){
- try{const a=await claude.use('appts');for(const r of list)await a.saveReason(r.code,{nameEs:r.nameEs,nameEn:r.nameEn,sort:r.sort,minutes:r.minutes,active:r.active});toast(t('saved'))}
+ try{const a=await claude.use('appts');for(const r of list)await a.saveReason(r.code,{nameEs:r.nameEs,nameEn:r.nameEn,sort:r.sort,minutes:r.minutes,active:r.active,public:r.public!==false});toast(t('saved'))}
  catch(e){toast(apErr(e))}
  await loadAppts();if(view==='appts')rAppts();
 }
@@ -1058,6 +1062,7 @@ function apReasonDlg(code){
  <label class="f">${esc(t('nameEs'))}<input id="rs-es" maxlength="150" value="${esc(r.nameEs)}"></label>
  <label class="f">${esc(t('nameEn'))}<input id="rs-en" maxlength="150" value="${esc(r.nameEn)}"></label>
  <label class="f">${esc(t('apRsMin'))}<input id="rs-min" type="number" min="5" max="240" step="5" value="${esc(r.minutes)}"></label>
+ <label class="small"><input type="checkbox" id="rs-public" ${r.public!==false?'checked':''}> ${esc(t('rqPublic'))}</label>
  ${isNew?'':`<label class="small"><input type="checkbox" id="rs-active" ${r.active?'checked':''}> ${esc(t('active'))}</label>`}</div>
  <div class="row"><span class="sp"></span><button data-act="close">${esc(t('cancel'))}</button><button class="pri" id="rs-save">${esc(t('save'))}</button></div>`;
  openDlg();
@@ -1065,6 +1070,7 @@ function apReasonDlg(code){
   r.nameEs=$('rs-es').value.trim();r.nameEn=$('rs-en').value.trim()||r.nameEs;r.minutes=Math.min(240,Math.max(5,+$('rs-min').value||15));
   if(!r.nameEs){toast(t('err'));return}
   if($('rs-active'))r.active=$('rs-active').checked;
+  r.public=$('rs-public').checked;
   if(isNew)r.sort=(AP.reasons.reduce((n,x)=>Math.max(n,x.sort||0),0))+10;
   closeDlg();apSaveReasons([r]);
  };
@@ -1116,13 +1122,17 @@ function apDlg(id,preset){
  <div id="ap-info" class="small"></div>
  <label class="f">${esc(t(canNotes?'ntSecNotes':'notes'))}<textarea ${ro} id="ap-notes" rows="3" maxlength="2000">${esc(x.notes)}</textarea></label>
  ${canNotes?`<label class="f ntbox">🔒 ${esc(t('ntApptNotes'))}<textarea id="ap-bnotes" rows="6" maxlength="20000">${esc((ntForAp(x.id)||{}).body)}</textarea></label><div class="small mut">${esc(t('ntApptHelp'))} ${esc(t('ntDictate'))}${m?` <a href="#notes" data-act="ntgo" data-id="${esc(m.id)}">${esc(t('ntAll'))}</a>`:''}</div>`:''}
+ <div class="f2" style="margin:0"><label class="f">${esc(t('rqPhone'))}<input ${ro} id="ap-phone" type="tel" maxlength="40" value="${esc(x.phone)}"></label><label class="f">${esc(t('rqEmail'))}<input ${ro} id="ap-email" type="email" maxlength="200" value="${esc(x.email)}"></label><label class="f">${esc(t('rqChannel'))}<select ${ro} id="ap-ch"><option value="">${esc(t('rqNoCh'))}</option>${Object.entries(t('rqChs')).map(([k,l])=>`<option value="${k}" ${k===x.channel?'selected':''}>${esc(l)}</option>`).join('')}</select></label></div>
+ ${x.requested||x.message?`<div class="small">${x.requested?`<span class="tag warn">/cita</span> ${esc(t('rqAt'))} ${esc(new Date(x.requested).toLocaleString(lang==='es'?'es':'en-US',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))}`:''}${x.message?`<div><b>${esc(t('rqMsg'))}:</b> ${esc(x.message)}</div>`:''}</div>`:''}
+ ${x.requested&&canWrite?`<div><a class="abtn pri" id="ap-notify" href="#">…</a></div>`:''}
  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap" id="ap-wa"><a class="wa" id="ap-wasend" href="#" target="_blank" rel="noopener noreferrer" title="${esc(canWrite?t('apWaHelp'):'')}">${esc(t('apWa'))}</a><span class="small mut" id="ap-wanum">${esc(t('apWaNoPhone'))}</span></div></div>
  <div class="row">${id&&canWrite?`<button class="danger" id="ap-del">${esc(t('del'))}</button>`:''}<span class="sp"></span><button data-act="close">${esc(t('cancel'))}</button>${canWrite?`<button class="pri" id="ap-save">${esc(t('save'))}</button>`:''}</div>`;
  $('dlg').classList.add('wide');openDlg();
  const cur=()=>{const nv=$('ap-who').value.trim(),mm=S.members.find(z=>mFull(z).toLowerCase()===nv.toLowerCase()),y={...x};
   y.memberId=mm?mm.id:'';y.name=mm?'':nv;if(!y.memberId)delete y.memberId;if(!y.name)delete y.name;
   y.date=$('ap-date').value;y.time=$('ap-time').value.slice(0,5);y.minutes=+$('ap-len').value||15;y.reason=$('ap-reason').value;if(!y.reason)delete y.reason;
-  y.status=$('ap-status').value;y.notes=$('ap-notes').value;return y};
+  y.status=$('ap-status').value;y.notes=$('ap-notes').value;
+  y.phone=$('ap-phone').value.trim();y.email=$('ap-email').value.trim();y.channel=$('ap-ch').value;['phone','email','channel'].forEach(k=>{if(!y[k])delete y[k]});return y};
  const upd=()=>{const y=cur(),h=y.date?apHours(y.date):null,info=[];
   if(h&&!h.closed)info.push(`<div class="mut">${esc(t('apHoursOf'))}: ${esc(fmtT(h.start))} – ${esc(fmtT(h.end))}</div>`);
   if(y.date&&h&&!h.closed){const fs=apFreeStarts(y.date,y.minutes,x.id);info.push(fs.length?`<div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin-top:4px"><span class="mut">${esc(t('apFreeTimes'))}:</span>${fs.map(n=>`<button type="button" class="sm${minT(n)===y.time?' pri':''}" data-apt="${minT(n)}" ${ro}>${esc(fmtT(minT(n)))}</button>`).join('')}</div>`:`<div class="mut">${esc(t('apNoFree'))}</div>`)}
@@ -1130,7 +1140,8 @@ function apDlg(id,preset){
   $('ap-info').innerHTML=info.join('');
   $('ap-info').querySelectorAll('[data-apt]').forEach(b=>b.onclick=()=>{$('ap-time').value=b.dataset.apt;upd()});
   const m2=mById(y.memberId),num=m2?waNum(m2.phone):null;
-  $('ap-wa').style.display=y.date&&y.time&&(y.memberId||y.name)?'flex':'none';$('ap-wasend').href=`https://wa.me/${num||''}?text=${encodeURIComponent(waApptMsg(y))}`;$('ap-wanum').style.display=num?'none':''};
+  if($('ap-notify')){const ok=apTellable.includes(y.status)&&apChan(y);$('ap-notify').style.display=ok?'':'none';if(ok){$('ap-notify').href=apNoticeHref(y,y.status);$('ap-notify').target=apChan(y)==='whatsapp'?'_blank':'';$('ap-notify').textContent=t('rqNotify').replace('{ch}',t('rqCh')[apChan(y)])}}
+  $('ap-wa').style.display=y.date&&y.time&&(y.memberId||y.name)&&!x.requested?'flex':'none';$('ap-wasend').href=`https://wa.me/${num||''}?text=${encodeURIComponent(waApptMsg(y))}`;$('ap-wanum').style.display=num?'none':''};
  // Picking a reason proposes its usual length, unless the length was changed by hand.
  let lenTouched=!!id;$('ap-len').onchange=()=>{lenTouched=true;upd()};
  $('ap-reason').onchange=e=>{const r=rsByCode(e.target.value);if(r&&!lenTouched){const sel=$('ap-len');if(![...sel.options].some(o=>+o.value===r.minutes))sel.insertAdjacentHTML('beforeend',`<option value="${r.minutes}">${r.minutes} ${esc(t('apMin'))}</option>`);sel.value=String(r.minutes)}upd()};
@@ -1145,6 +1156,8 @@ function apDlg(id,preset){
   if(canNotes&&bn!==null)ntSaveAp(x,bn,done);
   if(close)closeDlg(),render();else setTimeout(()=>{closeDlg();render()},300);return true};
  $('ap-wasend').onclick=e=>{if(canWrite&&!save(false))e.preventDefault()};
+ // Saves with "told about this status" and opens the message by the person's channel.
+ if($('ap-notify'))$('ap-notify').onclick=e=>{const st=$('ap-status').value;const sv=x.notified;x.notified=st;if(!save(false)){x.notified=sv;e.preventDefault()}};
  if($('ap-save'))$('ap-save').onclick=()=>save(true);
  if($('ap-del'))$('ap-del').onclick=e=>{if(e.target.dataset.sure){S.appointments=S.appointments.filter(k=>k.id!==x.id);drop('appointments/'+x.id);closeDlg();render()}else{e.target.dataset.sure=1;e.target.textContent=t('sure')}};
 }
@@ -1252,6 +1265,84 @@ function ntAct(a,el){
  else if(a==='ntap'){const n=ntForAp(id),x=S.appointments.find(k=>k.id===id);if(n)ntDlg(n.id);else if(x)ntDlg(null,{kind:'appointment',appointmentId:id,memberId:x.memberId,date:x.date})}
  else if(a==='ntgo'){closeDlg();nq.member=id;nq.q='';if(location.hash==='#notes')rNotes();else location.hash='#notes'}
 }
+/* ---------- requests from the public page (/cita) ---------- */
+// Members ask on /cita (no sign-in); the request holds its time with status requested. The secretaries confirm it,
+// propose another time (proposed: the person accepts it from their link) or decline it, and tell the person with one
+// tap by the channel the person chose (WhatsApp, text message or email), from the ward's own phone or email.
+const apIsReq=x=>!!x.requested;
+const apTellable=['scheduled','proposed','declined','cancelled'];
+const apToTell=x=>apIsReq(x)&&apTellable.includes(x.status)&&x.notified!==x.status&&(x.date||'')>=today();
+const apReqCount=()=>S.appointments.filter(x=>(x.status==='requested'&&(x.date||'')>=today())||apToTell(x)).length;
+const apChan=x=>x.channel||(x.phone?'whatsapp':x.email?'email':'');
+const apStatusLink=x=>x.token?location.origin+'/cita?t='+x.token:location.origin+'/cita';
+// The message for the status the person is told about. Never the reason.
+function apNoticeMsg(x,status){
+ const m=mById(x.memberId),name=m?(m.pref||(m.given||'').split(' ')[0]||mName(m)).trim():(x.name||'').split(' ')[0];
+ const d=dOf(x.date||''),day=isNaN(d)?(x.date||''):d.toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'}).replace(',','');
+ const n=tMin(x.time),hr=n===null?(x.time||''):new Date(2000,0,1,Math.floor(n/60),n%60).toLocaleTimeString('es',{hour:'numeric',minute:'2-digit',hour12:true});
+ const end=hr.endsWith('.')?'':'.',sign='\n\nSecretaría del Barrio YSA 14';
+ if(status==='scheduled')return `Hola, ${name}.\n\nTu cita con el obispo quedó confirmada para el ${day} a las ${hr}${end}\n\nAquí puedes verla o cancelarla: ${apStatusLink(x)}${sign}`;
+ if(status==='proposed')return `Hola, ${name}.\n\nEl obispo no puede a la hora que pediste. Te proponemos el ${day} a las ${hr}${end}\n\nConfírmala o cancélala aquí: ${apStatusLink(x)}${sign}`;
+ if(status==='declined')return `Hola, ${name}.\n\nNo pudimos darte la cita que pediste para el ${day} a las ${hr}${end} Por favor pide otro horario aquí: ${location.origin}/cita${sign}`;
+ return `Hola, ${name}.\n\nTu cita con el obispo del ${day} a las ${hr} quedó cancelada. Si quieres, pide otra aquí: ${location.origin}/cita${sign}`;
+}
+function apNoticeHref(x,status){
+ const msg=apNoticeMsg(x,status),ch=apChan(x);
+ if(ch==='email')return `mailto:${encodeURIComponent(x.email||'')}?subject=${encodeURIComponent('Tu cita con el obispo')}&body=${encodeURIComponent(msg)}`;
+ if(ch==='sms')return `sms:${String(x.phone||'').replace(/[^\d+]/g,'')}?&body=${encodeURIComponent(msg)}`;
+ return `https://wa.me/${waNum(x.phone)||''}?text=${encodeURIComponent(msg)}`;
+}
+// A link that saves the new status (and that the person was told) and opens the message.
+function apNoticeBtn(x,status,label,cls){
+ const ch=apChan(x);if(!ch)return '';
+ return `<a class="abtn ${cls||''}" data-act="aprq" data-id="${esc(x.id)}" data-b="${esc(status)}" href="${esc(apNoticeHref(x,status))}" ${ch==='whatsapp'?'target="_blank" rel="noopener noreferrer"':''}>${esc(label.replace('{ch}',t('rqCh')[ch]))}</a>`;
+}
+function apContact(x){
+ const bits=[x.phone,x.email].filter(Boolean).map(esc);
+ return `<div class="small mut">${bits.join(' · ')}${apChan(x)?` · ${esc(t('rqChannel'))}: <b>${esc(t('rqCh')[apChan(x)])}</b>`:''}${x.requested?` · ${esc(t('rqAt'))} ${esc(new Date(x.requested).toLocaleDateString(lang==='es'?'es':'en-US',{day:'numeric',month:'short'}))}`:''}</div>${x.message?`<div class="small"><b>${esc(t('rqMsg'))}:</b> ${esc(x.message)}</div>`:''}`;
+}
+function rApRequests(head){
+ const td=today(),by=(a,b)=>(a.date||'').localeCompare(b.date||'')||(a.time||'').localeCompare(b.time||'');
+ const neu=S.appointments.filter(x=>x.status==='requested'&&(x.date||'')>=td).sort(by);
+ const wait=S.appointments.filter(x=>x.status==='proposed'&&apIsReq(x)&&(x.date||'')>=td).sort(by);
+ const tell=S.appointments.filter(apToTell).sort(by);
+ const block=(x,acts)=>`<div class="rqitem"><div class="small mut" style="margin-bottom:4px"><b>${esc(fmtDay(x.date))}</b></div>${apRow(x)}<div class="rqinfo">${apContact(x)}${apWarn(x).map(w=>`<div class="small"><span class="tag warn">!</span> ${esc(w)}</div>`).join('')}<div class="rqacts">${acts}</div></div></div>`;
+ const ro=!canWrite;
+ $('view').innerHTML=`${head(`<button data-act="apshare">${esc(t('rqShare'))}</button>`)}
+ <p class="small mut">${esc(t('rqHelp'))}</p>
+ <h3 class="org">${esc(t('rqNew'))} <span class="small mut">${neu.length}</span></h3>
+ ${neu.length?neu.map(x=>block(x,ro?'':`${apNoticeBtn(x,'scheduled',t('rqApprove'),'pri')}<button class="sm" data-act="apedit" data-id="${esc(x.id)}">${esc(t('rqOther'))}</button>${apNoticeBtn(x,'declined',t('rqDecline'),'danger')}`)).join(''):`<div class="small mut">${esc(t('rqNone'))}</div>`}
+ ${tell.length?`<h3 class="org">${esc(t('rqTell'))} <span class="small mut">${tell.length}</span></h3>${tell.map(x=>block(x,ro?'':`${apNoticeBtn(x,x.status,t('rqTellBtn'),'pri')}<button class="sm ghost" data-act="aprqdone" data-id="${esc(x.id)}">${esc(t('rqAlready'))}</button>`)).join('')}`:''}
+ ${wait.length?`<h3 class="org">${esc(t('rqWait'))} <span class="small mut">${wait.length}</span></h3>${wait.map(x=>block(x,ro?'':`${apNoticeBtn(x,'proposed',t('rqAgain'),'')}<button class="sm" data-act="apedit" data-id="${esc(x.id)}">${esc(t('edit'))}</button>`)).join('')}`:''}`;
+}
+function apSetStatus(id,status){
+ const x=S.appointments.find(k=>k.id===id);if(!x)return;
+ x.status=status;x.notified=status;x.updated=Date.now();put('appointments/'+x.id,strip(x));
+ setTimeout(()=>{if(view==='appts')rAppts()},300);
+}
+// The link to the public page, to share by WhatsApp or print as a poster with the QR code.
+function apShareDlg(){
+ const url=location.origin+'/cita';
+ $('dlg').innerHTML=`<h3>${esc(t('rqShareTitle'))}</h3><p class="small mut" style="margin-top:0">${esc(t('rqShareHelp'))}</p>
+ <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><img src="/brand/cita-qr.png" alt="QR" width="180" height="180" style="border-radius:8px;background:#fff">
+ <div style="display:grid;gap:8px;flex:1;min-width:200px"><input readonly id="sh-url" value="${esc(url)}" aria-label="URL"><button id="sh-copy">${esc(t('rqCopy'))}</button>
+ <a class="wa" href="https://wa.me/?text=${esc(encodeURIComponent(t('rqShareMsg')+' '+url))}" target="_blank" rel="noopener noreferrer">${esc(t('rqWaShare'))}</a><button data-act="apqrprint">${esc(t('rqPrintQr'))}</button></div></div>
+ <div class="row"><span class="sp"></span><button data-act="close">OK</button></div>`;
+ openDlg();
+ $('sh-copy').onclick=()=>navigator.clipboard.writeText(url).then(()=>toast(t('copied')),()=>{$('sh-url').select()});
+}
+function apQrPrint(){
+ const url=location.origin+'/cita',img=location.origin+'/brand/cita-qr.png',crest=location.origin+'/brand/escudo_barrio14_ES_360.png';
+ const html=`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Cita con el obispo</title><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Manrope:wght@400;700;800&display=swap" rel="stylesheet"><style>@page{size:letter;margin:14mm}body{font:16px/1.4 Manrope,Arial,sans-serif;color:#16264A;text-align:center;margin:0}.f{border:3px solid #C9A23A;outline:1px solid #C9A23A;outline-offset:-10px;border-radius:10px;padding:34px 28px;max-width:640px;margin:0 auto}.crest{width:110px}h1{font-family:Cinzel,Georgia,serif;font-size:40px;margin:12px 0 4px;letter-spacing:.03em}h2{font-size:22px;margin:0 0 18px;font-weight:700}.qr{width:330px;height:330px;margin:6px auto}.url{font-size:22px;font-weight:800;margin:10px 0 4px}.how{font-size:17px;margin:4px 0}.en{color:#5b626d;font-size:15px;margin-top:14px}.ward{font-family:Cinzel,Georgia,serif;color:#C9A23A;font-size:18px;margin-top:16px}</style></head><body><div class="f">
+ <img class="crest" src="${crest}" alt=""><h1>Cita con el obispo</h1><h2>Escoge tu horario desde el teléfono</h2>
+ <img class="qr" src="${img}" alt="QR"><div class="url">${esc(url.replace(/^https?:\/\//,''))}</div>
+ <p class="how">Escanea el código con la cámara de tu teléfono, escoge el día y la hora, y la secretaría te confirma por WhatsApp, mensaje o correo.</p>
+ <p class="en">Appointment with the bishop: scan the code, pick a time, and the secretaries confirm it.</p><div class="ward">Barrio YSA 14 de Orem</div></div></body></html>`;
+ const w=window.open('','_blank');if(!w){toast(t('err'));return}
+ w.document.open();w.document.write(html);w.document.close();w.focus();
+ // Waits for the QR and the crest before the print dialog.
+ const imgs=[...w.document.images];Promise.all(imgs.map(i=>i.complete?1:new Promise(r=>{i.onload=i.onerror=r}))).then(()=>setTimeout(()=>w.print(),200));
+}
 // A clean page with the upcoming days and who comes, for the bishop to carry.
 function apPrint(){
  const days=apUpcomingDays().filter(d=>apOn(d).some(apBusy));
@@ -1271,6 +1362,10 @@ function apAct(a,el){
  else if(a==='apreason')apReasonDlg(id||null);
  else if(a==='aprsmv')apReasonMove(id,+el.dataset.d);
  else if(a==='apprint')apPrint();
+ else if(a==='aprq')apSetStatus(id,el.dataset.b);
+ else if(a==='aprqdone'){const x=S.appointments.find(k=>k.id===id);if(x){x.notified=x.status;put('appointments/'+x.id,strip(x));rAppts()}}
+ else if(a==='apshare')apShareDlg();
+ else if(a==='apqrprint')apQrPrint();
 }
 
 /* ---------- birthdays ---------- */
