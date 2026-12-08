@@ -6,7 +6,7 @@ Description: People who can sign in, by the email Cloudflare Access verifies, an
 Dependencies: None
 Author: Andres Sosa (with Claude)
 Created: 2026-11-30 (20261130_1600_CreateYSA_Schema)
-Modified: 2026-11-30 (20261130_1700_AlterYSA_AppUsersSuperAdmin: SuperAdmin role)
+Modified: 2026-12-08 (20261208_1500_AddYSA_MemberNotes: CanReadNotes)
 */
 
 CREATE TABLE [YSA].[AppUsers]
@@ -20,6 +20,8 @@ CREATE TABLE [YSA].[AppUsers]
     -- SuperAdmin (Admin rights, plus managing AppUsers), Admin (bishopric, clerks: read and edit everything) or Member (ward directory only).
     [Role] [varchar](10) NOT NULL CONSTRAINT [DF_AppUsers_Role] DEFAULT ('Member'),
     [LastSignInDate] [datetimeoffset](7) NULL,
+    -- May read and write the bishop's private notes (YSA.MemberNotes), with role SuperAdmin. Added by 20261208_1500_AddYSA_MemberNotes.
+    [CanReadNotes] [bit] NOT NULL CONSTRAINT [DF_AppUsers_CanReadNotes] DEFAULT ((0)),
     [IsActive]     [bit]               NOT NULL CONSTRAINT [DF_AppUsers_IsActive]     DEFAULT ((1)),
     [IsDeleted]    [bit]               NOT NULL CONSTRAINT [DF_AppUsers_IsDeleted]    DEFAULT ((0)),
     [ModifiedDate] [datetimeoffset](7) NOT NULL CONSTRAINT [DF_AppUsers_ModifiedDate] DEFAULT (SYSDATETIMEOFFSET()),

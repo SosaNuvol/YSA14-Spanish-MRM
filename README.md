@@ -50,10 +50,20 @@ The **Citas** tab is for SuperAdmins and Admins only (the bishopric, clerks and 
 - **Motivos**: the reasons, kept like the calling catalog (Spanish and English names, usual length, order, active). Seeded: temple recommend interview, follow-up visit, counseling, tithing declaration, calling interview, other.
 - **Historial**: past appointments, with search and dates.
 
+### The bishop's private notes
+
+The **Notas** tab, and the private box in the Citas dialog, show only for a SuperAdmin whose `YSA.AppUsers.CanReadNotes` is 1 (the bishop). Secretaries, counselors, Leaders and Members never get them: `/api/notes` (`YSA.MemberNotes`, proxy `YSMN`, `MemberNotesFacade`) answers 403 to anyone else, and `/api/me` says `notes: true` only for the bishop.
+
+- **Información personal** (`Kind = 'profile'`): one per member, not tied to an appointment. It saves itself as he types.
+- **Notas** (`Kind = 'note'`): dated notes on a member, outside appointments.
+- **Notas del obispo (privadas)** (`Kind = 'appointment'`): one per appointment, written in the Citas dialog during the appointment. The API ties it to the appointment's member, so the member's page in Notas shows it with the appointment's date, time and reason. The Citas dialog's other box is now "Notas para la secretaría", which everyone with Citas sees.
+- Members has a **Notas del obispo** button on each member, for the bishop only. On a phone he can dictate with the keyboard microphone.
+- **Who may grant it**: only someone who already has it, and only to a SuperAdmin (the Accesos tab shows the checkbox to him alone). Nobody without it can change the role of, or remove, someone who has it. The first grant is a script: `Database/Scripts/admin/Set-NotesAccess.ps1 -Email <email> -Environment Dev|Prod`.
+
 ### Where roles live
 
 - **Who has which role**: `YSA.AppUsers.Role`, one row per email, edited in the Accesos tab. `CK_AppUsers_Role` limits it to `SuperAdmin`, `Admin`, `Leader`, `Member`.
-- **What each role may do**: in code. API: `Roles` and `ICurrentUser` (`Ysa14.Business/Security/CurrentUser.cs`), the policies in `Extensions/ServiceCollectionExtensions.cs` (`Admin`, `CallingsAdmin`, `Programs`, `SuperAdmin`) and the checks in the facades. Page: `public/api-client.js` (role flags) and `boot()` in `public/index.html` (which tabs show).
+- **What each role may do**: in code. API: `Roles` and `ICurrentUser` (`Ysa14.Business/Security/CurrentUser.cs`), the policies in `Extensions/ServiceCollectionExtensions.cs` (`Admin`, `CallingsAdmin`, `Programs`, `Appointments`, `SuperAdmin`; the bishop's notes add the `CanReadNotes` flag on top of `SuperAdmin`) and the checks in the facades. Page: `public/api-client.js` (role flags) and `boot()` in `public/index.html` (which tabs show).
 - **Adding a role**: a migration that widens `CK_AppUsers_Role`, the constant and its rights in the API, the label in `public/access-admin.js`, and what the page hides.
 
 ### Managing access (the bishopric)

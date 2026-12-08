@@ -36,6 +36,8 @@
         Leader: ['Líder', 've y edita todo, menos Llamamientos'],
         Member: ['Miembro', 'solo el directorio del barrio'],
       },
+      notes: 'Notas del obispo',
+      notesHelp: 'Notas del obispo: lee y escribe las notas privadas sobre los miembros y sus citas. Solo quien ya tiene este acceso puede darlo o quitarlo, y solo a alguien del obispado.',
       noTitle: 'Todavía no tienes acceso',
       noBody: 'Entraste como {email}, pero ese correo no está en la lista de la aplicación. Pide a un miembro del obispado que te dé acceso. Ya le aparece tu solicitud; cuando te lo den, vuelve a cargar esta página.',
     },
@@ -71,6 +73,8 @@
         Leader: ['Leader', 'sees and edits everything except Callings'],
         Member: ['Member', 'the ward directory only'],
       },
+      notes: "Bishop's notes",
+      notesHelp: "Bishop's notes: reads and writes the private notes about members and their appointments. Only someone who already has this access can give it or take it away, and only to someone in the bishopric.",
       noTitle: "You don't have access yet",
       noBody: 'You signed in as {email}, but that email is not on the app\'s list. Ask a member of the bishopric to give you access. They can already see your request; once they approve it, reload this page.',
     },
@@ -84,6 +88,7 @@
   let query = '';
   let confirming = null; // email whose "remove" is waiting for a yes
   let me = '';
+  let meNotes = false; // the signed-in person reads the bishop's notes, so they may give that access
   let el = null;
   let ctx = null;
   let loadedAt = 0;
@@ -144,6 +149,13 @@
     const self = u.email === me;
     const name = u.displayName || u.email;
     const seen = u.lastSignIn ? `${esc(t.last)}: ${esc(fmt(u.lastSignIn))}` : esc(t.never);
+    // The bishop's notes: a tag for whoever has it; a switch on bishopric rows for someone who has it (not on their own).
+    const notes =
+      u.active && u.role === 'SuperAdmin' && meNotes && !self
+        ? `<label class="small"><input type="checkbox" data-acc-notes="${esc(u.email)}"${u.notes ? ' checked' : ''}> ${esc(t.notes)}</label>`
+        : u.notes
+          ? `<span class="tag">${esc(t.notes)}</span>`
+          : '';
     let actions;
     if (!u.active) {
       actions = `${roleSelect(u.role || 'Member', `data-acc-role-new="${esc(u.email)}" aria-label="${esc(t.role)}"`)}
@@ -160,7 +172,7 @@
     }
     return `<div class="card acc-row">
       <div class="acc-who"><b>${esc(name)}</b>${u.displayName ? `<span class="mut small">${esc(u.email)}</span>` : ''}<span class="mut small">${seen}</span></div>
-      <div class="acc-acts">${actions}</div>
+      <div class="acc-acts">${notes}${actions}</div>
     </div>`;
   }
 
@@ -185,7 +197,7 @@
     </style>
     <div class="bar"><h2>${esc(t.title)}</h2><input type="search" id="acc-q" placeholder="${esc(t.search)}" aria-label="${esc(t.search)}" value="${esc(query)}"></div>
     <p class="mut">${esc(t.help)}</p>
-    <ul class="small mut acc-role-help">${ROLES.map((k) => `<li><b>${esc(t.roles[k][0])}</b>: ${esc(t.roles[k][1])}</li>`).join('')}</ul>
+    <ul class="small mut acc-role-help">${ROLES.map((k) => `<li><b>${esc(t.roles[k][0])}</b>: ${esc(t.roles[k][1])}</li>`).join('')}<li>${esc(t.notesHelp)}</li></ul>
     <form class="sheet" id="acc-form" style="margin:16px 0" autocomplete="off">
       <b>${esc(t.add)}</b>
       <div class="acc-add">
@@ -236,6 +248,11 @@
   });
   document.addEventListener('change', (e) => {
     const s = e.target;
+    if (el && el.contains(s) && s.dataset.accNotes !== undefined) {
+      const n = (rows || []).find((x) => x.email === s.dataset.accNotes);
+      if (n) save({ email: n.email, displayName: n.displayName || null, role: n.role, active: true, notes: s.checked });
+      return;
+    }
     if (!el || !el.contains(s) || s.dataset.accRole === undefined) return;
     const u = (rows || []).find((x) => x.email === s.dataset.accRole);
     if (u) save({ email: u.email, displayName: u.displayName || null, role: s.value, active: true });
@@ -282,8 +299,10 @@
         try {
           const u = await window.claude.use('user');
           me = (u && u.email) || '';
+          meNotes = !!(u && u.notes);
         } catch (_) {
           me = '';
+          meNotes = false;
         }
         load();
       }

@@ -113,6 +113,8 @@ a.wa{display:inline-flex;align-items:center;min-height:32px;padding:4px 12px;bor
 .status{font-size:13px;color:var(--mut);margin:-8px 0 12px}
 details.arch{margin-top:16px}details.arch summary{cursor:pointer;color:var(--mut);font-weight:600}
 .prow{display:grid;grid-template-columns:minmax(120px,180px) minmax(0,1fr) minmax(0,1fr);gap:6px}
+.nt{display:grid;grid-template-columns:260px minmax(0,1fr);gap:20px;align-items:start}.ntlist{display:grid;gap:8px}.ntlist .aglist{max-height:calc(100vh - 230px);overflow:auto;padding-right:2px}.ntback{display:none;margin-bottom:10px}.ntlist2{display:grid;gap:8px}.ntitem{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--col)}.ntitem.fut{border-style:dashed}.nthead{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px}.nthead .sp{flex:1}.ntitem .md{font-size:14.5px;margin-top:6px}.ntbox textarea{border-color:var(--gold)}
+@media(max-width:800px){.nt{grid-template-columns:1fr}.nt.sel .ntlist{display:none}.nt:not(.sel) #nsheet{display:none}.ntback{display:inline-block}.ntlist .aglist{max-height:none;flex-direction:column;overflow:visible}.ntlist .aglist button{width:100%}}
 @media(max-width:800px){.ag{grid-template-columns:1fr}.aglist{flex-direction:row;overflow-x:auto}.aglist button{flex:none;width:auto}}
 @media(max-width:600px){.prow{grid-template-columns:1fr}.act{grid-template-columns:32px minmax(0,1fr) 36px}.act .who2{grid-column:2}.bar h2{font-size:22px}}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
@@ -142,6 +144,7 @@ const T={es:{
 tkAdd:'+ Discurso',tkHist:'Historial',tkSugg:'Sugerencias',tkSuggHelp:'Quienes no han hablado van primero; luego quien habló hace más tiempo.',tkHide:'Ocultar si habló en los últimos',tkMonths:'meses',tkNone:'no ocultar',tkFrom:'Desde',tkFind:'Buscar',tkTo:'Hasta',tkLast:'Último discurso',tkNever:'Nunca',tk12:'en 12 meses',tkNext:'Asignado para',tkAssign:'Asignar',tkKind:'Tipo',tkTopic:'Tema',tkStatus:'Estado',tkWho:'Orador',tkDlg:'Discurso',tkMemHist:'Discursos y oraciones',tkNoneYet:'Sin discursos ni oraciones registrados.',tkSuggErr:'No se pudieron cargar las sugerencias.',tkModes:{talk:'Discursos',prayer:'Oraciones',topics:'Temas'},tkParts:{opening:'Inicial',closing:'Final'},tkPart:'Oración',prAdd:'+ Oración',prLast:'Última oración',prSuggHelp:'Quienes nunca han orado van primero; luego quien oró hace más tiempo.',prHide:'Ocultar si oró en los últimos',prBySun:'Por domingo',prDlg:'Oración',prNone:'Sin asignar',cat:'Catálogo de llamamientos',catBtn:'Catálogo',catHelp:'Organizaciones, grupos y llamamientos, a cualquier profundidad. Los llamamientos siempre van dentro de un grupo. Nada se borra: desactiva lo que ya no se use.',findCalling:'Buscar llamamiento',findHint:'Escribe para buscar, p. ej. Sociedad de Socorro 2 › Presidencia',choose:'— elegir —',level:'Nivel',needsReview:'Por revisar',reviewHint:'Llamamiento de antes del catálogo. Elige abajo a qué llamamiento corresponde.',pickCalling:'Elige el llamamiento.',addRoot:'+ Organización',addChild:'+ Agregar',group:'Grupo',callingT:'Llamamiento',seats:'Puestos',nameEs:'Nombre (español)',nameEn:'Nombre (inglés)',parent:'Dentro de',topLevel:'(organización, nivel superior)',showInactive:'Mostrar inactivos',active:'Activo',inactive:'Inactivo',up:'Subir',down:'Bajar',otherCallings:'Otros llamamientos',
 tkKinds:{talk:'Discurso',youth:'Joven orador',testimony:'Testimonio',prayer:'Oración'},
 tpAdd:'+ Tema',tpDlg:'Tema de discurso',tpTitle:'Título',tpDesc:'Descripción',tpDescHelp:'Acepta Markdown: # títulos, **negritas**, *cursivas*, - listas, [texto](https://…). Los enlaces se abren con un clic.',tpPreview:'Vista previa',tpNone:'Todavía no hay temas. Agrega el primero con + Tema.',tpTalks:'discursos',tpTalk1:'discurso',tpNotYet:'Sin asignar todavía',tpLast:'último',tpPick:'Tema de la lista',tpNoPick:'— ninguno —',tpWith:'Discursos con este tema',tpNoTitle:'El tema necesita un título.',tpSearch:'Buscar tema…',waSend:'Enviar por WhatsApp',waSave:'Se guarda el discurso y se abre WhatsApp con el tema.',waNoPhone:'Sin teléfono en Miembros: WhatsApp te deja elegir el contacto.',tkStatuses:{assigned:'Asignado',given:'Dado',declined:'No aceptó'},
+ ntTitle:'Notas del obispo',ntHelp:'Privadas: solo tú las ves; los secretarios y los consejeros no.',ntPick:'Elige a un miembro para ver sus notas.',ntProfile:'Información personal',ntProfileHelp:'Lo que quieras recordar de esta persona, aparte de las citas: familia, estudios, trabajo, metas… Se guarda sola.',ntTimeline:'Notas y citas',ntAdd:'+ Nota',ntNote:'Nota',ntAppt:'Cita',ntApptNotes:'Notas del obispo (privadas)',ntApptHelp:'Solo tú ves estas notas.',ntSecNotes:'Notas para la secretaría (las ven todos)',ntDictate:'En el teléfono puedes dictar con el micrófono del teclado.',ntNone:'Todavía no hay notas ni citas.',ntAddAp:'+ Notas',ntAll:'Ver todas sus notas',ntBack:'← Miembros',ntGone:'Cita borrada',ntOpen:'Abrir',ntOne:'nota',ntMany:'notas',ntDlg:'Nota del obispo',
  appts:'Citas',apAdd:'+ Cita',apModes:{upcoming:'Próximas',history:'Historial',hours:'Horario',reasons:'Motivos'},apDlg:'Cita con el obispo',apWho:'Persona',apTime:'Hora',apLen:'Duración',apMin:'min',apReason:'Motivo',apNoReason:'— sin motivo —',apStatus:'Estado',apStatuses:{scheduled:'Programada',done:'Atendida',noshow:'No vino',cancelled:'Cancelada'},
  apFree:'Libre',apFreeTimes:'Horas libres',apNoFree:'Ya no quedan horas libres ese día.',apOutside:'Queda fuera del horario de ese día.',apClosedDay:'Ese día el obispo no tiene citas.',apNoHours:'Ese día no es de citas. Puedes guardarla igual, o agregar el día en Horario.',apOverlap:'Se cruza con',apHoursOf:'Horario',apChanged:'Horario cambiado',apExtra:'Día extra',apClosed:'Sin citas este día',apDayBtn:'Horario de este día',apNone:'No hay días de citas en estas semanas. Revisa el Horario.',apMore:'Ver 4 semanas más',apEmptyDay:'Nadie todavía.',apCount1:'cita',apCountN:'citas',apToday:'Hoy',
  apWa:'Recordatorio por WhatsApp',apWaHelp:'Se guarda la cita y se abre WhatsApp con el recordatorio (sin el motivo).',apWaNoPhone:'Sin teléfono en Miembros: WhatsApp te deja elegir el contacto.',
@@ -175,6 +178,7 @@ pgReady:'Marcar listo para revisión',pgApprove:'Aprobar',pgReopen:'Reabrir',pgB
 tkAdd:'+ Talk',tkHist:'History',tkSugg:'Suggestions',tkSuggHelp:'People who have never spoken come first, then whoever spoke longest ago.',tkHide:'Hide if they spoke in the last',tkMonths:'months',tkNone:'don\'t hide',tkFrom:'From',tkFind:'Search',tkTo:'To',tkLast:'Last talk',tkNever:'Never',tk12:'in 12 months',tkNext:'Assigned for',tkAssign:'Assign',tkKind:'Kind',tkTopic:'Topic',tkStatus:'Status',tkWho:'Speaker',tkDlg:'Talk',tkMemHist:'Talks and prayers',tkNoneYet:'No talks or prayers recorded.',tkSuggErr:'Could not load the suggestions.',tkModes:{talk:'Talks',prayer:'Prayers',topics:'Topics'},tkParts:{opening:'Opening',closing:'Closing'},tkPart:'Prayer',prAdd:'+ Prayer',prLast:'Last prayer',prSuggHelp:'People who have never prayed come first, then whoever prayed longest ago.',prHide:'Hide if they prayed in the last',prBySun:'By Sunday',prDlg:'Prayer',prNone:'Not assigned',cat:'Calling catalog',catBtn:'Catalog',catHelp:'Organizations, groups and callings, at any depth. Callings always sit inside a group. Nothing is deleted: deactivate what is no longer used.',findCalling:'Find a calling',findHint:'Type to search, e.g. Relief Society 2 › Presidency',choose:'— choose —',level:'Level',needsReview:'Needs review',reviewHint:'A calling from before the catalog. Pick below which calling it is.',pickCalling:'Pick the calling.',addRoot:'+ Organization',addChild:'+ Add',group:'Group',callingT:'Calling',seats:'Seats',nameEs:'Name (Spanish)',nameEn:'Name (English)',parent:'Inside',topLevel:'(organization, top level)',showInactive:'Show inactive',active:'Active',inactive:'Inactive',up:'Move up',down:'Move down',otherCallings:'Other callings',
 tkKinds:{talk:'Talk',youth:'Youth speaker',testimony:'Testimony',prayer:'Prayer'},
 tpAdd:'+ Topic',tpDlg:'Talk topic',tpTitle:'Title',tpDesc:'Description',tpDescHelp:'Markdown works: # headings, **bold**, *italics*, - lists, [text](https://…). Links open with a click.',tpPreview:'Preview',tpNone:'No topics yet. Add the first one with + Topic.',tpTalks:'talks',tpTalk1:'talk',tpNotYet:'Not assigned yet',tpLast:'last',tpPick:'Topic from the list',tpNoPick:'— none —',tpWith:'Talks with this topic',tpNoTitle:'The topic needs a title.',tpSearch:'Search topics…',waSend:'Send by WhatsApp',waSave:'Saves the talk and opens WhatsApp with the topic.',waNoPhone:'No phone in Members: WhatsApp lets you pick the contact.',tkStatuses:{assigned:'Assigned',given:'Given',declined:'Declined'},
+ ntTitle:"Bishop's notes",ntHelp:'Private: only you see them; secretaries and counselors do not.',ntPick:'Pick a member to see their notes.',ntProfile:'Personal information',ntProfileHelp:'What you want to remember about this person, apart from appointments: family, school, work, goals… It saves itself.',ntTimeline:'Notes and appointments',ntAdd:'+ Note',ntNote:'Note',ntAppt:'Appointment',ntApptNotes:"Bishop's notes (private)",ntApptHelp:'Only you see these notes.',ntSecNotes:'Notes for the secretaries (everyone sees them)',ntDictate:'On the phone you can dictate with the keyboard microphone.',ntNone:'No notes or appointments yet.',ntAddAp:'+ Notes',ntAll:'See all their notes',ntBack:'← Members',ntGone:'Appointment deleted',ntOpen:'Open',ntOne:'note',ntMany:'notes',ntDlg:"Bishop's note",
  appts:'Appointments',apAdd:'+ Appointment',apModes:{upcoming:'Upcoming',history:'History',hours:'Hours',reasons:'Reasons'},apDlg:'Appointment with the bishop',apWho:'Person',apTime:'Time',apLen:'Length',apMin:'min',apReason:'Reason',apNoReason:'— no reason —',apStatus:'Status',apStatuses:{scheduled:'Scheduled',done:'Done',noshow:'No-show',cancelled:'Cancelled'},
  apFree:'Free',apFreeTimes:'Free times',apNoFree:'No free time left that day.',apOutside:'Outside that day\'s hours.',apClosedDay:'The bishop has no appointments that day.',apNoHours:'That is not an appointment day. You can still save it, or add the day under Hours.',apOverlap:'Overlaps with',apHoursOf:'Hours',apChanged:'Hours changed',apExtra:'Extra day',apClosed:'No appointments this day',apDayBtn:'Hours this day',apNone:'No appointment days in these weeks. Check the Hours.',apMore:'Show 4 more weeks',apEmptyDay:'Nobody yet.',apCount1:'appointment',apCountN:'appointments',apToday:'Today',
  apWa:'WhatsApp reminder',apWaHelp:'Saves the appointment and opens WhatsApp with the reminder (without the reason).',apWaNoPhone:'No phone in Members: WhatsApp lets you pick the contact.',
@@ -222,8 +226,8 @@ const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
 const fmtD=s=>{if(!s)return'';const d=new Date(s+'T12:00:00');return isNaN(d)?s:d.toLocaleDateString(lang==='es'?'es':'en-US',{day:'numeric',month:'short',year:'numeric'})};
-const S={members:[],callings:[],missionaries:[],converts:[],agendas:[],talks:[],programs:[],topics:[],appointments:[]};
-const COLS=['members','callings','missionaries','converts','agendas','talks','programs','topics','appointments'];
+const S={members:[],callings:[],missionaries:[],converts:[],agendas:[],talks:[],programs:[],topics:[],appointments:[],notes:[]};
+const COLS=['members','callings','missionaries','converts','agendas','talks','programs','topics','appointments','notes'];
 let db=null,assets=null,canWrite=true,view='agendas',agId=null,q={},filt='all',draft=null,saveT=null,editingAg=false;
 const loaded={};
 function toast(m){const e=$('toast');e.textContent=m;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),1800)}
@@ -232,7 +236,7 @@ function put(path,data){if(!db||!canWrite)return Promise.resolve();chains[path]=
 function drop(path){if(!db||!canWrite)return;chains[path]=(chains[path]||Promise.resolve()).then(()=>db.doc(path).delete()).catch(()=>toast(t('err')))}
 const strip=o=>{const c={...o};delete c.id;return c};
 // New rows get a proxy id (Prefix:PartKey:GUID) the API accepts; prefixes are in Database/ProxyID-PrefixRegistry.md.
-const PFX={agendas:'YSAG',callings:'YSCA',missionaries:'YSMC',converts:'YSNC',members:'YSME',talks:'YSTK',programs:'YSSP',topics:'YSTT',appointments:'YSAP'};
+const PFX={agendas:'YSAG',callings:'YSCA',missionaries:'YSMC',converts:'YSNC',members:'YSME',talks:'YSTK',programs:'YSSP',topics:'YSTT',appointments:'YSAP',notes:'YSMN'};
 const uid=k=>{const g=crypto.randomUUID();return PFX[k]+':P'+String(Math.abs(parseInt(g.slice(0,8),16)|0)%1000).padStart(3,'0')+':'+g};
 const mById=id=>S.members.find(m=>m.id===id);
 const mName=m=>m?(m.pref||((m.given||'').split(' ')[0]+' '+(m.surname||'').split(' ')[0])).trim():'';
@@ -252,7 +256,7 @@ function shell(){
  $('dl-pos').innerHTML=t('pos').map(p=>`<option value="${esc(p)}">`).join('');
  document.title=(lang==='es'?'Obispado':'Bishopric')+' YSA 14';
 }
-function render(){shell();if(EXT[view])return EXT[view].render($('view'),{lang,esc,toast});({agendas:rAgendas,callings:()=>rBoard('callings'),missionaries:()=>rBoard('missionaries'),converts:()=>rBoard('converts'),talks:rTalks,programs:rPrograms,directory:rDir,members:rMembers,birthdays:rBirthdays,catalog:rCatalog,appts:rAppts})[view]()}
+function render(){shell();if(EXT[view])return EXT[view].render($('view'),{lang,esc,toast});({agendas:rAgendas,callings:()=>rBoard('callings'),missionaries:()=>rBoard('missionaries'),converts:()=>rBoard('converts'),talks:rTalks,programs:rPrograms,directory:rDir,members:rMembers,birthdays:rBirthdays,catalog:rCatalog,appts:rAppts,notes:rNotes})[view]()}
 function route(){const h=location.hash.slice(1);view=VIEWS.includes(h)||(h==='catalog'&&canWrite&&VIEWS.includes('callings'))?h:VIEWS[0];editingAg=false;if(pgT)savePg(true);editingPg=false;render()}
 
 /* ---------- agendas ---------- */
@@ -896,7 +900,7 @@ function memDlg(id){
  <h4 class="sec">${esc(t('addr'))}</h4><div class="f2" style="margin:0">${['street1','street2','city','state','postalCode','country'].map(k=>`<label class="f">${esc(t(k==='postalCode'?'postal':k))}<input ${ro} id="m-a-${k}" value="${esc((m.address||{})[k])}"></label>`).join('')}</div>
  <label class="f">${esc(t('notes'))}<textarea ${ro} id="m-notes" rows="3">${esc(m.notes)}</textarea></label>
  ${id?`<h4 class="sec">${esc(t('tkMemHist'))}</h4>${talksOf(m.id).length?`<div class="small">${talksOf(m.id).map(x=>`<div>${esc(fmtD(x.date))} · ${esc(tkLabel(x))} · ${esc(t('tkStatuses')[x.status]||x.status)}${x.topic?' · '+esc(x.topic):''}</div>`).join('')}</div>`:`<div class="small mut">${esc(t('tkNoneYet'))}</div>`}`:''}</div>
- <div class="row">${id&&canWrite?`<button class="danger" id="m-del">${esc(t('del'))}</button>`:''}<span class="sp"></span><button data-act="close">${esc(t('cancel'))}</button>${canWrite?`<button class="pri" id="m-save">${esc(t('save'))}</button>`:''}</div>`;
+ <div class="row">${id&&canNotes?`<button data-act="ntgo" data-id="${esc(m.id)}">🔒 ${esc(t('ntTitle'))}</button>`:''}${id&&canWrite?`<button class="danger" id="m-del">${esc(t('del'))}</button>`:''}<span class="sp"></span><button data-act="close">${esc(t('cancel'))}</button>${canWrite?`<button class="pri" id="m-save">${esc(t('save'))}</button>`:''}</div>`;
  openDlg();
  if($('m-file'))$('m-file').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const blob=await shrink(file);const r=await assets.upload(blob);const old=m.photo;m.photo=r.id;$('m-av').innerHTML=avatar(m,'xl');if(old)try{await assets.delete(old)}catch(_){}}catch(err){toast(t('err'))}};
  if($('m-rm'))$('m-rm').onclick=async()=>{const old=m.photo;delete m.photo;$('m-av').innerHTML=avatar(m,'xl');if(old)try{await assets.delete(old)}catch(_){}};
@@ -1110,7 +1114,8 @@ function apDlg(id,preset){
  <label class="f">${esc(t('apReason'))}<select ${ro} id="ap-reason"><option value="">${esc(t('apNoReason'))}</option>${rs.map(r=>`<option value="${esc(r.code)}" ${r.code===x.reason?'selected':''}>${esc(rsName(r))}</option>`).join('')}</select></label>
  <div class="f2" style="margin:0"><label class="f">${esc(t('date'))}<input ${ro} type="date" id="ap-date" value="${esc(x.date)}"></label><label class="f">${esc(t('apTime'))}<input ${ro} type="time" step="300" id="ap-time" value="${esc(x.time)}"></label><label class="f">${esc(t('apLen'))}<select ${ro} id="ap-len">${lens.map(n=>`<option value="${n}" ${n===(+x.minutes||15)?'selected':''}>${n} ${esc(t('apMin'))}</option>`).join('')}</select></label><label class="f">${esc(t('apStatus'))}<select ${ro} id="ap-status">${Object.entries(t('apStatuses')).map(([k,l])=>`<option value="${k}" ${k===(x.status||'scheduled')?'selected':''}>${esc(l)}</option>`).join('')}</select></label></div>
  <div id="ap-info" class="small"></div>
- <label class="f">${esc(t('notes'))}<textarea ${ro} id="ap-notes" rows="3" maxlength="2000">${esc(x.notes)}</textarea></label>
+ <label class="f">${esc(t(canNotes?'ntSecNotes':'notes'))}<textarea ${ro} id="ap-notes" rows="3" maxlength="2000">${esc(x.notes)}</textarea></label>
+ ${canNotes?`<label class="f ntbox">🔒 ${esc(t('ntApptNotes'))}<textarea id="ap-bnotes" rows="6" maxlength="20000">${esc((ntForAp(x.id)||{}).body)}</textarea></label><div class="small mut">${esc(t('ntApptHelp'))} ${esc(t('ntDictate'))}${m?` <a href="#notes" data-act="ntgo" data-id="${esc(m.id)}">${esc(t('ntAll'))}</a>`:''}</div>`:''}
  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap" id="ap-wa"><a class="wa" id="ap-wasend" href="#" target="_blank" rel="noopener noreferrer" title="${esc(canWrite?t('apWaHelp'):'')}">${esc(t('apWa'))}</a><span class="small mut" id="ap-wanum">${esc(t('apWaNoPhone'))}</span></div></div>
  <div class="row">${id&&canWrite?`<button class="danger" id="ap-del">${esc(t('del'))}</button>`:''}<span class="sp"></span><button data-act="close">${esc(t('cancel'))}</button>${canWrite?`<button class="pri" id="ap-save">${esc(t('save'))}</button>`:''}</div>`;
  $('dlg').classList.add('wide');openDlg();
@@ -1132,14 +1137,120 @@ function apDlg(id,preset){
  $('ap-date').onchange=()=>{if(!id){const f=apFreeStarts($('ap-date').value,+$('ap-len').value||15,x.id);if(f.length&&!f.includes(tMin($('ap-time').value)))$('ap-time').value=minT(f[0])}upd()};
  $('ap-body').oninput=upd;upd();
  const save=close=>{
-  const y=cur();
+  const y=cur(),bn=$('ap-bnotes')?$('ap-bnotes').value:null;
   if(!(y.memberId||y.name)||!y.date||tMin(y.time)===null){toast(t('apBadTime'));return false}
   y.updated=Date.now();Object.keys(x).forEach(k=>delete x[k]);Object.assign(x,y);
-  const i=S.appointments.findIndex(k=>k.id===x.id);if(i>=0)S.appointments[i]={...x};else S.appointments.push({...x});put('appointments/'+x.id,strip(x));
+  const i=S.appointments.findIndex(k=>k.id===x.id);if(i>=0)S.appointments[i]={...x};else S.appointments.push({...x});const done=put('appointments/'+x.id,strip(x));
+  // The bishop's private note goes after the appointment, so the API finds the appointment.
+  if(canNotes&&bn!==null)ntSaveAp(x,bn,done);
   if(close)closeDlg(),render();else setTimeout(()=>{closeDlg();render()},300);return true};
  $('ap-wasend').onclick=e=>{if(canWrite&&!save(false))e.preventDefault()};
  if($('ap-save'))$('ap-save').onclick=()=>save(true);
  if($('ap-del'))$('ap-del').onclick=e=>{if(e.target.dataset.sure){S.appointments=S.appointments.filter(k=>k.id!==x.id);drop('appointments/'+x.id);closeDlg();render()}else{e.target.dataset.sure=1;e.target.textContent=t('sure')}};
+}
+/* ---------- the bishop's private notes (only a SuperAdmin with notes access) ---------- */
+// YSA.MemberNotes: per member one "Información personal" (kind profile) and any number of dated notes (kind note),
+// and per appointment one note (kind appointment), which the API ties to the appointment's member. The API refuses
+// everyone without YSA.AppUsers.CanReadNotes, so secretaries and counselors never get these, not even in the network.
+let canNotes=false,ntT=null;
+const nq={member:null,q:''};
+const ntProfile=mid=>S.notes.find(n=>n.kind==='profile'&&n.memberId===mid);
+const ntForAp=aid=>S.notes.find(n=>n.kind==='appointment'&&n.appointmentId===aid);
+const ntCount=mid=>S.notes.filter(n=>n.memberId===mid&&n.kind!=='profile'&&(n.body||'').trim()).length;
+const ntLast=mid=>S.notes.filter(n=>n.memberId===mid&&(n.body||'').trim()).reduce((d,n)=>(n.date||'')>d?n.date:d,'');
+// Saves one note: the page keeps it at once, the API gets it in order (the appointment first, when one is passed).
+function ntPut(n,after){
+ n.updated=Date.now();const i=S.notes.findIndex(k=>k.id===n.id);if(i>=0)S.notes[i]={...n};else S.notes.push({...n});
+ const body=strip(n);delete body.updated;if(n.kind==='appointment')delete body.memberId;
+ return (after||Promise.resolve()).then(()=>put('notes/'+n.id,body));
+}
+function ntDrop(id,after){S.notes=S.notes.filter(k=>k.id!==id);(after||Promise.resolve()).then(()=>drop('notes/'+id))}
+// The appointment's private note, from the appointment dialog: kept, changed, or removed when emptied.
+function ntSaveAp(x,body,after){
+ const n=ntForAp(x.id),txt=(body||'').trim();
+ if(n){if((n.body||'')===body)return;if(!txt){ntDrop(n.id,after);return}ntPut({...n,body,memberId:x.memberId},after);return}
+ if(txt)ntPut({id:uid('notes'),kind:'appointment',appointmentId:x.id,memberId:x.memberId,date:x.date,body},after);
+}
+function ntSaveProfile(mid,body){
+ const n=ntProfile(mid);
+ if(n){if((n.body||'')!==body)ntPut({...n,body})}
+ else if(body.trim())ntPut({id:uid('notes'),kind:'profile',memberId:mid,date:today(),body});
+}
+function ntApLine(x){
+ const r=rsByCode(x.reason);
+ return [fmtT(x.time),r?rsName(r):'',x.status&&x.status!=='scheduled'?(t('apStatuses')[x.status]||x.status):''].filter(Boolean).join(' · ');
+}
+// The member's timeline: dated notes, and the appointments (with their notes), newest first.
+function ntItems(mid){
+ const out=[];
+ S.notes.filter(n=>n.memberId===mid&&n.kind==='note').forEach(n=>out.push({date:n.date||'',time:'',n}));
+ S.appointments.filter(x=>x.memberId===mid).forEach(x=>{const n=ntForAp(x.id);if(x.status!=='cancelled'||n)out.push({date:x.date||'',time:x.time||'',x,n})});
+ S.notes.filter(n=>n.memberId===mid&&n.kind==='appointment'&&!S.appointments.some(x=>x.id===n.appointmentId)).forEach(n=>out.push({date:n.date||'',time:'',n,gone:true}));
+ return out.sort((a,b)=>b.date.localeCompare(a.date)||b.time.localeCompare(a.time));
+}
+function ntItem(it){
+ const n=it.n,x=it.x,body=n&&(n.body||'').trim();
+ const tag=x?`<span class="tag">${esc(t('ntAppt'))}</span> <span class="small mut">${esc(ntApLine(x))}</span>`:it.gone?`<span class="tag warn">${esc(t('ntGone'))}</span>`:`<span class="tag alt">${esc(t('ntNote'))}</span>`;
+ const btn=x?`<button class="sm ghost" data-act="ntap" data-id="${esc(x.id)}">${esc(t(body?'edit':'ntAddAp'))}</button>`:`<button class="sm ghost" data-act="ntedit" data-id="${esc(n.id)}">${esc(t(it.gone?'ntOpen':'edit'))}</button>`;
+ return `<div class="ntitem${x&&x.date>today()?' fut':''}"><div class="nthead"><b>${esc(fmtD(it.date))}</b> ${tag}<span class="sp"></span>${btn}</div>${body?`<div class="md">${md(n.body)}</div>`:''}</div>`;
+}
+function rNotes(){
+ if(!canNotes){location.hash='#'+VIEWS[0];return}
+ const srch=(nq.q||'').toLowerCase();
+ let ms=S.members.map(m=>({m,c:ntCount(m.id),p:!!(ntProfile(m.id)&&(ntProfile(m.id).body||'').trim()),l:ntLast(m.id)}));
+ if(srch)ms=ms.filter(o=>(mFull(o.m)+' '+(o.m.pref||'')).toLowerCase().includes(srch));
+ ms.sort((a,b)=>(b.l?1:0)-(a.l?1:0)||b.l.localeCompare(a.l)||mFull(a.m).localeCompare(mFull(b.m)));
+ if(nq.member&&!mById(nq.member))nq.member=null;
+ const m=nq.member?mById(nq.member):null;
+ $('view').innerHTML=`<div class="bar"><h2>${esc(t('ntTitle'))}</h2><span class="small mut">🔒 ${esc(t('ntHelp'))}</span></div>
+ <div class="nt${m?' sel':''}"><div class="ntlist"><input type="search" id="srch" placeholder="${esc(t('search'))}" value="${esc(nq.q)}" aria-label="${esc(t('search'))}">
+ <div class="aglist">${ms.map(o=>`<button data-act="ntpick" data-id="${esc(o.m.id)}" class="${m&&o.m.id===m.id?'on':''}"><b>${esc(mFull(o.m))}</b><span class="small mut">${o.c?`${o.c} ${esc(t(o.c===1?'ntOne':'ntMany'))} · ${esc(fmtD(o.l))}`:o.p?esc(t('ntProfile')):'—'}</span></button>`).join('')||`<div class="small mut">${esc(t('empty'))}</div>`}</div></div>
+ <div id="nsheet">${m?ntSheet(m):`<div class="empty">${esc(t('ntPick'))}</div>`}</div></div>`;
+ const s=$('srch');s.oninput=()=>{nq.q=s.value;const p=s.selectionStart;rNotes();const k=$('srch');k.focus();k.setSelectionRange(p,p)};
+ const pf=$('nt-profile');
+ if(pf)pf.oninput=()=>{clearTimeout(ntT);const mid=m.id;ntT=setTimeout(()=>{ntT=null;ntSaveProfile(mid,pf.value);$('nt-pstat').textContent=t('saved')},800);$('nt-pstat').textContent=''};
+}
+function ntSheet(m){
+ const p=ntProfile(m.id),cs=activeCallings(m.id),items=ntItems(m.id);
+ const info=[m.phone,m.email,m.age?m.age+' '+(lang==='es'?'años':'yrs'):'',cs.length?cs.map(posName).join(', '):''].filter(Boolean).join(' · ');
+ return `<div class="sheet"><button class="sm ghost ntback" data-act="ntpick" data-id="">${esc(t('ntBack'))}</button>
+ <div style="display:flex;gap:12px;align-items:center">${avatar(m,'lg')}<div><h3 style="margin:0">${esc(mFull(m))}</h3><div class="small mut">${esc(info)}</div></div></div>
+ <h4 class="sec">${esc(t('ntProfile'))}</h4><p class="small mut" style="margin:0 0 6px">${esc(t('ntProfileHelp'))}</p>
+ <textarea id="nt-profile" rows="6" maxlength="20000" aria-label="${esc(t('ntProfile'))}">${esc(p?p.body:'')}</textarea><div class="small mut" id="nt-pstat" aria-live="polite" style="min-height:1.4em"></div>
+ <div class="bar" style="margin:14px 0 6px"><h4 class="sec" style="margin:0;flex:1">${esc(t('ntTimeline'))}</h4><button class="pri sm" data-act="ntnew" data-id="${esc(m.id)}">${esc(t('ntAdd'))}</button></div>
+ ${items.length?`<div class="ntlist2">${items.map(ntItem).join('')}</div>`:`<div class="small mut">${esc(t('ntNone'))}</div>`}
+ <p class="small mut" style="margin-top:14px">🎙️ ${esc(t('ntDictate'))}</p></div>`;
+}
+// A dated note (kind note), or the private note of an appointment (kind appointment).
+function ntDlg(id,preset){
+ const n=id?{...S.notes.find(k=>k.id===id)}:{id:uid('notes'),kind:'note',date:today(),body:'',...(preset||{})};
+ if(!n.id)return;
+ const x=n.kind==='appointment'?S.appointments.find(k=>k.id===n.appointmentId):null,gone=n.kind==='appointment'&&!x;
+ const who=mById(n.memberId||(x&&x.memberId));
+ const ro=gone?'disabled':'';
+ $('dlg').innerHTML=`<h3>${esc(t(n.kind==='appointment'?'ntApptNotes':'ntDlg'))}</h3>
+ <div class="small mut" style="margin-bottom:10px">${esc(who?mFull(who):(x&&x.name)||'')}${x?' · '+esc(fmtD(x.date))+' · '+esc(ntApLine(x)):''}${gone?' · '+esc(t('ntGone')):''}</div>
+ <div style="display:grid;gap:10px">${n.kind==='note'?`<label class="f">${esc(t('date'))}<input type="date" id="nt-date" value="${esc(n.date)}"></label>`:''}
+ <label class="f">${esc(t('notes'))}<textarea ${ro} id="nt-body" rows="12" maxlength="20000">${esc(n.body)}</textarea></label>
+ <div class="small mut">🔒 ${esc(t('ntApptHelp'))} 🎙️ ${esc(t('ntDictate'))}</div></div>
+ <div class="row">${id?`<button class="danger" id="nt-del">${esc(t('del'))}</button>`:''}<span class="sp"></span><button data-act="close">${esc(t('cancel'))}</button>${gone?'':`<button class="pri" id="nt-save">${esc(t('save'))}</button>`}</div>`;
+ $('dlg').classList.add('wide');openDlg();
+ if($('nt-save'))$('nt-save').onclick=()=>{
+  const body=$('nt-body').value;
+  if(n.kind==='appointment'){ntSaveAp(x,body);closeDlg();render();return}
+  n.date=$('nt-date').value||today();
+  if(!body.trim()){if(id)ntDrop(id);closeDlg();render();return}
+  n.body=body;ntPut(n);closeDlg();render();
+ };
+ if($('nt-del'))$('nt-del').onclick=e=>{if(e.target.dataset.sure){ntDrop(n.id);closeDlg();render()}else{e.target.dataset.sure=1;e.target.textContent=t('sure')}};
+}
+function ntAct(a,el){
+ const id=el.dataset.id;
+ if(a==='ntpick'){if(ntT){clearTimeout(ntT);ntT=null;const pf=$('nt-profile');if(pf&&nq.member)ntSaveProfile(nq.member,pf.value)}nq.member=id||null;rNotes();window.scrollTo(0,0)}
+ else if(a==='ntnew')ntDlg(null,{memberId:id});
+ else if(a==='ntedit')ntDlg(id);
+ else if(a==='ntap'){const n=ntForAp(id),x=S.appointments.find(k=>k.id===id);if(n)ntDlg(n.id);else if(x)ntDlg(null,{kind:'appointment',appointmentId:id,memberId:x.memberId,date:x.date})}
+ else if(a==='ntgo'){closeDlg();nq.member=id;nq.q='';if(location.hash==='#notes')rNotes();else location.hash='#notes'}
 }
 // A clean page with the upcoming days and who comes, for the bishop to carry.
 function apPrint(){
@@ -1247,6 +1358,7 @@ document.addEventListener('click',e=>{
  else if(a==='rel'){const o=S.callings.find(x=>x.id===id);if(!o)return;o.relPending=true;put('callings/'+o.id,strip(o));const r={id:uid('callings'),kind:'release',stage:'proposed',linked:o.id,memberId:o.memberId,name:o.name,position:o.position,org:o.org,nodeCode:o.nodeCode,updated:Date.now()};S.callings.push(r);put('callings/'+r.id,strip(r));toast(t('saved'));render()}
  else if(a==='newmem')memDlg();
  else if(a==='editmem')memDlg(id);
+ else if(a.startsWith('nt'))ntAct(a,el);
  else if(a==='wa'){bdMarkSent(id,el.dataset.y);setTimeout(()=>{if(view==='birthdays')rBirthdays()},300)}
  else if(a==='bdreset'){try{localStorage.removeItem('bp-bday-msg')}catch(_){}rBirthdays()}
  else if(a==='newtalk')talkDlg();
@@ -1289,6 +1401,8 @@ async function boot(){
  if(u0&&u0.leader){VIEWS=VIEWS.filter(v=>v!=='callings');canCall=false;route()}
  // The bishop's appointments (Citas): SuperAdmin and Admin only, not Leaders.
  if(u0){canAppts=!!u0.appointments;if(!canAppts){VIEWS=VIEWS.filter(v=>v!=='appts');route()}}
+ // The bishop's private notes: only a SuperAdmin the API marks with notes access.
+ if(u0&&u0.notes){canNotes=true;const i=VIEWS.indexOf('appts');VIEWS.splice(i>=0?i+1:1,0,'notes');if(location.hash==='#notes')route();else shell()}
  if(u0){canProgram=!!u0.programs;canApprove=!!u0.superAdmin;if(!canProgram){VIEWS=VIEWS.filter(v=>v!=='programs');route()}}
  if(u0&&u0.superAdmin&&EXT.access){VIEWS.push('access');if(location.hash==='#access')route()}
  db=await claude.use('db');
@@ -1304,6 +1418,7 @@ async function boot(){
    if(!s.metadata.fromCache)loaded[col]=1;
    if(Object.keys(loaded).length>=COLS.length){clearTimeout(timer);setStatus(canWrite?'':t('readonly'))}
    if(col==='agendas'&&view==='agendas'){const f=document.activeElement;if(editingAg||(f&&f.closest&&f.closest('#sheet')))return}
+   if(view==='notes'){const f=document.activeElement;if(ntT||(f&&f.closest&&f.closest('#nsheet')&&f.matches('textarea,input')))return}
    if(col==='programs'&&view==='programs'){const f=document.activeElement;if(editingPg||(f&&f.closest&&f.closest('#psheet')))return}
    if($('ov').classList.contains('show')){shell();return}
    const f=document.activeElement;if(f&&(f.id==='srch'||f.id==='bd-msg'))return;

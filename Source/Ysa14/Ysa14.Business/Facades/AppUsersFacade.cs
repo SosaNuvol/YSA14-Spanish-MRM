@@ -18,6 +18,11 @@ public sealed class AppUserDoc
     public string? Role { get; set; }
     public bool? Active { get; set; }
     public long? LastSignIn { get; set; }
+    /// <summary>
+    /// May read the bishop's private notes (YSA.AppUsers.CanReadNotes; SuperAdmins only). Unchanged when empty. Only
+    /// someone who has it can change it.
+    /// </summary>
+    public bool? Notes { get; set; }
 }
 
 /// <summary>
@@ -47,6 +52,7 @@ public sealed class AppUsersFacade(IUnitOfWork uow, ICurrentUser user, IMemoryCa
         Role = u.Role,
         Active = u.IsActive,
         LastSignIn = u.LastSignInDate?.ToUnixTimeMilliseconds(),
+        Notes = u.CanReadNotes,
     };
 
     public Task<DSMEnvelope<List<AppUserDoc>>> ListAsync(CancellationToken cancellationToken = default) =>
@@ -74,6 +80,20 @@ public sealed class AppUsersFacade(IUnitOfWork uow, ICurrentUser user, IMemoryCa
             if (errors.HasErrors()) return envelope.Invalid(errors);
 
             var row = await uow.AppUsers.Query(asNoTracking: false).FirstOrDefaultAsync(u => u.Email == email, cancellationToken);
+
+            // The bishop's private notes: only someone who reads them can give or take that access, or change the
+            // role of someone who has it. Nobody takes it from themselves.
+            var notes = doc.Notes ?? row?.CanReadNotes ?? false;
+            if (notes != (row?.CanReadNotes ?? false))
+            {
+                if (!user.CanReadNotes) errors.AddError("notes", "Only someone with access to the bishop's notes can change it.");
+                else if (email == user.Email && !notes) errors.AddError("notes", "You can not remove your own access to the notes.");
+                else if (notes && role != Roles.SuperAdmin) errors.AddError("notes", "Only a SuperAdmin can read the bishop's notes.");
+            }
+            if (row is { CanReadNotes: true } && !user.CanReadNotes && (role != row.Role || doc.Active == false))
+                errors.AddError("role", "Only someone with access to the bishop's notes can change this person's role.");
+            if (errors.HasErrors()) return envelope.Invalid(errors);
+
             if (row is null)
             {
                 row = new AppUser { Email = email!, UserKey = Guid.NewGuid() };
@@ -82,6 +102,8 @@ public sealed class AppUsersFacade(IUnitOfWork uow, ICurrentUser user, IMemoryCa
             row.DisplayName = name;
             row.Role = role;
             row.IsActive = doc.Active ?? true;
+            // Leaving SuperAdmin ends the access to the notes.
+            row.CanReadNotes = notes && role == Roles.SuperAdmin;
             await uow.SaveChangesAsync(cancellationToken);
             cache.Remove("ysa14-access:" + email);
             return envelope.Succeed(ToDoc(row));
@@ -95,6 +117,8 @@ public sealed class AppUsersFacade(IUnitOfWork uow, ICurrentUser user, IMemoryCa
             if (normalized == user.Email) return envelope.Invalid("email", "You can not deactivate yourself.");
             var row = await uow.AppUsers.Query(asNoTracking: false).FirstOrDefaultAsync(u => u.Email == normalized && u.IsActive, cancellationToken);
             if (row is null) return envelope.NotFound("User");
+            if (row.CanReadNotes && !user.CanReadNotes)
+                return envelope.Invalid("email", "Only someone with access to the bishop's notes can remove this person.");
             row.IsActive = false;
             await uow.SaveChangesAsync(cancellationToken);
             cache.Remove("ysa14-access:" + normalized);

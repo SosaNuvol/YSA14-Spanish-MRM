@@ -1,6 +1,6 @@
 // Connects the page to the YSA14 API (SQL Server SOS_YSA14SP behind ASP.NET Core on IIS).
 // It provides the small `claude.use("db" | "user" | "assets")` interface the page was written against:
-//   db      collections members, callings, missionaries, converts, agendas, talks, topics, programs, appointments (GET /api/{col}, PUT/DELETE /api/{col}/{id})
+//   db      collections members, callings, missionaries, converts, agendas, talks, topics, programs, appointments, notes (GET /api/{col}, PUT/DELETE /api/{col}/{id})
 //   user    GET /api/me (role "admin", "member" or "none"; leader and superAdmin flags)
 //   assets  photos (POST /api/photos, DELETE /api/photos/{id}); admins only
 //   catalog   the calling catalog tree (GET /api/catalog for everyone; PUT /api/catalog/{code} admins)
@@ -9,14 +9,15 @@
 //   access  the access list (GET/PUT /api/app-users, DELETE /api/app-users/{email}); SuperAdmins (the bishopric) only
 // The talks and topics collections (sacrament meeting talks and their topics) are admins only, like missionaries, converts and agendas. The programs
 // collection (sacrament meeting programs, one per Sunday) is for SuperAdmin, Admin and Leader; only a SuperAdmin approves.
-// The appointments collection (the bishop's appointments) is for SuperAdmin and Admin only: not Leaders.
+// The appointments collection (the bishop's appointments) is for SuperAdmin and Admin only: not Leaders. The notes collection
+// (the bishop's private notes on members) only for a SuperAdmin the API marks with notes (YSA.AppUsers.CanReadNotes).
 // Every API response is a DSM envelope; the data is in "payload". Ids are proxies made by the page (see uid() in
 // index.html). Writes send X-Requested-With: ysa14, which the API requires (CSRF guard).
 // When the page runs as a claude.ai artifact, the platform already defines window.claude and this file does nothing.
 (function () {
   if (window.claude) return;
 
-  const COLLECTIONS = ['members', 'callings', 'missionaries', 'converts', 'agendas', 'talks', 'topics', 'programs', 'appointments'];
+  const COLLECTIONS = ['members', 'callings', 'missionaries', 'converts', 'agendas', 'talks', 'topics', 'programs', 'appointments', 'notes'];
   const JSON_HEADERS = { 'Content-Type': 'application/json', 'X-Requested-With': 'ysa14' };
   const POLL_MS = 20000;
 
@@ -45,6 +46,8 @@
             programs: PROGRAM_ROLES.includes(role),
             // May see and keep the bishop's appointments (the API's Appointments policy).
             appointments: APPOINTMENT_ROLES.includes(role),
+            // Reads the bishop's private notes (YSA.AppUsers.CanReadNotes).
+            notes: role === 'superadmin' && !!p.notes,
             // The role as the API names it (SuperAdmin, Admin, Leader, Member, None), for the header.
             apiRole: String(p.role || ''),
           }
@@ -115,7 +118,8 @@
       rows =
         (me && me.role !== 'admin' && ADMIN_ONLY.includes(col)) ||
         (col === 'programs' && me && !me.programs) ||
-        (col === 'appointments' && me && !me.appointments)
+        (col === 'appointments' && me && !me.appointments) ||
+        (col === 'notes' && (!me || !me.notes))
           ? []
           : (await call('GET', listUrl(col))) || [];
     } catch (e) {
@@ -194,6 +198,9 @@
     },
     get appointments() {
       return !!(me && me.appointments);
+    },
+    get notes() {
+      return !!(me && me.notes);
     },
     get apiRole() {
       return (me && me.apiRole) || '';

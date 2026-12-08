@@ -82,6 +82,11 @@ public partial class Ysa14DbContext
         public virtual DbSet<Member> Members { get; set; }
 
         /// <summary>
+        /// Gets or sets the MemberNotes DbSet.
+        /// </summary>
+        public virtual DbSet<MemberNote> MemberNotes { get; set; }
+
+        /// <summary>
         /// Gets or sets the MissionaryCandidates DbSet.
         /// </summary>
         public virtual DbSet<MissionaryCandidate> MissionaryCandidates { get; set; }

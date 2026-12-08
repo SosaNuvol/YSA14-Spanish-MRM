@@ -19,6 +19,7 @@ deployed**.
 | `YSSP` | `YSA.SacramentPrograms` | `20261206_0900_AddYSA_SacramentPrograms` |
 | `YSTT` | `YSA.TalkTopics` | `20261207_0900_AddYSA_TalkTopics` |
 | `YSAP` | `YSA.Appointments` | `20261207_2300_AddYSA_Appointments` |
+| `YSMN` | `YSA.MemberNotes` | `20261208_1500_AddYSA_MemberNotes` |
 
 No proxy: `YSA.AppUsers` (internal; looked up by email), `YSA.Organizations` (addressed by `Code`),
 `YSA.AgendaItems` and `YSA.AgendaActions` (children, addressed through their agenda),

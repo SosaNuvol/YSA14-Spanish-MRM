@@ -41,6 +41,8 @@ public static class Ysa14Claims
     public const string Email = "email";
     public const string Role = "ysa14_role";
     public const string UserKey = "ysa14_user_key";
+    /// <summary>"1" when YSA.AppUsers.CanReadNotes is set (and the role is SuperAdmin).</summary>
+    public const string Notes = "ysa14_notes";
 }
 
 /// <summary>The person making the current request.</summary>
@@ -69,20 +71,28 @@ public interface ICurrentUser
 
     /// <summary>One of <see cref="Roles.AppointmentEditors"/>: may see and keep the bishop's appointments.</summary>
     bool CanManageAppointments { get; }
+
+    /// <summary>
+    /// A SuperAdmin with YSA.AppUsers.CanReadNotes: may read and write the bishop's private notes (YSA.MemberNotes),
+    /// and give that access to someone else.
+    /// </summary>
+    bool CanReadNotes { get; }
 }
 
 /// <summary>A fixed <see cref="ICurrentUser"/> (tests, background work).</summary>
-public sealed record StaticCurrentUser(string Email, string Role, Guid? UserKey) : ICurrentUser
+public sealed record StaticCurrentUser(string Email, string Role, Guid? UserKey, bool Notes = false) : ICurrentUser
 {
     public bool IsAdmin => Role is Roles.Admin or Roles.SuperAdmin or Roles.Leader;
     public bool CanManageCallings => Role is Roles.Admin or Roles.SuperAdmin;
     public bool IsSuperAdmin => Role == Roles.SuperAdmin;
     public bool CanEditPrograms => Roles.ProgramEditors.Contains(Role);
     public bool CanManageAppointments => Roles.AppointmentEditors.Contains(Role);
+    public bool CanReadNotes => Notes && Role == Roles.SuperAdmin;
 }
 
 /// <summary>What <c>GET /api/me</c> returns.</summary>
-public sealed record MeDto(string Email, string Role);
+/// <param name="Notes">May read the bishop's private notes.</param>
+public sealed record MeDto(string Email, string Role, bool Notes = false);
 
-/// <summary>An AppUsers lookup result. <paramref name="Listed"/>: the email has an active YSA.AppUsers row.</summary>
-public sealed record AppUserAccess(string Role, Guid? UserKey, bool Listed = false);
+/// <summary>An AppUsers lookup result. <paramref name="Listed"/>: the email has an active YSA.AppUsers row. <paramref name="Notes"/>: YSA.AppUsers.CanReadNotes.</summary>
+public sealed record AppUserAccess(string Role, Guid? UserKey, bool Listed = false, bool Notes = false);

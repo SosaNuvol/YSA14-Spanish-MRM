@@ -40,6 +40,8 @@ public class ApiFixture : WebApplicationFactory<Program>
     public string MemberEmail { get; } = $"ysa14-test-member-{Guid.NewGuid():N}@example.test";
     public string SuperAdminEmail { get; } = $"ysa14-test-super-{Guid.NewGuid():N}@example.test";
     public string ManagedEmail { get; } = $"ysa14-test-managed-{Guid.NewGuid():N}@example.test";
+    /// <summary>A SuperAdmin with YSA.AppUsers.CanReadNotes: reads the bishop's private notes.</summary>
+    public string BishopEmail { get; } = $"ysa14-test-bishop-{Guid.NewGuid():N}@example.test";
 
     /// <summary>Access:RequireListed for this API: only emails with an active YSA.AppUsers row may use it.</summary>
     protected virtual bool RequireListed => false;
@@ -104,9 +106,13 @@ public class ApiFixture : WebApplicationFactory<Program>
         if (_adminSeeded) return;
         using var cn = new SqlConnection(ConnectionString);
         cn.Open();
-        using var cmd = new SqlCommand("INSERT INTO YSA.AppUsers (Email, DisplayName, Role) VALUES (@e, N'Test admin', 'Admin'), (@s, N'Test super', 'SuperAdmin');", cn);
+        using var cmd = new SqlCommand("""
+            INSERT INTO YSA.AppUsers (Email, DisplayName, Role) VALUES (@e, N'Test admin', 'Admin'), (@s, N'Test super', 'SuperAdmin');
+            INSERT INTO YSA.AppUsers (Email, DisplayName, Role, CanReadNotes) VALUES (@b, N'Test bishop', 'SuperAdmin', 1);
+            """, cn);
         cmd.Parameters.AddWithValue("@e", AdminEmail);
         cmd.Parameters.AddWithValue("@s", SuperAdminEmail);
+        cmd.Parameters.AddWithValue("@b", BishopEmail);
         cmd.ExecuteNonQuery();
         _adminSeeded = true;
     }
@@ -129,6 +135,9 @@ public class ApiFixture : WebApplicationFactory<Program>
                     OR MemberId IN (SELECT MemberID FROM YSA.Members WHERE Proxy IN (SELECT Proxy FROM @p))
                     OR TalkTopicId IN (SELECT TalkTopicID FROM YSA.TalkTopics WHERE Proxy IN (SELECT Proxy FROM @p));
                 DELETE FROM YSA.TalkTopics WHERE Proxy IN (SELECT Proxy FROM @p);
+                DELETE FROM YSA.MemberNotes WHERE Proxy IN (SELECT Proxy FROM @p)
+                    OR MemberId IN (SELECT MemberID FROM YSA.Members WHERE Proxy IN (SELECT Proxy FROM @p))
+                    OR AppointmentId IN (SELECT AppointmentID FROM YSA.Appointments WHERE Proxy IN (SELECT Proxy FROM @p));
                 DELETE FROM YSA.Appointments WHERE Proxy IN (SELECT Proxy FROM @p)
                     OR MemberId IN (SELECT MemberID FROM YSA.Members WHERE Proxy IN (SELECT Proxy FROM @p));
                 DELETE FROM YSA.SacramentPrograms WHERE Proxy IN (SELECT Proxy FROM @p);
@@ -136,7 +145,7 @@ public class ApiFixture : WebApplicationFactory<Program>
                 DELETE FROM YSA.NewConverts WHERE Proxy IN (SELECT Proxy FROM @p);
                 DELETE FROM YSA.Members WHERE Proxy IN (SELECT Proxy FROM @p);
                 DELETE FROM YSA.Photos WHERE Proxy IN (SELECT Proxy FROM @p);
-                DELETE FROM YSA.AppUsers WHERE Email IN (@admin, @member, @super, @managed);
+                DELETE FROM YSA.AppUsers WHERE Email IN (@admin, @member, @super, @managed, @bishop);
                 DECLARE @n TABLE (Code varchar(40) PRIMARY KEY);
                 INSERT INTO @n SELECT value FROM OPENJSON(@nodes);
                 DELETE FROM YSA.Callings WHERE CallingNodeId IN (SELECT CallingNodeID FROM YSA.CallingNodes WHERE Code IN (SELECT Code FROM @n));
@@ -159,6 +168,7 @@ public class ApiFixture : WebApplicationFactory<Program>
             cmd.Parameters.AddWithValue("@member", MemberEmail);
             cmd.Parameters.AddWithValue("@super", SuperAdminEmail);
             cmd.Parameters.AddWithValue("@managed", ManagedEmail);
+            cmd.Parameters.AddWithValue("@bishop", BishopEmail);
             cmd.Parameters.AddWithValue("@nodes", System.Text.Json.JsonSerializer.Serialize(_nodes));
             await cmd.ExecuteNonQueryAsync();
         }

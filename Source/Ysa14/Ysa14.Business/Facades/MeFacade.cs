@@ -48,6 +48,6 @@ public sealed class MeFacade(IUnitOfWork uow, ICurrentUser user) : IMeFacade
                     await uow.SaveChangesAsync(cancellationToken);
                 }
             }
-            return envelope.Succeed(new MeDto(user.Email, user.Role));
+            return envelope.Succeed(new MeDto(user.Email, user.Role, user.CanReadNotes));
         });
 }
