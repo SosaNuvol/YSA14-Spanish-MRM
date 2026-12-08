@@ -47,6 +47,9 @@ public partial class AppUser : HistoricalEntity
 	[Column("LastSignInDate", TypeName="datetimeoffset")]
 	public virtual DateTimeOffset? LastSignInDate { get; set; }
 
+	[Column("CanReadNotes", TypeName="bit"), Required]
+	public virtual bool CanReadNotes { get; set; }
+
 	#endregion Columns
 
 

@@ -50,6 +50,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IProgramsFacade, ProgramsFacade>();
         services.AddScoped<ICatalogFacade, CatalogFacade>();
         services.AddScoped<IAppointmentsFacade, AppointmentsFacade>();
+        services.AddScoped<IMemberNotesFacade, MemberNotesFacade>();
         return services;
     }
 

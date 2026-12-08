@@ -311,6 +311,27 @@ public class AppointmentScheduleController(IAppointmentsFacade facade, ILogger<A
         RespondAsync(nameof(AppointmentScheduleController), () => facade.DeleteDayAsync(date, ct));
 }
 
+/// <summary>
+/// The bishop's private notes (YSA.MemberNotes): personal information per member, dated notes and notes from
+/// appointments. SuperAdmins with YSA.AppUsers.CanReadNotes only; the facade refuses every other SuperAdmin.
+/// </summary>
+[Authorize(Policy = Policies.SuperAdmin)]
+[Route("api/notes")]
+public class MemberNotesController(IMemberNotesFacade facade, ILogger<MemberNotesController> logger) : BaseApiController(logger)
+{
+    [HttpGet]
+    public Task<IActionResult> List(CancellationToken ct) =>
+        RespondAsync(nameof(MemberNotesController), () => facade.ListAsync(ct));
+
+    [HttpPut("{id}")]
+    public Task<IActionResult> Save(string id, [FromBody] MemberNoteDoc body, CancellationToken ct) =>
+        RespondAsync(nameof(MemberNotesController), () => facade.SaveAsync(id, body, ct));
+
+    [HttpDelete("{id}")]
+    public Task<IActionResult> Delete(string id, CancellationToken ct) =>
+        RespondAsync(nameof(MemberNotesController), () => facade.DeleteAsync(id, ct));
+}
+
 /// <summary>Who may use the app and with which role (YSA.AppUsers). SuperAdmins (the bishopric) only.</summary>
 [Authorize(Policy = Policies.SuperAdmin)]
 [Route("api/app-users")]

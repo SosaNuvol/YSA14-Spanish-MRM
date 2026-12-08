@@ -40,6 +40,7 @@ public partial class UnitOfWork : IUnitOfWork
     private ICallingNodeRepository? _callingNodes;
     private ICallingRepository? _callings;
     private IMemberRepository? _members;
+    private IMemberNoteRepository? _memberNotes;
     private IMissionaryCandidateRepository? _missionaryCandidates;
     private INewConvertRepository? _newConverts;
     private IOrganizationRepository? _organizations;
@@ -89,6 +90,9 @@ public partial class UnitOfWork : IUnitOfWork
 
     /// <inheritdoc />
     public IMemberRepository Members => _members ??= new MemberRepository(_context);
+
+    /// <inheritdoc />
+    public IMemberNoteRepository MemberNotes => _memberNotes ??= new MemberNoteRepository(_context);
 
     /// <inheritdoc />
     public IMissionaryCandidateRepository MissionaryCandidates => _missionaryCandidates ??= new MissionaryCandidateRepository(_context);

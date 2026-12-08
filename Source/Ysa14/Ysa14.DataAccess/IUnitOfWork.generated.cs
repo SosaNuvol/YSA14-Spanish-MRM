@@ -81,6 +81,11 @@ public partial interface IUnitOfWork : IDisposable
     IMemberRepository Members { get; }
 
     /// <summary>
+    /// Gets the MemberNote repository.
+    /// </summary>
+    IMemberNoteRepository MemberNotes { get; }
+
+    /// <summary>
     /// Gets the MissionaryCandidate repository.
     /// </summary>
     IMissionaryCandidateRepository MissionaryCandidates { get; }
