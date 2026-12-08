@@ -342,7 +342,8 @@ public sealed partial class AppointmentsFacade(IUnitOfWork uow, ICurrentUser use
     public Task<DSMEnvelope<bool>> SaveReasonAsync(string code, AppointmentReasonDoc doc, CancellationToken cancellationToken = default) =>
         FacadeKit.Run<bool>(nameof(AppointmentsFacade), async envelope =>
         {
-            if (!user.CanManageAppointments) return envelope.Forbidden();
+            // A counselor who sees only their own appointments reads the reasons and hours but does not change them.
+            if (!user.CanManageAppointments || user.SeesOnlyOwnAppointments) return envelope.Forbidden();
 
             var errors = new ValidationErrorCollector();
             if (string.IsNullOrEmpty(code) || !CodePattern().IsMatch(code))
@@ -397,7 +398,8 @@ public sealed partial class AppointmentsFacade(IUnitOfWork uow, ICurrentUser use
     public Task<DSMEnvelope<bool>> SaveWeeklyAsync(int weekday, WeeklyHoursDoc doc, CancellationToken cancellationToken = default) =>
         FacadeKit.Run<bool>(nameof(AppointmentsFacade), async envelope =>
         {
-            if (!user.CanManageAppointments) return envelope.Forbidden();
+            // A counselor who sees only their own appointments reads the reasons and hours but does not change them.
+            if (!user.CanManageAppointments || user.SeesOnlyOwnAppointments) return envelope.Forbidden();
             var errors = new ValidationErrorCollector();
             if (weekday is < 0 or > 6) errors.AddError("weekday", "weekday must be 0 (Sunday) to 6 (Saturday).");
             var start = Time(errors, doc.Start, "start", required: doc.Active);
@@ -428,7 +430,8 @@ public sealed partial class AppointmentsFacade(IUnitOfWork uow, ICurrentUser use
     public Task<DSMEnvelope<bool>> SaveDayAsync(string date, AppointmentDayDoc doc, CancellationToken cancellationToken = default) =>
         FacadeKit.Run<bool>(nameof(AppointmentsFacade), async envelope =>
         {
-            if (!user.CanManageAppointments) return envelope.Forbidden();
+            // A counselor who sees only their own appointments reads the reasons and hours but does not change them.
+            if (!user.CanManageAppointments || user.SeesOnlyOwnAppointments) return envelope.Forbidden();
             var errors = new ValidationErrorCollector();
             var day = errors.Date(date, "date");
             if (day is null && !errors.GetErrors().ContainsKey("date")) errors.AddError("date", "date is required.");
@@ -462,7 +465,8 @@ public sealed partial class AppointmentsFacade(IUnitOfWork uow, ICurrentUser use
     public Task<DSMEnvelope<bool>> DeleteDayAsync(string date, CancellationToken cancellationToken = default) =>
         FacadeKit.Run<bool>(nameof(AppointmentsFacade), async envelope =>
         {
-            if (!user.CanManageAppointments) return envelope.Forbidden();
+            // A counselor who sees only their own appointments reads the reasons and hours but does not change them.
+            if (!user.CanManageAppointments || user.SeesOnlyOwnAppointments) return envelope.Forbidden();
             var errors = new ValidationErrorCollector();
             var day = errors.Date(date, "date");
             if (day is null) return envelope.Invalid("date", "date must be a date (yyyy-MM-dd).");
