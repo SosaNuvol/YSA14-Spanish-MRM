@@ -115,6 +115,7 @@ public class AppointmentsTests(ApiFixture api) : IClassFixture<ApiFixture>
     public async Task DayChanges()
     {
         var admin = api.ClientFor(api.AdminEmail);
+        api.TrackDay("2099-03-01");
         (await admin.PutAsJsonAsync("/api/appointment-schedule/days/2099-03-01", new { start = "10:00", end = "13:00", notes = "Desde las 10" }))
             .EnsureSuccessStatusCode();
         var s = await Payload(await admin.GetAsync("/api/appointment-schedule"));
