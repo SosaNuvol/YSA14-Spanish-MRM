@@ -23,6 +23,12 @@ public sealed class AppUserDoc
     /// someone who has it can change it.
     /// </summary>
     public bool? Notes { get; set; }
+    /// <summary>
+    /// Receives appointments as a counselor: counselor1, counselor2, or empty for nobody (YSA.AppUsers.AppointmentHost).
+    /// Only for SuperAdmin, Admin and Leader. Unchanged when null; "" clears it. Giving a code to one person takes it
+    /// from whoever had it.
+    /// </summary>
+    public string? Host { get; set; }
 }
 
 /// <summary>
@@ -53,6 +59,7 @@ public sealed class AppUsersFacade(IUnitOfWork uow, ICurrentUser user, IMemoryCa
         Active = u.IsActive,
         LastSignIn = u.LastSignInDate?.ToUnixTimeMilliseconds(),
         Notes = u.CanReadNotes,
+        Host = u.AppointmentHost ?? "",
     };
 
     public Task<DSMEnvelope<List<AppUserDoc>>> ListAsync(CancellationToken cancellationToken = default) =>
@@ -90,6 +97,12 @@ public sealed class AppUsersFacade(IUnitOfWork uow, ICurrentUser user, IMemoryCa
                 else if (email == user.Email && !notes) errors.AddError("notes", "You can not remove your own access to the notes.");
                 else if (notes && role != Roles.SuperAdmin) errors.AddError("notes", "Only a SuperAdmin can read the bishop's notes.");
             }
+            string? host = doc.Host is null ? row?.AppointmentHost : doc.Host.Trim();
+            if (string.IsNullOrEmpty(host)) host = null;
+            else if (!AppointmentHosts.All.Contains(host))
+                errors.AddError("host", $"host must be one of: {string.Join(", ", AppointmentHosts.All)}, or empty.");
+            else if (!Roles.AppointmentHostRoles.Contains(role) && doc.Host is not null)
+                errors.AddError("host", "Only a SuperAdmin, an Admin or a Leader can receive appointments.");
             if (row is { CanReadNotes: true } && !user.CanReadNotes && (role != row.Role || doc.Active == false))
                 errors.AddError("role", "Only someone with access to the bishop's notes can change this person's role.");
             if (errors.HasErrors()) return envelope.Invalid(errors);
@@ -104,8 +117,16 @@ public sealed class AppUsersFacade(IUnitOfWork uow, ICurrentUser user, IMemoryCa
             row.IsActive = doc.Active ?? true;
             // Leaving SuperAdmin ends the access to the notes.
             row.CanReadNotes = notes && role == Roles.SuperAdmin;
+            // A role that can not receive appointments, or a removed person, gives up the counselor code.
+            if (host is not null && (!Roles.AppointmentHostRoles.Contains(role!) || !row.IsActive)) host = null;
+            List<AppUser> others = host is null ? new() : await uow.AppUsers.Query(asNoTracking: false)
+                .Where(u => u.AppointmentHost == host && u.Email != email).ToListAsync(cancellationToken);
+            foreach (var other in others) other.AppointmentHost = null;
+            if (others.Count > 0) await uow.SaveChangesAsync(cancellationToken);
+            row.AppointmentHost = host;
             await uow.SaveChangesAsync(cancellationToken);
             cache.Remove("ysa14-access:" + email);
+            foreach (var other in others) cache.Remove("ysa14-access:" + other.Email);
             return envelope.Succeed(ToDoc(row));
         });
 
@@ -120,6 +141,7 @@ public sealed class AppUsersFacade(IUnitOfWork uow, ICurrentUser user, IMemoryCa
             if (row.CanReadNotes && !user.CanReadNotes)
                 return envelope.Invalid("email", "Only someone with access to the bishop's notes can remove this person.");
             row.IsActive = false;
+            row.AppointmentHost = null;
             await uow.SaveChangesAsync(cancellationToken);
             cache.Remove("ysa14-access:" + normalized);
             return envelope.Succeed(true);

@@ -132,6 +132,7 @@ public sealed class CloudflareAccessHandler(
         };
         if (role.UserKey is { } key) claims.Add(new Claim(Ysa14Claims.UserKey, key.ToString()));
         if (role.Notes && roleName == Roles.SuperAdmin) claims.Add(new Claim(Ysa14Claims.Notes, "1"));
+        if (role.Host is { } host && Roles.AppointmentHostRoles.Contains(roleName)) claims.Add(new Claim(Ysa14Claims.Host, host));
 
         var identity = new ClaimsIdentity(claims, SchemeName, Ysa14Claims.Email, Ysa14Claims.Role);
         return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), SchemeName));
@@ -212,6 +213,9 @@ public sealed class HttpContextCurrentUser(IHttpContextAccessor accessor) : ICur
 
     public bool CanReadNotes => User?.Identity?.IsAuthenticated == true && Role == Roles.SuperAdmin
         && User?.FindFirst(Ysa14Claims.Notes)?.Value == "1";
+
+    public string? AppointmentHost => User?.Identity?.IsAuthenticated == true && Roles.AppointmentHostRoles.Contains(Role)
+        && User?.FindFirst(Ysa14Claims.Host)?.Value is { } h && AppointmentHosts.All.Contains(h) ? h : null;
 }
 
 /// <summary>Authorization policy names.</summary>

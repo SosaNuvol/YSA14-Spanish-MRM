@@ -37,6 +37,9 @@
         Member: ['Miembro', 'solo el directorio del barrio'],
       },
       notes: 'Notas del obispo',
+      host: 'Recibe citas',
+      hosts: { '': 'No recibe citas', counselor1: 'Primer consejero', counselor2: 'Segundo consejero' },
+      hostHelp: 'Recibe citas: el primer y el segundo consejero. Los secretarios pueden asignarles citas, y cada consejero ve solo las suyas en la pestaña Citas.',
       notesHelp: 'Notas del obispo: lee y escribe las notas privadas sobre los miembros y sus citas. Solo quien ya tiene este acceso puede darlo o quitarlo, y solo a alguien del obispado.',
       noTitle: 'Todavía no tienes acceso',
       noBody: 'Entraste como {email}, pero ese correo no está en la lista de la aplicación. Pide a un miembro del obispado que te dé acceso. Ya le aparece tu solicitud; cuando te lo den, vuelve a cargar esta página.',
@@ -74,6 +77,9 @@
         Member: ['Member', 'the ward directory only'],
       },
       notes: "Bishop's notes",
+      host: 'Takes appointments',
+      hosts: { '': 'No appointments', counselor1: 'First counselor', counselor2: 'Second counselor' },
+      hostHelp: 'Takes appointments: the first and second counselors. The clerks can give them appointments, and each counselor sees only their own in the Citas tab.',
       notesHelp: "Bishop's notes: reads and writes the private notes about members and their appointments. Only someone who already has this access can give it or take it away, and only to someone in the bishopric.",
       noTitle: "You don't have access yet",
       noBody: 'You signed in as {email}, but that email is not on the app\'s list. Ask a member of the bishopric to give you access. They can already see your request; once they approve it, reload this page.',
@@ -82,6 +88,9 @@
   // Roles live in YSA.AppUsers.Role; what each may do is in the API (Business/Security/CurrentUser.cs) and the page.
   const ROLES = ['SuperAdmin', 'Admin', 'Leader', 'Member'];
   const ORDER = { SuperAdmin: 0, Admin: 1, Leader: 2, Member: 3 };
+  // Who may receive appointments as a counselor (the API's Roles.AppointmentHostRoles and AppointmentHosts).
+  const HOST_ROLES = ['SuperAdmin', 'Admin', 'Leader'];
+  const HOSTS = ['', 'counselor1', 'counselor2'];
 
   let rows = null; // null: not loaded yet
   let loadErr = false;
@@ -156,6 +165,11 @@
         : u.notes
           ? `<span class="tag">${esc(t.notes)}</span>`
           : '';
+    // Counselor who receives appointments: a choice on every active row whose role may receive them.
+    const host =
+      u.active && HOST_ROLES.includes(u.role)
+        ? `<select data-acc-host="${esc(u.email)}" aria-label="${esc(t.host)}">${HOSTS.map((k) => `<option value="${k}"${k === (u.host || '') ? ' selected' : ''}>${esc(t.hosts[k])}</option>`).join('')}</select>`
+        : '';
     let actions;
     if (!u.active) {
       actions = `${roleSelect(u.role || 'Member', `data-acc-role-new="${esc(u.email)}" aria-label="${esc(t.role)}"`)}
@@ -172,7 +186,7 @@
     }
     return `<div class="card acc-row">
       <div class="acc-who"><b>${esc(name)}</b>${u.displayName ? `<span class="mut small">${esc(u.email)}</span>` : ''}<span class="mut small">${seen}</span></div>
-      <div class="acc-acts">${notes}${actions}</div>
+      <div class="acc-acts">${host}${notes}${actions}</div>
     </div>`;
   }
 
@@ -197,7 +211,7 @@
     </style>
     <div class="bar"><h2>${esc(t.title)}</h2><input type="search" id="acc-q" placeholder="${esc(t.search)}" aria-label="${esc(t.search)}" value="${esc(query)}"></div>
     <p class="mut">${esc(t.help)}</p>
-    <ul class="small mut acc-role-help">${ROLES.map((k) => `<li><b>${esc(t.roles[k][0])}</b>: ${esc(t.roles[k][1])}</li>`).join('')}<li>${esc(t.notesHelp)}</li></ul>
+    <ul class="small mut acc-role-help">${ROLES.map((k) => `<li><b>${esc(t.roles[k][0])}</b>: ${esc(t.roles[k][1])}</li>`).join('')}<li>${esc(t.hostHelp)}</li><li>${esc(t.notesHelp)}</li></ul>
     <form class="sheet" id="acc-form" style="margin:16px 0" autocomplete="off">
       <b>${esc(t.add)}</b>
       <div class="acc-add">
@@ -251,6 +265,11 @@
     if (el && el.contains(s) && s.dataset.accNotes !== undefined) {
       const n = (rows || []).find((x) => x.email === s.dataset.accNotes);
       if (n) save({ email: n.email, displayName: n.displayName || null, role: n.role, active: true, notes: s.checked });
+      return;
+    }
+    if (el && el.contains(s) && s.dataset.accHost !== undefined) {
+      const h = (rows || []).find((x) => x.email === s.dataset.accHost);
+      if (h) save({ email: h.email, displayName: h.displayName || null, role: h.role, active: true, host: s.value });
       return;
     }
     if (!el || !el.contains(s) || s.dataset.accRole === undefined) return;

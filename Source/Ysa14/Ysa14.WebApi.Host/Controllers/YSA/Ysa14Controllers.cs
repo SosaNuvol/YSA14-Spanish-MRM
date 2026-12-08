@@ -288,6 +288,16 @@ public class AppointmentReasonsController(IAppointmentsFacade facade, ILogger<Ap
         RespondAsync(nameof(AppointmentReasonsController), () => facade.SaveReasonAsync(code, body, ct));
 }
 
+/// <summary>The counselors who receive appointments (set in Accesos). The bishop is not listed: he is the default.</summary>
+[Authorize(Policy = Policies.Appointments)]
+[Route("api/appointment-hosts")]
+public class AppointmentHostsController(IAppointmentsFacade facade, ILogger<AppointmentHostsController> logger) : BaseApiController(logger)
+{
+    [HttpGet]
+    public Task<IActionResult> List(CancellationToken ct) =>
+        RespondAsync(nameof(AppointmentHostsController), () => facade.HostsAsync(ct));
+}
+
 /// <summary>The bishop's hours for appointments: the weekly ones, and changes on single dates.</summary>
 [Authorize(Policy = Policies.Appointments)]
 [Route("api/appointment-schedule")]

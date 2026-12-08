@@ -6,7 +6,7 @@ Description: People who can sign in, by the email Cloudflare Access verifies, an
 Dependencies: None
 Author: Andres Sosa (with Claude)
 Created: 2026-11-30 (20261130_1600_CreateYSA_Schema)
-Modified: 2026-12-08 (20261208_1500_AddYSA_MemberNotes: CanReadNotes)
+Modified: 2026-12-08 (20261208_1500_AddYSA_MemberNotes: CanReadNotes; 20261208_1900_AddYSA_AppointmentHosts: AppointmentHost)
 */
 
 CREATE TABLE [YSA].[AppUsers]
@@ -22,6 +22,8 @@ CREATE TABLE [YSA].[AppUsers]
     [LastSignInDate] [datetimeoffset](7) NULL,
     -- May read and write the bishop's private notes (YSA.MemberNotes), with role SuperAdmin. Added by 20261208_1500_AddYSA_MemberNotes.
     [CanReadNotes] [bit] NOT NULL CONSTRAINT [DF_AppUsers_CanReadNotes] DEFAULT ((0)),
+    -- Receives appointments as counselor1 or counselor2 (sees only their own citas); NULL: does not.
+    [AppointmentHost] [varchar](12) NULL,
     [IsActive]     [bit]               NOT NULL CONSTRAINT [DF_AppUsers_IsActive]     DEFAULT ((1)),
     [IsDeleted]    [bit]               NOT NULL CONSTRAINT [DF_AppUsers_IsDeleted]    DEFAULT ((0)),
     [ModifiedDate] [datetimeoffset](7) NOT NULL CONSTRAINT [DF_AppUsers_ModifiedDate] DEFAULT (SYSDATETIMEOFFSET()),
@@ -33,6 +35,9 @@ CREATE TABLE [YSA].[AppUsers]
     CONSTRAINT [UQ_AppUsers_Email] UNIQUE ([Email]),
     CONSTRAINT [UQ_AppUsers_UserKey] UNIQUE ([UserKey]),
     CONSTRAINT [CK_AppUsers_Role] CHECK ([Role] IN ('SuperAdmin', 'Admin', 'Leader', 'Member')),
+    CONSTRAINT [CK_AppUsers_AppointmentHost] CHECK ([AppointmentHost] IS NULL OR [AppointmentHost] IN ('counselor1', 'counselor2')),
     CONSTRAINT [CK_AppUsers_Email] CHECK ([Email] LIKE N'%_@_%')
 );
+GO
+CREATE UNIQUE NONCLUSTERED INDEX [UX_AppUsers_AppointmentHost] ON [YSA].[AppUsers] ([AppointmentHost]) WHERE [AppointmentHost] IS NOT NULL AND [IsActive] = 1;
 GO

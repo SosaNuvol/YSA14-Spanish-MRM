@@ -8,7 +8,7 @@ Description: The bishop's appointments: who (a member, or a name), when (date, s
 Dependencies: YSA.Members, YSA.AppointmentReasons
 Author: Andres Sosa (with Claude)
 Created: 2026-12-07 (20261207_2300_AddYSA_Appointments)
-Modified: 2026-12-08 (20261208_1700_AddYSA_AppointmentRequests)
+Modified: 2026-12-08 (20261208_1700_AddYSA_AppointmentRequests; 20261208_1900_AddYSA_AppointmentHosts)
 */
 
 CREATE TABLE [YSA].[Appointments]
@@ -38,6 +38,8 @@ CREATE TABLE [YSA].[Appointments]
     [RequestedAt] [datetimeoffset](7) NULL,
     -- The status the person was last told about.
     [NotifiedStatus] [varchar](10) NULL,
+    -- The counselor who receives the person (YSA.AppUsers); NULL is the bishop.
+    [HostUserId] [int] NULL,
     [IsActive]     [bit]               NOT NULL CONSTRAINT [DF_Appointments_IsActive]     DEFAULT ((1)),
     [IsDeleted]    [bit]               NOT NULL CONSTRAINT [DF_Appointments_IsDeleted]    DEFAULT ((0)),
     [ModifiedDate] [datetimeoffset](7) NOT NULL CONSTRAINT [DF_Appointments_ModifiedDate] DEFAULT (SYSDATETIMEOFFSET()),
@@ -47,6 +49,7 @@ CREATE TABLE [YSA].[Appointments]
     [DEX_ROW_TS]   [datetimeoffset](7) NOT NULL CONSTRAINT [DF_Appointments_DEX_ROW_TS]   DEFAULT (SYSDATETIMEOFFSET()),
     CONSTRAINT [PK_Appointments] PRIMARY KEY CLUSTERED ([AppointmentID] ASC),
     CONSTRAINT [FK_Appointments_Members] FOREIGN KEY ([MemberId]) REFERENCES [YSA].[Members] ([MemberID]),
+    CONSTRAINT [FK_Appointments_HostUser] FOREIGN KEY ([HostUserId]) REFERENCES [YSA].[AppUsers] ([AppUserID]),
     CONSTRAINT [FK_Appointments_AppointmentReasons] FOREIGN KEY ([AppointmentReasonId]) REFERENCES [YSA].[AppointmentReasons] ([AppointmentReasonID]),
     CONSTRAINT [UQ_Appointments_Proxy] UNIQUE ([Proxy]),
     CONSTRAINT [CK_Appointments_Status] CHECK ([Status] IN ('requested', 'proposed', 'scheduled', 'done', 'noshow', 'cancelled', 'declined')),
@@ -60,4 +63,6 @@ GO
 CREATE NONCLUSTERED INDEX [IX_Appointments_MemberId] ON [YSA].[Appointments] ([MemberId], [AppointmentDate]) WHERE [IsActive] = 1 AND [MemberId] IS NOT NULL;
 GO
 CREATE UNIQUE NONCLUSTERED INDEX [UX_Appointments_RequestToken] ON [YSA].[Appointments] ([RequestToken]) WHERE [RequestToken] IS NOT NULL;
+GO
+CREATE NONCLUSTERED INDEX [IX_Appointments_HostUserId] ON [YSA].[Appointments] ([HostUserId], [AppointmentDate]) WHERE [IsActive] = 1 AND [HostUserId] IS NOT NULL;
 GO

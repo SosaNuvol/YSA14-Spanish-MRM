@@ -45,7 +45,12 @@
             // May see and edit the sacrament meeting program (the API's Programs policy).
             programs: PROGRAM_ROLES.includes(role),
             // May see and keep the bishop's appointments (the API's Appointments policy).
-            appointments: APPOINTMENT_ROLES.includes(role),
+            // Also a counselor who receives appointments (p.host), who may see only their own (p.ownAppointments).
+            appointments: APPOINTMENT_ROLES.includes(role) || (PROGRAM_ROLES.includes(role) && !!p.host),
+            // counselor1 or counselor2 when this person receives appointments, else ''.
+            host: PROGRAM_ROLES.includes(role) && p.host ? String(p.host) : '',
+            // Sees and keeps only the appointments given to them (a counselor who is not a clerk or the bishop).
+            ownAppointments: !!p.ownAppointments,
             // Reads the bishop's private notes (YSA.AppUsers.CanReadNotes).
             notes: role === 'superadmin' && !!p.notes,
             // The role as the API names it (SuperAdmin, Admin, Leader, Member, None), for the header.
@@ -199,6 +204,12 @@
     get appointments() {
       return !!(me && me.appointments);
     },
+    get host() {
+      return (me && me.host) || '';
+    },
+    get ownAppointments() {
+      return !!(me && me.ownAppointments);
+    },
     get notes() {
       return !!(me && me.notes);
     },
@@ -258,6 +269,8 @@
   const appts = {
     // [{code, nameEs, nameEn, sort, minutes, active}], inactive ones too.
     reasons: async () => (await call('GET', '/api/appointment-reasons')) || [],
+    // The counselors who receive appointments: [{key, name, host}] (the bishop is the default, not listed).
+    hosts: async () => (await call('GET', '/api/appointment-hosts')) || [],
     saveReason: (code, r) => call('PUT', '/api/appointment-reasons/' + encodeURIComponent(code), JSON.stringify(r)),
     // {weekly: [{weekday, start, end, active}], days: [{date, start, end, closed, notes}]}
     schedule: async () => (await call('GET', '/api/appointment-schedule')) || { weekly: [], days: [] },

@@ -44,8 +44,15 @@ public sealed class AppointmentDoc
     public string? Token { get; set; }
     /// <summary>The status the person was last told about (set by the page's "Avisar" button).</summary>
     public string? Notified { get; set; }
+    /// <summary>Who receives the person: a counselor's key (<see cref="AppointmentHostDto.Key"/>), or empty for the bishop.</summary>
+    public string? Host { get; set; }
     public long? Updated { get; set; }
 }
+
+/// <summary>A counselor who receives appointments (YSA.AppUsers.AppointmentHost). No email: only a name and a key.</summary>
+/// <param name="Key">YSA.AppUsers.UserKey.</param>
+/// <param name="Host">counselor1 or counselor2.</param>
+public sealed record AppointmentHostDto(string Key, string Name, string Host);
 
 /// <summary>A reason for an appointment as the page sends it. The whole reason is sent each time.</summary>
 public sealed class AppointmentReasonDoc
@@ -99,8 +106,10 @@ public sealed record AppointmentScheduleDto(List<WeeklyHoursDoc> Weekly, List<Ap
 /// </summary>
 public interface IAppointmentsFacade
 {
-    /// <summary>Active appointments from a year ago on.</summary>
+    /// <summary>Active appointments from a year ago on (a counselor: only their own).</summary>
     Task<DSMEnvelope<List<AppointmentDoc>>> ListAsync(CancellationToken cancellationToken = default);
+    /// <summary>The counselors who receive appointments.</summary>
+    Task<DSMEnvelope<List<AppointmentHostDto>>> HostsAsync(CancellationToken cancellationToken = default);
     Task<DSMEnvelope<SavedDto>> SaveAsync(string id, AppointmentDoc doc, CancellationToken cancellationToken = default);
     Task<DSMEnvelope<bool>> DeleteAsync(string id, CancellationToken cancellationToken = default);
 
@@ -154,14 +163,22 @@ public sealed partial class AppointmentsFacade(IUnitOfWork uow, ICurrentUser use
     public Task<DSMEnvelope<List<AppointmentDoc>>> ListAsync(CancellationToken cancellationToken = default) =>
         FacadeKit.Run<List<AppointmentDoc>>(nameof(AppointmentsFacade), async envelope =>
         {
-            if (!user.CanManageAppointments) return envelope.Forbidden();
+            if (!user.CanSeeAppointments) return envelope.Forbidden();
             var from = DateTime.Today.AddYears(-1);
-            var rows = await uow.Appointments.Query().Where(a => a.IsActive && a.AppointmentDate >= from)
+            var query = uow.Appointments.Query().Where(a => a.IsActive && a.AppointmentDate >= from);
+            // A counselor sees only the people they receive.
+            if (user.SeesOnlyOwnAppointments)
+            {
+                var me = user.UserKey ?? Guid.Empty;
+                query = query.Where(a => a.HostUser != null && a.HostUser.UserKey == me);
+            }
+            var rows = await query
                 .Select(a => new
                 {
                     a,
                     MemberProxy = a.Member != null ? a.Member.Proxy : null,
                     ReasonCode = a.AppointmentReason != null ? a.AppointmentReason.Code : null,
+                    HostKey = a.HostUser != null ? (Guid?)a.HostUser.UserKey : null,
                 })
                 .ToListAsync(cancellationToken);
             return envelope.Succeed(rows
@@ -184,6 +201,7 @@ public sealed partial class AppointmentsFacade(IUnitOfWork uow, ICurrentUser use
                     Requested = r.a.RequestedAt is { } at ? at.ToUnixTimeMilliseconds() : null,
                     Token = r.a.RequestToken?.ToString("N"),
                     Notified = r.a.NotifiedStatus,
+                    Host = r.HostKey?.ToString(),
                     Updated = FacadeKit.Ms(r.a.ModifiedDate),
                 }).ToList());
         });
@@ -191,7 +209,7 @@ public sealed partial class AppointmentsFacade(IUnitOfWork uow, ICurrentUser use
     public Task<DSMEnvelope<SavedDto>> SaveAsync(string id, AppointmentDoc doc, CancellationToken cancellationToken = default) =>
         FacadeKit.Run<SavedDto>(nameof(AppointmentsFacade), async envelope =>
         {
-            if (!user.CanManageAppointments) return envelope.Forbidden();
+            if (!user.CanSeeAppointments) return envelope.Forbidden();
             if (!ProxyIds.IsValid(id, ProxyIds.Appointment)) return envelope.Invalid("id", "Not an appointment id.");
 
             var errors = new ValidationErrorCollector();
@@ -213,8 +231,19 @@ public sealed partial class AppointmentsFacade(IUnitOfWork uow, ICurrentUser use
             var memberId = await Lookups.MemberIdAsync(uow, errors, doc.MemberId, cancellationToken);
             Lookups.RequirePerson(errors, memberId, name);
 
-            var row = await uow.Appointments.Query(asNoTracking: false).FirstOrDefaultAsync(a => a.Proxy == id, cancellationToken);
+            var row = await uow.Appointments.Query(asNoTracking: false).Include(a => a.HostUser).FirstOrDefaultAsync(a => a.Proxy == id, cancellationToken);
             if (row is not null && !row.IsActive) return envelope.NotFound("Appointment");
+
+            // Who receives the person. A counselor keeps only their own appointments, and they stay theirs.
+            int? hostId;
+            if (user.SeesOnlyOwnAppointments)
+            {
+                var me = await uow.AppUsers.Query().Where(u => u.UserKey == user.UserKey && u.IsActive)
+                    .Select(u => (int?)u.AppUserID).FirstOrDefaultAsync(cancellationToken);
+                if (me is null || (row is not null && row.HostUserId != me)) return envelope.NotFound("Appointment");
+                hostId = me;
+            }
+            else hostId = await HostIdAsync(errors, doc.Host, row, cancellationToken);
 
             // The reason must be active, unless the appointment already had it (an old appointment keeps its reason).
             int? reasonId = null;
@@ -251,6 +280,7 @@ public sealed partial class AppointmentsFacade(IUnitOfWork uow, ICurrentUser use
             row.ContactEmail = email;
             row.ContactChannel = channel;
             row.NotifiedStatus = notified;
+            row.HostUserId = hostId;
             // Anyone the secretaries can reach gets a private status link.
             if (row.RequestToken is null && (phone is not null || email is not null)) row.RequestToken = Guid.NewGuid();
 
@@ -261,12 +291,42 @@ public sealed partial class AppointmentsFacade(IUnitOfWork uow, ICurrentUser use
     public Task<DSMEnvelope<bool>> DeleteAsync(string id, CancellationToken cancellationToken = default) =>
         FacadeKit.Run<bool>(nameof(AppointmentsFacade), async envelope =>
         {
-            if (!user.CanManageAppointments) return envelope.Forbidden();
-            var row = await uow.Appointments.Query(asNoTracking: false).FirstOrDefaultAsync(a => a.Proxy == id && a.IsActive, cancellationToken);
+            if (!user.CanSeeAppointments) return envelope.Forbidden();
+            var row = await uow.Appointments.Query(asNoTracking: false).Include(a => a.HostUser).FirstOrDefaultAsync(a => a.Proxy == id && a.IsActive, cancellationToken);
             if (row is null) return envelope.NotFound("Appointment");
+            if (user.SeesOnlyOwnAppointments && row.HostUser?.UserKey != user.UserKey) return envelope.NotFound("Appointment");
             row.IsActive = false;
             await uow.SaveChangesAsync(cancellationToken);
             return envelope.Succeed(true);
+        });
+
+    /// <summary>The AppUserID of the counselor whose key is <paramref name="key"/> (empty: the bishop, null).</summary>
+    private async Task<int?> HostIdAsync(ValidationErrorCollector errors, string? key, Appointment? row, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(key)) return null;
+        if (!Guid.TryParse(key, out var g))
+        {
+            errors.AddError("host", "host is not a counselor.");
+            return null;
+        }
+        // An appointment keeps the counselor it had, even if that person no longer receives appointments.
+        if (row?.HostUser is { } current && current.UserKey == g) return current.AppUserID;
+        var id = await uow.AppUsers.Query().Where(u => u.UserKey == g && u.IsActive && u.AppointmentHost != null)
+            .Select(u => (int?)u.AppUserID).FirstOrDefaultAsync(ct);
+        if (id is null) errors.AddError("host", "host is not a counselor.");
+        return id;
+    }
+
+    public Task<DSMEnvelope<List<AppointmentHostDto>>> HostsAsync(CancellationToken cancellationToken = default) =>
+        FacadeKit.Run<List<AppointmentHostDto>>(nameof(AppointmentsFacade), async envelope =>
+        {
+            if (!user.CanSeeAppointments) return envelope.Forbidden();
+            var rows = await uow.AppUsers.Query().Where(u => u.IsActive && u.AppointmentHost != null)
+                .OrderBy(u => u.AppointmentHost)
+                .Select(u => new { u.UserKey, u.DisplayName, u.Email, u.AppointmentHost })
+                .ToListAsync(cancellationToken);
+            return envelope.Succeed(rows.Select(u => new AppointmentHostDto(u.UserKey.ToString(),
+                string.IsNullOrWhiteSpace(u.DisplayName) ? u.Email.Split('@')[0] : u.DisplayName!, u.AppointmentHost!)).ToList());
         });
 
     // ---------------------------------------------------------------------------------------------- reasons
@@ -274,7 +334,7 @@ public sealed partial class AppointmentsFacade(IUnitOfWork uow, ICurrentUser use
     public Task<DSMEnvelope<List<AppointmentReasonDto>>> ReasonsAsync(CancellationToken cancellationToken = default) =>
         FacadeKit.Run<List<AppointmentReasonDto>>(nameof(AppointmentsFacade), async envelope =>
         {
-            if (!user.CanManageAppointments) return envelope.Forbidden();
+            if (!user.CanSeeAppointments) return envelope.Forbidden();
             var rows = await uow.AppointmentReasons.Query().OrderBy(r => r.SortOrder).ThenBy(r => r.NameEs).ToListAsync(cancellationToken);
             return envelope.Succeed(rows.Select(r => new AppointmentReasonDto(r.Code, r.NameEs, r.NameEn, r.SortOrder, r.Minutes, r.IsActive, r.IsPublic)).ToList());
         });
@@ -282,7 +342,8 @@ public sealed partial class AppointmentsFacade(IUnitOfWork uow, ICurrentUser use
     public Task<DSMEnvelope<bool>> SaveReasonAsync(string code, AppointmentReasonDoc doc, CancellationToken cancellationToken = default) =>
         FacadeKit.Run<bool>(nameof(AppointmentsFacade), async envelope =>
         {
-            if (!user.CanManageAppointments) return envelope.Forbidden();
+            // A counselor who sees only their own appointments reads the reasons and hours but does not change them.
+            if (!user.CanManageAppointments || user.SeesOnlyOwnAppointments) return envelope.Forbidden();
 
             var errors = new ValidationErrorCollector();
             if (string.IsNullOrEmpty(code) || !CodePattern().IsMatch(code))
@@ -317,7 +378,7 @@ public sealed partial class AppointmentsFacade(IUnitOfWork uow, ICurrentUser use
     public Task<DSMEnvelope<AppointmentScheduleDto>> ScheduleAsync(CancellationToken cancellationToken = default) =>
         FacadeKit.Run<AppointmentScheduleDto>(nameof(AppointmentsFacade), async envelope =>
         {
-            if (!user.CanManageAppointments) return envelope.Forbidden();
+            if (!user.CanSeeAppointments) return envelope.Forbidden();
             var weekly = await uow.AppointmentHours.Query().OrderBy(h => h.Weekday).ToListAsync(cancellationToken);
             var from = DateTime.Today.AddDays(-60);
             var days = await uow.AppointmentDays.Query().Where(d => d.IsActive && d.DayDate >= from).OrderBy(d => d.DayDate)
@@ -337,7 +398,8 @@ public sealed partial class AppointmentsFacade(IUnitOfWork uow, ICurrentUser use
     public Task<DSMEnvelope<bool>> SaveWeeklyAsync(int weekday, WeeklyHoursDoc doc, CancellationToken cancellationToken = default) =>
         FacadeKit.Run<bool>(nameof(AppointmentsFacade), async envelope =>
         {
-            if (!user.CanManageAppointments) return envelope.Forbidden();
+            // A counselor who sees only their own appointments reads the reasons and hours but does not change them.
+            if (!user.CanManageAppointments || user.SeesOnlyOwnAppointments) return envelope.Forbidden();
             var errors = new ValidationErrorCollector();
             if (weekday is < 0 or > 6) errors.AddError("weekday", "weekday must be 0 (Sunday) to 6 (Saturday).");
             var start = Time(errors, doc.Start, "start", required: doc.Active);
@@ -368,7 +430,8 @@ public sealed partial class AppointmentsFacade(IUnitOfWork uow, ICurrentUser use
     public Task<DSMEnvelope<bool>> SaveDayAsync(string date, AppointmentDayDoc doc, CancellationToken cancellationToken = default) =>
         FacadeKit.Run<bool>(nameof(AppointmentsFacade), async envelope =>
         {
-            if (!user.CanManageAppointments) return envelope.Forbidden();
+            // A counselor who sees only their own appointments reads the reasons and hours but does not change them.
+            if (!user.CanManageAppointments || user.SeesOnlyOwnAppointments) return envelope.Forbidden();
             var errors = new ValidationErrorCollector();
             var day = errors.Date(date, "date");
             if (day is null && !errors.GetErrors().ContainsKey("date")) errors.AddError("date", "date is required.");
@@ -402,7 +465,8 @@ public sealed partial class AppointmentsFacade(IUnitOfWork uow, ICurrentUser use
     public Task<DSMEnvelope<bool>> DeleteDayAsync(string date, CancellationToken cancellationToken = default) =>
         FacadeKit.Run<bool>(nameof(AppointmentsFacade), async envelope =>
         {
-            if (!user.CanManageAppointments) return envelope.Forbidden();
+            // A counselor who sees only their own appointments reads the reasons and hours but does not change them.
+            if (!user.CanManageAppointments || user.SeesOnlyOwnAppointments) return envelope.Forbidden();
             var errors = new ValidationErrorCollector();
             var day = errors.Date(date, "date");
             if (day is null) return envelope.Invalid("date", "date must be a date (yyyy-MM-dd).");

@@ -29,13 +29,14 @@ public sealed class AppUserService(Ysa14DbContext db, IMemoryCache cache) : IApp
         var normalized = email.Trim().ToLowerInvariant();
         var row = await db.AppUsers.AsNoTracking()
             .Where(u => u.Email == normalized && u.IsActive)
-            .Select(u => new { u.Role, u.UserKey, u.CanReadNotes })
+            .Select(u => new { u.Role, u.UserKey, u.CanReadNotes, u.AppointmentHost })
             .FirstOrDefaultAsync(cancellationToken);
 
         var access = row is null
             ? new AppUserAccess(Roles.Member, null, Listed: false)
             : new AppUserAccess(row.Role is Roles.Admin or Roles.SuperAdmin or Roles.Leader ? row.Role : Roles.Member, row.UserKey, Listed: true,
-                Notes: row.CanReadNotes && row.Role == Roles.SuperAdmin);
+                Notes: row.CanReadNotes && row.Role == Roles.SuperAdmin,
+                Host: Roles.AppointmentHostRoles.Contains(row.Role) ? row.AppointmentHost : null);
 
         cache.Set(key, access, CacheFor);
         return access;

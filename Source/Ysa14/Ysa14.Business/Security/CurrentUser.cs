@@ -33,6 +33,17 @@ public static class Roles
     /// Leaders: the list says who meets the bishop and why (counseling, ...).
     /// </summary>
     public static readonly string[] AppointmentEditors = [SuperAdmin, Admin];
+
+    /// <summary>Who may receive appointments as a counselor (YSA.AppUsers.AppointmentHost).</summary>
+    public static readonly string[] AppointmentHostRoles = [SuperAdmin, Admin, Leader];
+}
+
+/// <summary>The counselors who receive appointments (YSA.AppUsers.AppointmentHost). The bishop is the default (none).</summary>
+public static class AppointmentHosts
+{
+    public const string Counselor1 = "counselor1";
+    public const string Counselor2 = "counselor2";
+    public static readonly string[] All = [Counselor1, Counselor2];
 }
 
 /// <summary>Claim types the host puts on the signed-in principal.</summary>
@@ -43,6 +54,8 @@ public static class Ysa14Claims
     public const string UserKey = "ysa14_user_key";
     /// <summary>"1" when YSA.AppUsers.CanReadNotes is set (and the role is SuperAdmin).</summary>
     public const string Notes = "ysa14_notes";
+    /// <summary>YSA.AppUsers.AppointmentHost (counselor1, counselor2) when the person receives appointments.</summary>
+    public const string Host = "ysa14_host";
 }
 
 /// <summary>The person making the current request.</summary>
@@ -72,6 +85,18 @@ public interface ICurrentUser
     /// <summary>One of <see cref="Roles.AppointmentEditors"/>: may see and keep the bishop's appointments.</summary>
     bool CanManageAppointments { get; }
 
+    /// <summary>counselor1 or counselor2 when the person receives appointments (YSA.AppUsers.AppointmentHost); otherwise null.</summary>
+    string? AppointmentHost { get; }
+
+    /// <summary>May open the Citas tab: <see cref="CanManageAppointments"/>, or a counselor who receives appointments.</summary>
+    bool CanSeeAppointments => CanManageAppointments || AppointmentHost is not null;
+
+    /// <summary>
+    /// A counselor sees and keeps only the appointments assigned to them. The bishop (<see cref="CanReadNotes"/>) and
+    /// the clerks and secretaries (Admin) see them all.
+    /// </summary>
+    bool SeesOnlyOwnAppointments => AppointmentHost is not null && !CanReadNotes && Role != Roles.Admin;
+
     /// <summary>
     /// A SuperAdmin with YSA.AppUsers.CanReadNotes: may read and write the bishop's private notes (YSA.MemberNotes),
     /// and give that access to someone else.
@@ -80,7 +105,7 @@ public interface ICurrentUser
 }
 
 /// <summary>A fixed <see cref="ICurrentUser"/> (tests, background work).</summary>
-public sealed record StaticCurrentUser(string Email, string Role, Guid? UserKey, bool Notes = false) : ICurrentUser
+public sealed record StaticCurrentUser(string Email, string Role, Guid? UserKey, bool Notes = false, string? Host = null) : ICurrentUser
 {
     public bool IsAdmin => Role is Roles.Admin or Roles.SuperAdmin or Roles.Leader;
     public bool CanManageCallings => Role is Roles.Admin or Roles.SuperAdmin;
@@ -88,11 +113,14 @@ public sealed record StaticCurrentUser(string Email, string Role, Guid? UserKey,
     public bool CanEditPrograms => Roles.ProgramEditors.Contains(Role);
     public bool CanManageAppointments => Roles.AppointmentEditors.Contains(Role);
     public bool CanReadNotes => Notes && Role == Roles.SuperAdmin;
+    public string? AppointmentHost => Roles.AppointmentHostRoles.Contains(Role) ? Host : null;
 }
 
 /// <summary>What <c>GET /api/me</c> returns.</summary>
 /// <param name="Notes">May read the bishop's private notes.</param>
-public sealed record MeDto(string Email, string Role, bool Notes = false);
+/// <param name="Host">counselor1 or counselor2 when the person receives appointments.</param>
+/// <param name="OwnAppointments">Sees only their own appointments (a counselor).</param>
+public sealed record MeDto(string Email, string Role, bool Notes = false, string? Host = null, bool OwnAppointments = false);
 
 /// <summary>An AppUsers lookup result. <paramref name="Listed"/>: the email has an active YSA.AppUsers row. <paramref name="Notes"/>: YSA.AppUsers.CanReadNotes.</summary>
-public sealed record AppUserAccess(string Role, Guid? UserKey, bool Listed = false, bool Notes = false);
+public sealed record AppUserAccess(string Role, Guid? UserKey, bool Listed = false, bool Notes = false, string? Host = null);

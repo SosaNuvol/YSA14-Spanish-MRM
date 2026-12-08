@@ -108,8 +108,11 @@ public static class ServiceCollectionExtensions
                 .RequireAuthenticatedUser().RequireClaim(Ysa14Claims.Role, Roles.Admin, Roles.SuperAdmin));
             options.AddPolicy(Policies.Programs, p => p.AddAuthenticationSchemes(CloudflareAccessHandler.SchemeName)
                 .RequireAuthenticatedUser().RequireClaim(Ysa14Claims.Role, Roles.ProgramEditors));
+            // The secretaries and the bishopric, and a counselor who receives appointments (only their own, in the facade).
             options.AddPolicy(Policies.Appointments, p => p.AddAuthenticationSchemes(CloudflareAccessHandler.SchemeName)
-                .RequireAuthenticatedUser().RequireClaim(Ysa14Claims.Role, Roles.AppointmentEditors));
+                .RequireAuthenticatedUser().RequireAssertion(ctx =>
+                    ctx.User.FindFirst(Ysa14Claims.Role)?.Value is { } r
+                    && (Roles.AppointmentEditors.Contains(r) || (Roles.AppointmentHostRoles.Contains(r) && ctx.User.HasClaim(c => c.Type == Ysa14Claims.Host)))));
             options.AddPolicy(Policies.SuperAdmin, p => p.AddAuthenticationSchemes(CloudflareAccessHandler.SchemeName)
                 .RequireAuthenticatedUser().RequireClaim(Ysa14Claims.Role, Roles.SuperAdmin));
             options.DefaultPolicy = signedIn;
