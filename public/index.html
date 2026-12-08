@@ -274,6 +274,7 @@ function rAgendas(){
  if(!editingAg)draft=cur?JSON.parse(JSON.stringify(cur)):null;
  $('view').innerHTML=`<div class="bar"><h2>${esc(t('agendas'))}</h2>${canWrite?`<button class="pri" data-act="newag" data-type="bishopric">${esc(t('newBish'))}</button><button data-act="newag" data-type="council">${esc(t('newCouncil'))}</button>`:''}</div>
  ${list.length?`<div class="ag"><div class="aglist">${list.map(a=>`<button data-act="pickag" data-id="${esc(a.id)}" class="${a.id===agId?'on':''}"><b>${esc(fmtD(a.date))}</b><span class="small mut">${esc(t(a.type==='council'?'council':'bish'))}</span></button>`).join('')}</div><div id="sheet">${draft?sheet():''}</div></div>`:`<div class="empty">${esc(t('noAg'))}</div>`}`;
+ agGrowAll();
 }
 function sheet(){
  const a=draft,ro=canWrite?'':'disabled';
@@ -1497,11 +1498,16 @@ document.addEventListener('click',e=>{
  else if(a.startsWith('pg'))pgAct(a,el,i);
  else if(a.startsWith('ap'))apAct(a,el);
 });
-function rSheet(){const s=$('sheet');if(s)s.innerHTML=sheet()}
+function rSheet(){const s=$('sheet');if(s){s.innerHTML=sheet();agGrowAll()}}
+/* Agenda topic notes open tall enough to show all their text, and grow as you type. */
+function agGrow(x){if(!x.offsetParent)return;const y=scrollY;x.style.height='auto';x.style.height=(x.scrollHeight+x.offsetHeight-x.clientHeight)+'px';if(scrollY!==y)scrollTo(scrollX,y)}
+function agGrowAll(){document.querySelectorAll('#sheet .item textarea').forEach(agGrow)}
+addEventListener('resize',()=>{if(view==='agendas')agGrowAll()});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(view==='agendas')agGrowAll()});
 document.addEventListener('input',e=>{
  if(!draft||!e.target.closest('#sheet'))return;const x=e.target;
  if(x.dataset.f){draft[x.dataset.f]=x.value}
- else if(x.dataset.it!==undefined){draft.items[+x.dataset.it][x.dataset.k]=x.value}
+ else if(x.dataset.it!==undefined){draft.items[+x.dataset.it][x.dataset.k]=x.value;if(x.tagName==='TEXTAREA')agGrow(x)}
  else if(x.dataset.ac!==undefined){draft.actions[+x.dataset.ac][x.dataset.k]=x.type==='checkbox'?x.checked:x.value}
  else return;
  saveAg(x.type==='checkbox'||x.type==='date');
