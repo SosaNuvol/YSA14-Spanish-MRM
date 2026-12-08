@@ -1,10 +1,13 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Ysa14.Business.Facades;
 using Ysa14.Business.Models;
 using Ysa14.Business.Security;
 using Ysa14.WebApi.Host.Authorization;
 using Ysa14.WebApi.Host.Controllers.Base;
+using Ysa14.WebApi.Host.Extensions;
+using Ysa14.WebApi.Host.Filters;
 
 namespace Ysa14.WebApi.Host.Controllers.YSA;
 
@@ -350,6 +353,40 @@ public class AppUsersController(IAppUsersFacade facade, ILogger<AppUsersControll
     [HttpDelete("{email}")]
     public Task<IActionResult> Delete(string email, CancellationToken ct) =>
         RespondAsync(nameof(AppUsersController), () => facade.DeactivateAsync(email, ct));
+}
+
+/// <summary>
+/// The public request page (/cita): no sign-in. Only the Worker reaches it (X-Ysa14-Public-Key), with a rate limit per
+/// visitor. It shows the bishop's free times, never who comes or why, and each person only their own appointment.
+/// </summary>
+[AllowAnonymous]
+[Route("api/public/citas")]
+[TypeFilter(typeof(RequirePublicKeyFilter))]
+[EnableRateLimiting(RateLimits.Public)]
+public class PublicCitasController(IPublicBookingFacade facade, ILogger<PublicCitasController> logger) : BaseApiController(logger)
+{
+    /// <summary>The reasons members may pick and the free times in the next weeks (from a date, optional).</summary>
+    [HttpGet("slots")]
+    public Task<IActionResult> Slots([FromQuery] string? from, CancellationToken ct) =>
+        RespondAsync(nameof(PublicCitasController), () => facade.SlotsAsync(from, ct));
+
+    /// <summary>Ask for an appointment. Answers the private status link's token.</summary>
+    [HttpPost]
+    [EnableRateLimiting(RateLimits.PublicRequest)]
+    public Task<IActionResult> Ask([FromBody] PublicRequestDoc body, CancellationToken ct) =>
+        RespondAsync(nameof(PublicCitasController), () => facade.RequestAsync(body, ct));
+
+    [HttpGet("{token}")]
+    public Task<IActionResult> Status(string token, CancellationToken ct) =>
+        RespondAsync(nameof(PublicCitasController), () => facade.StatusAsync(token, ct));
+
+    [HttpPost("{token}/accept")]
+    public Task<IActionResult> Accept(string token, CancellationToken ct) =>
+        RespondAsync(nameof(PublicCitasController), () => facade.AcceptAsync(token, ct));
+
+    [HttpPost("{token}/cancel")]
+    public Task<IActionResult> Cancel(string token, CancellationToken ct) =>
+        RespondAsync(nameof(PublicCitasController), () => facade.CancelAsync(token, ct));
 }
 
 /// <summary>Liveness for the tunnel and IIS. Says nothing about the data.</summary>

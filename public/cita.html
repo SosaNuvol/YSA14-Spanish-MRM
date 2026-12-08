@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cita con el obispo · Barrio YSA 14</title>
+<meta name="description" content="Pide una cita con el obispo del Barrio YSA 14 de Orem. Ask for an appointment with the bishop.">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Barrio YSA 14 de Orem">
+<meta property="og:title" content="Cita con el obispo · Barrio YSA 14">
+<meta property="og:description" content="Escoge un horario libre y la secretaría te confirma por WhatsApp, mensaje o correo.">
+<meta property="og:url" content="https://ysa14.nuvol9.com/cita">
+<meta property="og:image" content="https://ysa14.nuvol9.com/og-image.jpg">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#16264A">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<!--
+  The public page where members ask for an appointment with the bishop (/cita). No sign-in: the Worker forwards its
+  few calls to the API (/cita/api -> /api/public/citas). It shows only the bishop's free times, never who comes or why.
+  A request waits for the secretaries, who approve it, decline it or propose another time, and tell the person by the
+  channel they chose. Each person follows their own appointment with a private link (/cita?t=...).
+-->
+<style>
+:root{--navy:#16264A;--navy2:#22386a;--gold:#C9A23A;--cream:#F3EBD8;--ink:#15181d;--mut:#5b626d;--line:#dfe3ea;--bg:#f6f4ef;--ok:#1f7a4d;--warn:#a5531b;--err:#b3261e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif}
+header{background:radial-gradient(ellipse at 50% 0%,var(--navy2) 0%,var(--navy) 70%);color:var(--cream);padding:18px 16px 20px;text-align:center;border-bottom:3px solid var(--gold);position:relative}
+header img{width:64px;height:auto;filter:drop-shadow(0 4px 10px rgba(0,0,0,.35))}
+header h1{font-family:Cinzel,Georgia,serif;color:var(--gold);font-size:22px;letter-spacing:.05em;margin:6px 0 0;line-height:1.2}
+header p{margin:2px 0 0;font-size:14px;color:#cfd6e6}
+.lang{position:absolute;top:12px;right:12px;display:flex;border:1px solid rgba(255,255,255,.4);border-radius:8px;overflow:hidden}
+.lang button{background:transparent;color:#fff;border:0;padding:6px 10px;font:600 13px Manrope,sans-serif;cursor:pointer;min-height:32px}
+.lang button[aria-pressed=true]{background:#fff;color:var(--navy)}
+main{max-width:640px;margin:0 auto;padding:18px 16px 48px}
+section{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+h2{font-size:17px;margin:0 0 10px;display:flex;gap:8px;align-items:center}
+h2 .n{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;font-size:14px;flex:none}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:9px 12px;font:600 15px Manrope,sans-serif;color:var(--ink);cursor:pointer;min-height:44px;text-align:start}
+.opt small{display:block;font-weight:400;color:var(--mut);font-size:12.5px}
+.opt[aria-pressed=true]{border-color:var(--navy);background:var(--navy);color:#fff}
+.opt[aria-pressed=true] small{color:#cfd6e6}
+.opt:disabled{opacity:.45;cursor:default}
+.opt:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.reasons .opt{flex:1 1 100%}
+label{display:block;font-weight:600;font-size:14px;margin:10px 0 4px}
+input,textarea{width:100%;font:16px Manrope,sans-serif;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;color:var(--ink)}
+textarea{min-height:80px;resize:vertical}
+.hint{font-size:13px;color:var(--mut);margin:4px 0 0}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.pri{display:block;width:100%;background:var(--gold);color:var(--navy);border:0;border-radius:10px;padding:14px;font:800 17px Manrope,sans-serif;cursor:pointer;min-height:48px;margin-top:6px}
+.pri:disabled{opacity:.6;cursor:default}
+.sec{background:#fff;color:var(--navy);border:1.5px solid var(--navy);border-radius:10px;padding:10px 14px;font:700 15px Manrope,sans-serif;cursor:pointer;min-height:44px}
+.danger{color:var(--err);border-color:var(--err)}
+.err{color:var(--err);font-weight:600;font-size:14px;margin:8px 0 0}
+.empty{color:var(--mut);font-size:14px}
+.summary{background:var(--cream);border-radius:10px;padding:10px 12px;font-size:15px;margin-bottom:10px}
+.status{font-size:20px;font-weight:800;margin:4px 0}
+.st-requested,.st-proposed{color:var(--warn)}.st-scheduled,.st-done{color:var(--ok)}.st-cancelled,.st-declined,.st-noshow{color:var(--err)}
+.big{font-size:18px;font-weight:700}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.link{word-break:break-all;font-size:14px;background:var(--bg);border-radius:8px;padding:8px 10px;margin:8px 0}
+.mine a{color:var(--navy);font-weight:700}
+footer{text-align:center;font-size:12.5px;color:var(--mut);padding:0 16px 24px}
+@media(prefers-reduced-motion:no-preference){.opt{transition:background .12s,border-color .12s}}
+</style>
+</head>
+<body>
+<header>
+  <div class="lang"><button type="button" data-lang="es" aria-pressed="true">ES</button><button type="button" data-lang="en" aria-pressed="false">EN</button></div>
+  <img src="/brand/escudo_barrio14_ES_360.png" width="64" height="110" alt="">
+  <h1 id="h-title">Cita con el obispo</h1>
+  <p id="h-sub">Barrio YSA 14 de Orem</p>
+</header>
+<main id="app" aria-live="polite"><p class="empty">…</p></main>
+<footer id="foot"></footer>
+<script>
+(function(){
+'use strict';
+const T={
+ es:{title:'Cita con el obispo',sub:'Barrio YSA 14 de Orem',loading:'Cargando…',
+  s1:'¿Para qué es la cita?',s2:'Escoge el día',s3:'Escoge la hora',s4:'Tus datos',
+  full:'Lleno',noDays:'Por ahora no hay horarios libres. Vuelve a revisar en unos días o habla con la secretaría.',
+  pickReason:'Escoge primero para qué es la cita.',pickDay:'Escoge un día.',noTimes:'Ese día ya no tiene horas libres para esta cita.',
+  min:'min',name:'Tu nombre',phone:'Teléfono',email:'Correo electrónico',channel:'¿Cómo te avisamos?',
+  ch:{whatsapp:'WhatsApp',sms:'Mensaje de texto',email:'Correo'},
+  message:'¿Algo que la secretaría deba saber? (opcional)',messageHint:'No hace falta explicar el motivo: eso lo hablas con el obispo.',
+  send:'Pedir la cita',sending:'Enviando…',
+  privacy:'Solo la secretaría y el obispado ven tu solicitud.',
+  sent:'¡Listo! Pediste tu cita.',sentBody:'La secretaría la revisa y te avisa por {ch} cuando quede confirmada.',
+  keep:'Guarda este enlace: ahí ves si ya está confirmada, y puedes cancelarla.',copy:'Copiar enlace',copied:'Copiado',
+  yourCita:'Tu cita',when:'Cuándo',
+  st:{requested:'Pendiente de confirmar',proposed:'Te proponemos otro horario',scheduled:'Confirmada',done:'Atendida',noshow:'No asististe',cancelled:'Cancelada',declined:'No se pudo dar'},
+  stBody:{requested:'La secretaría la revisa y te avisa pronto.',proposed:'El obispo no puede a la hora que pediste. ¿Te sirve esta?',scheduled:'Te esperamos. Si no puedes llegar, cancélala aquí para darle el espacio a alguien más.',done:'',noshow:'',cancelled:'Si quieres, pide otra cita.',declined:'Pide otro horario, por favor.'},
+  accept:'Sí, me sirve',cancel:'Cancelar mi cita',sure:'Toca otra vez para cancelar',another:'Pedir otra cita',
+  notFound:'No encontramos esa cita. Revisa el enlace o pide una nueva.',
+  mine:'Tus solicitudes en este teléfono',
+  e:{name:'Escribe tu nombre.',phone:'Escribe un teléfono válido.',phoneWait:'Ya tienes solicitudes pendientes. La secretaría te va a contactar.',email:'Escribe un correo válido.',channel:'Escoge cómo te avisamos.',reason:'Escoge para qué es la cita.',time:'Esa hora ya no está libre. Escoge otra.',date:'Ese día no se puede pedir aquí.',busy:'Hay muchas solicitudes pendientes. Intenta en unos días.',many:'Demasiados intentos. Intenta más tarde.',net:'No se pudo conectar. Revisa tu internet e intenta otra vez.',generic:'Algo salió mal. Intenta otra vez.'},
+  foot:'Barrio YSA 14 de Orem'},
+ en:{title:'Appointment with the bishop',sub:'Orem YSA 14th Ward',loading:'Loading…',
+  s1:'What is it for?',s2:'Pick a day',s3:'Pick a time',s4:'Your details',
+  full:'Full',noDays:'There are no open times right now. Check again in a few days or talk to the secretaries.',
+  pickReason:'First pick what the appointment is for.',pickDay:'Pick a day.',noTimes:'That day has no open time left for this appointment.',
+  min:'min',name:'Your name',phone:'Phone',email:'Email',channel:'How should we tell you?',
+  ch:{whatsapp:'WhatsApp',sms:'Text message',email:'Email'},
+  message:'Anything the secretaries should know? (optional)',messageHint:'No need to explain why: you talk about that with the bishop.',
+  send:'Ask for the appointment',sending:'Sending…',
+  privacy:'Only the secretaries and the bishopric see your request.',
+  sent:'Done! You asked for an appointment.',sentBody:'The secretaries review it and tell you by {ch} when it is confirmed.',
+  keep:'Keep this link: it shows whether it is confirmed, and you can cancel it there.',copy:'Copy link',copied:'Copied',
+  yourCita:'Your appointment',when:'When',
+  st:{requested:'Waiting for confirmation',proposed:'We propose another time',scheduled:'Confirmed',done:'Done',noshow:'Missed',cancelled:'Cancelled',declined:'Could not be given'},
+  stBody:{requested:'The secretaries review it and tell you soon.',proposed:'The bishop cannot meet at the time you asked. Does this one work?',scheduled:'See you then. If you cannot come, cancel it here so someone else can have the time.',done:'',noshow:'',cancelled:'Ask for another one if you like.',declined:'Please ask for another time.'},
+  accept:'Yes, that works',cancel:'Cancel my appointment',sure:'Tap again to cancel',another:'Ask for another appointment',
+  notFound:'We could not find that appointment. Check the link or ask for a new one.',
+  mine:'Your requests on this phone',
+  e:{name:'Type your name.',phone:'Type a valid phone number.',phoneWait:'You already have requests waiting. The secretaries will contact you.',email:'Type a valid email.',channel:'Pick how we should tell you.',reason:'Pick what the appointment is for.',time:'That time is no longer open. Pick another.',date:'That day cannot be asked for here.',busy:'Many requests are waiting. Try again in a few days.',many:'Too many tries. Try again later.',net:'Could not connect. Check your internet and try again.',generic:'Something went wrong. Try again.'},
+  foot:'Orem YSA 14th Ward'}
+};
+let lang='es';try{lang=localStorage.getItem('bp-lang')||'es'}catch(_){}
+if(!T[lang])lang='es';
+const t=k=>T[lang][k];
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tMin=s=>{const m=/^(\d{1,2}):(\d{2})/.exec(s||'');return m?(+m[1])*60+(+m[2]):null};
+const minT=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+const loc=()=>lang==='es'?'es':'en-US';
+const fmtT=s=>{const n=tMin(s);if(n===null)return s||'';return new Date(2000,0,1,Math.floor(n/60),n%60).toLocaleTimeString(loc(),{hour:'numeric',minute:'2-digit',hour12:true})};
+const dOf=s=>new Date(s+'T12:00:00');
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const fmtDay=s=>cap(dOf(s).toLocaleDateString(loc(),{weekday:'long',day:'numeric',month:'long'}));
+const fmtChip=s=>{const d=dOf(s);return [cap(d.toLocaleDateString(loc(),{weekday:'short'})).replace('.',''),d.toLocaleDateString(loc(),{day:'numeric',month:'short'}).replace('.','')]};
+const rName=r=>r?(lang==='es'?r.nameEs:r.nameEn)||r.nameEs:'';
+
+// Start times (every 15 minutes, or a free stretch's own start) where an appointment of this length fits.
+function starts(day,len){
+ const out=[];for(const g of day.free){const f=tMin(g.from),to=tMin(g.to);let s=f;while(s+len<=to){out.push(s);s=s%15?Math.ceil(s/15)*15:s+15}}
+ return [...new Set(out)].sort((a,b)=>a-b);
+}
+
+async function call(method,path,body){
+ let r;
+ try{r=await fetch('/cita/api'+path,{method,headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,cache:'no-store'})}
+ catch(_){throw {net:true}}
+ let j=null;try{j=await r.json()}catch(_){}
+ if(!r.ok)throw {status:r.status,errors:(j&&j.validationErrors)||{}};
+ return j?j.payload:null;
+}
+function errText(e){
+ if(e.net)return t('e').net;
+ if(e.status===429)return t('e').many;
+ if(e.status===404)return t('notFound');
+ const E=t('e'),out=[];
+ for(const [k,v] of Object.entries(e.errors||{})){
+  const msg=[].concat(v).join(' ');
+  if(k==='phone'&&/waiting/i.test(msg))out.push(E.phoneWait);
+  else if(k==='date'&&/many requests/i.test(msg))out.push(E.busy);
+  else out.push(E[k]||msg);
+ }
+ return out.length?[...new Set(out)].join(' '):E.generic;
+}
+
+// The person's own requests on this phone (only their private links), so they can come back to them.
+function mine(){try{return JSON.parse(localStorage.getItem('ysa14-citas')||'[]')}catch(_){return []}}
+function remember(token,date,time){try{const m=mine().filter(x=>x.t!==token);m.unshift({t:token,d:date,h:time});localStorage.setItem('ysa14-citas',JSON.stringify(m.slice(0,5)))}catch(_){}}
+
+const st={slots:null,reason:'',date:'',time:'',sending:false,err:'',form:{name:'',phone:'',email:'',channel:'whatsapp',message:''}};
+
+function shell(){
+ document.documentElement.lang=lang;
+ document.title=t('title')+' · '+(lang==='es'?'Barrio YSA 14':'YSA 14th Ward');
+ $('h-title').textContent=t('title');$('h-sub').textContent=t('sub');$('foot').textContent=t('foot');
+ document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===lang));
+}
+
+/* ---------- asking for an appointment ---------- */
+function rAsk(){
+ shell();
+ const s=st.slots;
+ if(!s){$('app').innerHTML=st.err?`<p class="err">${esc(st.err)}</p>`:`<p class="empty">${esc(t('loading'))}</p>`;return}
+ const r=s.reasons.find(x=>x.code===st.reason),len=r?r.minutes:15;
+ const days=s.days.map(d=>({d,n:starts(d,len).length})).filter(x=>x.d.free.length);
+ const day=s.days.find(d=>d.date===st.date);
+ const times=day?starts(day,len):[];
+ if(st.time&&!times.includes(tMin(st.time)))st.time='';
+ const my=mine();
+ const f=st.form;
+ $('app').innerHTML=`
+ ${my.length?`<section class="mine"><h2>${esc(t('mine'))}</h2>${my.map(x=>`<div><a href="/cita?t=${esc(x.t)}">${esc(fmtDay(x.d))} · ${esc(fmtT(x.h))}</a></div>`).join('')}</section>`:''}
+ <section><h2><span class="n">1</span>${esc(t('s1'))}</h2><div class="opts reasons">${s.reasons.map(x=>`<button type="button" class="opt" data-reason="${esc(x.code)}" aria-pressed="${x.code===st.reason}">${esc(rName(x))}<small>${esc(x.minutes)} ${esc(t('min'))}</small></button>`).join('')}</div></section>
+ <section><h2><span class="n">2</span>${esc(t('s2'))}</h2>${!r?`<p class="empty">${esc(t('pickReason'))}</p>`:days.length?`<div class="opts">${days.map(({d,n})=>{const [w,dm]=fmtChip(d.date);return `<button type="button" class="opt" data-date="${esc(d.date)}" aria-pressed="${d.date===st.date}" ${n?'':'disabled'}>${esc(w)} ${esc(dm)}<small>${n?esc(fmtT(d.start)+' – '+fmtT(d.end)):esc(t('full'))}</small></button>`}).join('')}</div>`:`<p class="empty">${esc(t('noDays'))}</p>`}</section>
+ <section id="s-time"><h2><span class="n">3</span>${esc(t('s3'))}</h2>${!r||!day?`<p class="empty">${esc(t(r?'pickDay':'pickReason'))}</p>`:times.length?`<div class="opts">${times.map(n=>`<button type="button" class="opt" data-time="${minT(n)}" aria-pressed="${minT(n)===st.time}">${esc(fmtT(minT(n)))}</button>`).join('')}</div>`:`<p class="empty">${esc(t('noTimes'))}</p>`}</section>
+ <section id="s-form"><h2><span class="n">4</span>${esc(t('s4'))}</h2>
+  ${r&&day&&st.time?`<div class="summary"><b>${esc(rName(r))}</b><br>${esc(fmtDay(st.date))} · ${esc(fmtT(st.time))}</div>`:''}
+  <form id="f" novalidate>
+  <label for="f-name">${esc(t('name'))}</label><input id="f-name" autocomplete="name" maxlength="120" value="${esc(f.name)}" required>
+  <fieldset style="border:0;padding:0;margin:10px 0 0"><legend style="font-weight:600;font-size:14px;margin-bottom:6px">${esc(t('channel'))}</legend><div class="opts">${['whatsapp','sms','email'].map(c=>`<button type="button" class="opt" data-ch="${c}" aria-pressed="${c===f.channel}">${esc(t('ch')[c])}</button>`).join('')}</div></fieldset>
+  <label for="f-phone">${esc(t('phone'))}</label><input id="f-phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="40" value="${esc(f.phone)}">
+  <label for="f-email">${esc(t('email'))}</label><input id="f-email" type="email" autocomplete="email" maxlength="200" value="${esc(f.email)}">
+  <label for="f-msg">${esc(t('message'))}</label><textarea id="f-msg" maxlength="1000">${esc(f.message)}</textarea><p class="hint">${esc(t('messageHint'))}</p>
+  <div class="hp" aria-hidden="true"><label for="f-web">Website</label><input id="f-web" tabindex="-1" autocomplete="off"></div>
+  ${st.err?`<p class="err" role="alert">${esc(st.err)}</p>`:''}
+  <button class="pri" type="submit" ${st.sending||!(r&&day&&st.time)?'disabled':''}>${esc(t(st.sending?'sending':'send'))}</button>
+  <p class="hint" style="text-align:center">🔒 ${esc(t('privacy'))}</p></form></section>`;
+ const keep=()=>{f.name=$('f-name').value;f.phone=$('f-phone').value;f.email=$('f-email').value;f.message=$('f-msg').value};
+ $('f').oninput=keep;
+ $('f').onsubmit=async e=>{
+  e.preventDefault();keep();if(st.sending)return;
+  st.sending=true;st.err='';rAsk();
+  try{
+   const res=await call('POST','',{name:f.name,phone:f.phone,email:f.email,channel:f.channel,reason:st.reason,date:st.date,time:st.time,message:f.message,website:$('f-web')?$('f-web').value:''});
+   remember(res.token,st.date,st.time);
+   history.pushState(null,'','/cita?t='+encodeURIComponent(res.token));
+   st.sending=false;await rStatus(res.token,true);return;
+  }catch(err){
+   st.err=errText(err);st.sending=false;
+   if(err.errors&&err.errors.time){try{st.slots=await call('GET','/slots')}catch(_){}}
+   rAsk();const el=document.querySelector('.err');if(el)el.scrollIntoView({block:'center'});
+  }
+ };
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.lang){lang=b.dataset.lang;try{localStorage.setItem('bp-lang',lang)}catch(_){}render();return}
+ if(b.dataset.reason!==undefined){st.reason=b.dataset.reason;st.err='';rAsk()}
+ else if(b.dataset.date){st.date=b.dataset.date;st.time='';st.err='';rAsk();$('s-time').scrollIntoView({behavior:'smooth',block:'start'})}
+ else if(b.dataset.time){st.time=b.dataset.time;st.err='';rAsk();$('s-form').scrollIntoView({behavior:'smooth',block:'start'})}
+ else if(b.dataset.ch){st.form.channel=b.dataset.ch;['f-name','f-phone','f-email','f-msg'].forEach(id=>{const k={'f-name':'name','f-phone':'phone','f-email':'email','f-msg':'message'}[id];if($(id))st.form[k]=$(id).value});rAsk();$(b.dataset.ch==='email'?'f-email':'f-phone').focus()}
+});
+
+/* ---------- the private status link ---------- */
+let cur=null,justSent=false;
+async function rStatus(token,sent){
+ shell();
+ if(sent!==undefined)justSent=!!sent;
+ if(!cur||cur.token!==token){$('app').innerHTML=`<p class="empty">${esc(t('loading'))}</p>`;try{cur={token,s:await call('GET','/'+encodeURIComponent(token))}}catch(e){cur=null;$('app').innerHTML=`<section><p class="err">${esc(errText(e))}</p><a class="sec" style="display:inline-block;text-decoration:none" href="/cita">${esc(t('another'))}</a></section>`;return}}
+ const s=cur.s,link=location.origin+'/cita?t='+token;
+ const ch=st.form.channel?t('ch')[st.form.channel]:'';
+ $('app').innerHTML=`
+ ${justSent?`<section><h2>✅ ${esc(t('sent'))}</h2><p>${esc(t('sentBody').replace('{ch}',ch))}</p><p class="hint">${esc(t('keep'))}</p><div class="link">${esc(link)}</div><button type="button" class="sec" id="copy">${esc(t('copy'))}</button></section>`:''}
+ <section><h2>${esc(t('yourCita'))}${s.name?' · '+esc(s.name):''}</h2>
+ <div class="status st-${esc(s.status)}">${esc(t('st')[s.status]||s.status)}</div>
+ <div class="big">${esc(fmtDay(s.date))} · ${esc(fmtT(s.time))}</div>
+ ${s.reasonEs?`<div class="hint">${esc(lang==='es'?s.reasonEs:(s.reasonEn||s.reasonEs))} · ${esc(s.minutes)} ${esc(t('min'))}</div>`:''}
+ ${t('stBody')[s.status]?`<p>${esc(t('stBody')[s.status])}</p>`:''}
+ <p class="err" id="st-err" role="alert"></p>
+ <div class="row">${s.canAccept?`<button type="button" class="sec" id="acc" style="background:var(--navy);color:#fff">${esc(t('accept'))}</button>`:''}${s.canCancel?`<button type="button" class="sec danger" id="can">${esc(t('cancel'))}</button>`:''}</div>
+ <div class="row"><a class="sec" style="text-decoration:none;display:inline-block" href="/cita">${esc(t('another'))}</a></div></section>`;
+ if($('copy'))$('copy').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(link).then(()=>{$('copy').textContent=t('copied')},()=>{})};
+ const act=async what=>{try{cur.s=await call('POST','/'+encodeURIComponent(token)+'/'+what);justSent=false;rStatus(token)}catch(e){$('st-err').textContent=errText(e)}};
+ if($('acc'))$('acc').onclick=()=>act('accept');
+ if($('can'))$('can').onclick=e=>{if(e.target.dataset.sure)act('cancel');else{e.target.dataset.sure=1;e.target.textContent=t('sure')}};
+}
+
+function token(){return new URLSearchParams(location.search).get('t')}
+function render(){const tk=token();if(tk)rStatus(tk);else rAsk()}
+async function start(){
+ const tk=token();
+ if(tk){rStatus(tk);return}
+ rAsk();
+ try{st.slots=await call('GET','/slots')}catch(e){st.err=errText(e)}
+ rAsk();
+}
+window.addEventListener('popstate',()=>{cur=null;justSent=false;start()});
+start();
+})();
+</script>
+</body>
+</html>

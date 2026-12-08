@@ -1,0 +1,164 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json.Nodes;
+using Ysa14.Tests.Support;
+using Xunit;
+
+namespace Ysa14.Tests.Integration;
+
+/// <summary>
+/// The public request page (/cita): only through the Worker's key, free times without names, a request the
+/// secretaries approve or move, and the person's private status link. Fake data only, on Wednesdays in 2099 (no
+/// weekly hours), deleted at the end.
+/// </summary>
+public class PublicBookingTests(ApiFixture api) : IClassFixture<ApiFixture>
+{
+    private static async Task<JsonNode> Payload(HttpResponseMessage r)
+    {
+        var body = await r.Content.ReadAsStringAsync();
+        Assert.True(r.IsSuccessStatusCode, $"{(int)r.StatusCode}: {body}");
+        return JsonNode.Parse(body)!["payload"]!;
+    }
+
+    private static async Task<JsonObject> Errors(HttpResponseMessage r)
+    {
+        var body = await r.Content.ReadAsStringAsync();
+        Assert.True(r.StatusCode == HttpStatusCode.BadRequest, $"{(int)r.StatusCode}: {body}");
+        return JsonNode.Parse(body)!["validationErrors"]!.AsObject();
+    }
+
+    // Each test gets its own Wednesday, so their requests never meet.
+    private static int _week = Random.Shared.Next(0, 20);
+
+    /// <summary>A Wednesday in 2099 with hours 15:00-16:00 set as a one-day change.</summary>
+    private async Task<string> OpenWednesdayAsync()
+    {
+        var d = new DateTime(2099, 1, 7).AddDays(7 * Interlocked.Increment(ref _week));
+        var date = d.ToString("yyyy-MM-dd");
+        var admin = api.ClientFor(api.AdminEmail);
+        await Payload(await admin.PutAsJsonAsync($"/api/appointment-schedule/days/{date}", new { start = "15:00", end = "16:00", closed = false }));
+        return date;
+    }
+
+    private static string Phone() => $"801-555-01{Random.Shared.Next(0, 100):D2}";
+
+    private static JsonNode? Day(JsonNode slots, string date) =>
+        slots["days"]!.AsArray().SingleOrDefault(x => (string?)x!["date"] == date);
+
+    [DbFact]
+    public async Task OnlyThroughTheWorker()
+    {
+        Assert.Equal(HttpStatusCode.NotFound, (await api.PublicClient(key: false).GetAsync("/api/public/citas/slots")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await api.PublicClient(key: false).PostAsJsonAsync("/api/public/citas", new { name = "X" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await api.PublicClient().GetAsync("/api/public/citas/slots")).StatusCode);
+        // Nobody signs in, and the secretaries' own endpoints stay closed to the public visitor.
+        Assert.Equal(HttpStatusCode.Unauthorized, (await api.PublicClient().GetAsync("/api/appointments")).StatusCode);
+    }
+
+    [DbFact]
+    public async Task Request_Propose_Accept_Cancel()
+    {
+        var date = await OpenWednesdayAsync();
+        var visitor = api.PublicClient();
+
+        var slots = await Payload(await visitor.GetAsync($"/api/public/citas/slots?from={date}"));
+        var reasons = slots["reasons"]!.AsArray();
+        Assert.Contains(reasons, r => (string?)r!["code"] == "temple");
+        Assert.DoesNotContain(reasons, r => (string?)r!["code"] == "calling");   // the bishopric calls those
+        var free = Day(slots, date)!["free"]!.AsArray();
+        Assert.Equal("15:00", (string?)free[0]!["from"]);
+        Assert.Equal("16:00", (string?)free[0]!["to"]);
+
+        var phone = Phone();
+        var token = (string?)(await Payload(await visitor.PostAsJsonAsync("/api/public/citas", new
+        {
+            name = "Prueba Pública", phone, channel = "whatsapp", reason = "temple", date, time = "15:00", message = "Primera vez",
+        })))["token"];
+        Assert.False(string.IsNullOrEmpty(token));
+
+        // The time is taken now; the free times never say by whom.
+        slots = await Payload(await visitor.GetAsync($"/api/public/citas/slots?from={date}"));
+        Assert.Equal("15:15", (string?)Day(slots, date)!["free"]![0]!["from"]);
+        Assert.DoesNotContain("Prueba", slots.ToJsonString());
+        var taken = await Errors(await api.PublicClient().PostAsJsonAsync("/api/public/citas", new
+        {
+            name = "Otra Persona", phone = Phone(), channel = "sms", reason = "temple", date, time = "15:00",
+        }));
+        Assert.True(taken.ContainsKey("time"));
+
+        // The secretaries see it with the contact and the message.
+        var admin = api.ClientFor(api.AdminEmail);
+        var a = (await Payload(await admin.GetAsync("/api/appointments"))).AsArray().Single(x => (string?)x!["token"] == token)!;
+        api.Track((string)a["id"]!);
+        Assert.Equal("requested", (string?)a["status"]);
+        Assert.Equal("Prueba Pública", (string?)a["name"]);
+        Assert.Equal(phone, (string?)a["phone"]);
+        Assert.Equal("whatsapp", (string?)a["channel"]);
+        Assert.Equal("Primera vez", (string?)a["message"]);
+        Assert.NotNull(a["requested"]);
+
+        var status = await Payload(await visitor.GetAsync($"/api/public/citas/{token}"));
+        Assert.Equal("requested", (string?)status["status"]);
+        Assert.Equal("Prueba", (string?)status["name"]);
+        Assert.True((bool)status["canCancel"]!);
+        Assert.False((bool)status["canAccept"]!);
+        Assert.Equal(HttpStatusCode.BadRequest, (await visitor.PostAsync($"/api/public/citas/{token}/accept", null)).StatusCode);
+
+        // They propose 15:30 instead; the person accepts it from the link.
+        await Payload(await admin.PutAsJsonAsync($"/api/appointments/{a["id"]}", new
+        {
+            name = "Prueba Pública", date, time = "15:30", reason = "temple", status = "proposed", phone, channel = "whatsapp", notified = "proposed",
+        }));
+        status = await Payload(await visitor.GetAsync($"/api/public/citas/{token}"));
+        Assert.Equal("proposed", (string?)status["status"]);
+        Assert.Equal("15:30", (string?)status["time"]);
+        Assert.True((bool)status["canAccept"]!);
+        status = await Payload(await visitor.PostAsync($"/api/public/citas/{token}/accept", null));
+        Assert.Equal("scheduled", (string?)status["status"]);
+        a = (await Payload(await admin.GetAsync("/api/appointments"))).AsArray().Single(x => (string?)x!["token"] == token)!;
+        Assert.Equal("scheduled", (string?)a["status"]);
+        Assert.Equal("Primera vez", (string?)a["message"]);   // the secretaries' save keeps what the person wrote
+
+        // Cancelling frees the time again.
+        status = await Payload(await visitor.PostAsync($"/api/public/citas/{token}/cancel", null));
+        Assert.Equal("cancelled", (string?)status["status"]);
+        Assert.False((bool)status["canCancel"]!);
+        slots = await Payload(await visitor.GetAsync($"/api/public/citas/slots?from={date}"));
+        Assert.Equal("15:00", (string?)Day(slots, date)!["free"]![0]!["from"]);
+        Assert.Equal("16:00", (string?)Day(slots, date)!["free"]![0]!["to"]);
+    }
+
+    [DbFact]
+    public async Task Validation()
+    {
+        var date = await OpenWednesdayAsync();
+        var visitor = api.PublicClient();
+        var e = await Errors(await visitor.PostAsJsonAsync("/api/public/citas", new { channel = "whatsapp", reason = "temple", date, time = "15:00" }));
+        Assert.True(e.ContainsKey("name"));
+        Assert.True(e.ContainsKey("phone"));   // WhatsApp needs a phone
+        e = await Errors(await visitor.PostAsJsonAsync("/api/public/citas", new { name = "X", email = "no-es-correo", channel = "email", reason = "temple", date, time = "15:00" }));
+        Assert.True(e.ContainsKey("email"));
+        e = await Errors(await visitor.PostAsJsonAsync("/api/public/citas", new { name = "X", phone = Phone(), channel = "pigeon", reason = "calling", date, time = "15:00" }));
+        Assert.True(e.ContainsKey("channel"));
+        Assert.True(e.ContainsKey("reason"));   // not a reason members may pick
+        e = await Errors(await visitor.PostAsJsonAsync("/api/public/citas", new { name = "X", phone = Phone(), channel = "sms", reason = "temple", date, time = "17:00" }));
+        Assert.True(e.ContainsKey("time"));   // outside the day's hours
+        e = await Errors(await visitor.PostAsJsonAsync("/api/public/citas", new { name = "X", phone = Phone(), channel = "sms", reason = "temple", date = DateTime.Today.ToString("yyyy-MM-dd"), time = "15:00" }));
+        Assert.True(e.ContainsKey("date"));   // not today: from tomorrow on
+        await Errors(await visitor.PostAsJsonAsync("/api/public/citas", new { name = "Bot", phone = Phone(), channel = "sms", reason = "temple", date, time = "15:00", website = "http://spam" }));
+        Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync($"/api/public/citas/{Guid.NewGuid():N}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync("/api/public/citas/not-a-token")).StatusCode);
+    }
+
+    [DbFact]
+    public async Task APersonMayHaveTwoRequestsWaiting()
+    {
+        var date = await OpenWednesdayAsync();
+        var phone = Phone();
+        var visitor = api.PublicClient();
+        foreach (var time in new[] { "15:00", "15:20" })
+            await Payload(await visitor.PostAsJsonAsync("/api/public/citas", new { name = "Tres Veces", phone, channel = "sms", reason = "tithing", date, time }));
+        var e = await Errors(await visitor.PostAsJsonAsync("/api/public/citas", new { name = "Tres Veces", phone = "+1 " + phone, channel = "sms", reason = "tithing", date, time = "15:40" }));
+        Assert.True(e.ContainsKey("phone"));
+    }
+}

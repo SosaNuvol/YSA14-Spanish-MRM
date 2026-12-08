@@ -27,9 +27,23 @@ public sealed class AppointmentDoc
     public int? Minutes { get; set; }
     /// <summary>The reason's code (YSA.AppointmentReasons), or empty.</summary>
     public string? Reason { get; set; }
-    /// <summary>scheduled, done, noshow or cancelled.</summary>
+    /// <summary>requested (asked on the public page), proposed (another time offered, waiting for the person),
+    /// scheduled, done, noshow, cancelled or declined.</summary>
     public string? Status { get; set; }
     public string? Notes { get; set; }
+    /// <summary>How to reach the person.</summary>
+    public string? Phone { get; set; }
+    public string? Email { get; set; }
+    /// <summary>How the person prefers to be told: whatsapp, sms or email.</summary>
+    public string? Channel { get; set; }
+    /// <summary>What the person wrote on the public page. Read only.</summary>
+    public string? Message { get; set; }
+    /// <summary>When it came from the public page (ms), or empty when the secretaries booked it. Read only.</summary>
+    public long? Requested { get; set; }
+    /// <summary>The person's private status link token (/cita?t=...). Read only; made when there is a phone or an email.</summary>
+    public string? Token { get; set; }
+    /// <summary>The status the person was last told about (set by the page's "Avisar" button).</summary>
+    public string? Notified { get; set; }
     public long? Updated { get; set; }
 }
 
@@ -44,10 +58,12 @@ public sealed class AppointmentReasonDoc
     public int? Minutes { get; set; }
     /// <summary>Default true for a new reason; unchanged when empty.</summary>
     public bool? Active { get; set; }
+    /// <summary>Members may pick it on the public page. Default true for a new reason; unchanged when empty.</summary>
+    public bool? Public { get; set; }
 }
 
 /// <summary>A reason for an appointment. Inactive ones are sent too, so old appointments keep their label.</summary>
-public sealed record AppointmentReasonDto(string Code, string NameEs, string NameEn, int Sort, int Minutes, bool Active);
+public sealed record AppointmentReasonDto(string Code, string NameEs, string NameEn, int Sort, int Minutes, bool Active, bool Public);
 
 /// <summary>The usual hours on one weekday. <see cref="Weekday"/>: 0 = Sunday ... 6 = Saturday.</summary>
 public sealed class WeeklyHoursDoc
@@ -102,7 +118,10 @@ public interface IAppointmentsFacade
 /// <inheritdoc />
 public sealed partial class AppointmentsFacade(IUnitOfWork uow, ICurrentUser user) : IAppointmentsFacade
 {
-    public static readonly string[] Statuses = ["scheduled", "done", "noshow", "cancelled"];
+    public static readonly string[] Statuses = ["requested", "proposed", "scheduled", "done", "noshow", "cancelled", "declined"];
+    /// <summary>Statuses that do not take the bishop's time.</summary>
+    public static readonly string[] FreeStatuses = ["cancelled", "declined"];
+    public static readonly string[] Channels = ["whatsapp", "sms", "email"];
     public const int MinMinutes = 5;
     public const int MaxMinutes = 240;
 
@@ -158,6 +177,13 @@ public sealed partial class AppointmentsFacade(IUnitOfWork uow, ICurrentUser use
                     Reason = r.ReasonCode,
                     Status = r.a.Status,
                     Notes = r.a.Notes,
+                    Phone = r.a.ContactPhone,
+                    Email = r.a.ContactEmail,
+                    Channel = r.a.ContactChannel,
+                    Message = r.a.RequestMessage,
+                    Requested = r.a.RequestedAt is { } at ? at.ToUnixTimeMilliseconds() : null,
+                    Token = r.a.RequestToken?.ToString("N"),
+                    Notified = r.a.NotifiedStatus,
                     Updated = FacadeKit.Ms(r.a.ModifiedDate),
                 }).ToList());
         });
@@ -175,6 +201,11 @@ public sealed partial class AppointmentsFacade(IUnitOfWork uow, ICurrentUser use
             var time = Time(errors, doc.Time, "time", required: true);
             var status = errors.OneOf(doc.Status, "status", "scheduled", Statuses);
             var notes = errors.Text(doc.Notes, "notes", 2000);
+            var phone = errors.Text(doc.Phone, "phone", 40);
+            var email = errors.Text(doc.Email, "email", 200);
+            if (email is not null && !PublicBookingFacade.LooksLikeEmail(email)) errors.AddError("email", "email is not an email address.");
+            var channel = string.IsNullOrWhiteSpace(doc.Channel) ? null : errors.OneOf(doc.Channel, "channel", "whatsapp", Channels);
+            var notified = string.IsNullOrWhiteSpace(doc.Notified) ? null : errors.OneOf(doc.Notified, "notified", "scheduled", Statuses);
             if (doc.Minutes is < MinMinutes or > MaxMinutes)
                 errors.AddError("minutes", $"minutes must be between {MinMinutes} and {MaxMinutes}.");
             if (time is { } t && t.Add(TimeSpan.FromMinutes(doc.Minutes ?? MinMinutes)) > TimeSpan.FromHours(24))
@@ -216,6 +247,12 @@ public sealed partial class AppointmentsFacade(IUnitOfWork uow, ICurrentUser use
             row.AppointmentReasonId = reasonId;
             row.Status = status;
             row.Notes = notes;
+            row.ContactPhone = phone;
+            row.ContactEmail = email;
+            row.ContactChannel = channel;
+            row.NotifiedStatus = notified;
+            // Anyone the secretaries can reach gets a private status link.
+            if (row.RequestToken is null && (phone is not null || email is not null)) row.RequestToken = Guid.NewGuid();
 
             await uow.SaveChangesAsync(cancellationToken);
             return envelope.Succeed(new SavedDto(row.Proxy, FacadeKit.Ms(row.ModifiedDate)));
@@ -239,7 +276,7 @@ public sealed partial class AppointmentsFacade(IUnitOfWork uow, ICurrentUser use
         {
             if (!user.CanManageAppointments) return envelope.Forbidden();
             var rows = await uow.AppointmentReasons.Query().OrderBy(r => r.SortOrder).ThenBy(r => r.NameEs).ToListAsync(cancellationToken);
-            return envelope.Succeed(rows.Select(r => new AppointmentReasonDto(r.Code, r.NameEs, r.NameEn, r.SortOrder, r.Minutes, r.IsActive)).ToList());
+            return envelope.Succeed(rows.Select(r => new AppointmentReasonDto(r.Code, r.NameEs, r.NameEn, r.SortOrder, r.Minutes, r.IsActive, r.IsPublic)).ToList());
         });
 
     public Task<DSMEnvelope<bool>> SaveReasonAsync(string code, AppointmentReasonDoc doc, CancellationToken cancellationToken = default) =>
@@ -261,7 +298,7 @@ public sealed partial class AppointmentsFacade(IUnitOfWork uow, ICurrentUser use
             if (row is null)
             {
                 var last = await uow.AppointmentReasons.Query().Select(r => (int?)r.SortOrder).MaxAsync(cancellationToken);
-                row = new AppointmentReason { Code = code, SortOrder = (last ?? 0) + 10, Minutes = 15 };
+                row = new AppointmentReason { Code = code, SortOrder = (last ?? 0) + 10, Minutes = 15, IsPublic = true };
                 await uow.AppointmentReasons.AddAsync(row, cancellationToken);
             }
             row.NameEs = nameEs!;
@@ -269,6 +306,7 @@ public sealed partial class AppointmentsFacade(IUnitOfWork uow, ICurrentUser use
             if (doc.Sort is { } sort) row.SortOrder = sort;
             if (doc.Minutes is { } minutes) row.Minutes = minutes;
             if (doc.Active is { } active) row.IsActive = active;
+            if (doc.Public is { } isPublic) row.IsPublic = isPublic;
 
             await uow.SaveChangesAsync(cancellationToken);
             return envelope.Succeed(true);
