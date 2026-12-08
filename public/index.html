@@ -45,13 +45,15 @@ nav{display:flex;gap:2px;overflow-x:auto;margin-top:12px}
 nav a{flex:none;color:#fff;text-decoration:none;padding:10px 14px;border-radius:8px 8px 0 0;font-weight:600;opacity:.85;white-space:nowrap}
 nav a.on{background:var(--bg);color:var(--ink);opacity:1}
 main{padding:20px max(4vw,16px) 60px;max-width:1500px;margin:0 auto}
+main.wide{max-width:none;padding-left:max(1.5vw,12px);padding-right:max(1.5vw,12px)}
 .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
 .bar h2{font-size:26px;margin:0;flex:1;line-height:1.1;min-width:200px}
 .bar input[type=search]{max-width:260px}
 .bar select{width:auto}
 .mut{color:var(--mut)}.small{font-size:14px}
-.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(250px,1fr);gap:12px;overflow-x:auto;padding-bottom:10px;scroll-snap-type:x proximity}
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(190px,1fr);gap:12px;overflow-x:auto;padding-bottom:10px;scroll-snap-type:x proximity}
 .colm{background:var(--col);border-radius:12px;padding:10px;min-height:300px;scroll-snap-align:start;display:flex;flex-direction:column;gap:8px}
+@media(max-width:700px){.board{grid-auto-columns:minmax(250px,1fr)}}
 .colm.over{outline:2px dashed var(--blue2)}
 .colm h3{font-size:14px;margin:2px 4px 4px;display:flex;justify-content:space-between;gap:6px}
 .colm h3 span{color:var(--mut);font-weight:600}
@@ -262,7 +264,7 @@ function shell(){
  $('dl-pos').innerHTML=t('pos').map(p=>`<option value="${esc(p)}">`).join('');
  document.title=(lang==='es'?'Obispado':'Bishopric')+' YSA 14';
 }
-function render(){shell();if(EXT[view])return EXT[view].render($('view'),{lang,esc,toast});({agendas:rAgendas,callings:()=>rBoard('callings'),missionaries:()=>rBoard('missionaries'),converts:()=>rBoard('converts'),talks:rTalks,programs:rPrograms,directory:rDir,members:rMembers,birthdays:rBirthdays,catalog:rCatalog,appts:rAppts,notes:rNotes})[view]()}
+function render(){shell();document.querySelector('main').classList.toggle('wide',!EXT[view]&&!!BOARDS[view]);if(EXT[view])return EXT[view].render($('view'),{lang,esc,toast});({agendas:rAgendas,callings:()=>rBoard('callings'),missionaries:()=>rBoard('missionaries'),converts:()=>rBoard('converts'),talks:rTalks,programs:rPrograms,directory:rDir,members:rMembers,birthdays:rBirthdays,catalog:rCatalog,appts:rAppts,notes:rNotes})[view]()}
 function route(){const h=location.hash.slice(1);view=VIEWS.includes(h)||(h==='catalog'&&canWrite&&VIEWS.includes('callings'))?h:VIEWS[0];editingAg=false;if(pgT)savePg(true);editingPg=false;render()}
 
 /* ---------- agendas ---------- */
