@@ -4,7 +4,7 @@
 // </copyright>
 // <summary>
 //     Document created on 11/30/2026 9:08:40 AM -07:00
-//     Document Modified on 12/7/2026 4:29:12 PM -07:00
+//     Document Modified on 12/8/2026 7:44:45 AM -07:00
 // </summary>
 // <author>Andrés Sosa</author>
 // <email>andres@nuvol9.com</email>
@@ -77,14 +77,14 @@ public partial class Ysa14DbContext
         public virtual DbSet<Calling> Callings { get; set; }
 
         /// <summary>
-        /// Gets or sets the Members DbSet.
-        /// </summary>
-        public virtual DbSet<Member> Members { get; set; }
-
-        /// <summary>
         /// Gets or sets the MemberNotes DbSet.
         /// </summary>
         public virtual DbSet<MemberNote> MemberNotes { get; set; }
+
+        /// <summary>
+        /// Gets or sets the Members DbSet.
+        /// </summary>
+        public virtual DbSet<Member> Members { get; set; }
 
         /// <summary>
         /// Gets or sets the MissionaryCandidates DbSet.
