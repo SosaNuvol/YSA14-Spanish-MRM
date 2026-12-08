@@ -9,7 +9,7 @@ namespace Ysa14.Tests.Integration;
 /// <summary>
 /// The public request page (/cita): only through the Worker's key, free times without names, a request the
 /// secretaries approve or move, and the person's private status link. Fake data only, on Wednesdays in 2099 (no
-/// weekly hours), deleted at the end.
+/// weekly hours) and requests tracked by their tokens, deleted at the end.
 /// </summary>
 public class PublicBookingTests(ApiFixture api) : IClassFixture<ApiFixture>
 {
@@ -34,7 +34,7 @@ public class PublicBookingTests(ApiFixture api) : IClassFixture<ApiFixture>
     private async Task<string> OpenWednesdayAsync()
     {
         var d = new DateTime(2099, 1, 7).AddDays(7 * Interlocked.Increment(ref _week));
-        var date = d.ToString("yyyy-MM-dd");
+        var date = api.TrackDay(d.ToString("yyyy-MM-dd"));
         var admin = api.ClientFor(api.AdminEmail);
         await Payload(await admin.PutAsJsonAsync($"/api/appointment-schedule/days/{date}", new { start = "15:00", end = "16:00", closed = false }));
         return date;
@@ -70,11 +70,11 @@ public class PublicBookingTests(ApiFixture api) : IClassFixture<ApiFixture>
         Assert.Equal("16:00", (string?)free[0]!["to"]);
 
         var phone = Phone();
-        var token = (string?)(await Payload(await visitor.PostAsJsonAsync("/api/public/citas", new
+        var token = (string)(await Payload(await visitor.PostAsJsonAsync("/api/public/citas", new
         {
             name = "Prueba Pública", phone, channel = "whatsapp", reason = "temple", date, time = "15:00", message = "Primera vez",
-        })))["token"];
-        Assert.False(string.IsNullOrEmpty(token));
+        })))["token"]!;
+        api.TrackToken(token);
 
         // The time is taken now; the free times never say by whom.
         slots = await Payload(await visitor.GetAsync($"/api/public/citas/slots?from={date}"));
@@ -132,22 +132,23 @@ public class PublicBookingTests(ApiFixture api) : IClassFixture<ApiFixture>
     public async Task Validation()
     {
         var date = await OpenWednesdayAsync();
-        var visitor = api.PublicClient();
-        var e = await Errors(await visitor.PostAsJsonAsync("/api/public/citas", new { channel = "whatsapp", reason = "temple", date, time = "15:00" }));
+        // A new visitor for each request: one visitor may send 5 requests an hour.
+        HttpClient V() => api.PublicClient();
+        var e = await Errors(await V().PostAsJsonAsync("/api/public/citas", new { channel = "whatsapp", reason = "temple", date, time = "15:00" }));
         Assert.True(e.ContainsKey("name"));
         Assert.True(e.ContainsKey("phone"));   // WhatsApp needs a phone
-        e = await Errors(await visitor.PostAsJsonAsync("/api/public/citas", new { name = "X", email = "no-es-correo", channel = "email", reason = "temple", date, time = "15:00" }));
+        e = await Errors(await V().PostAsJsonAsync("/api/public/citas", new { name = "X", email = "no-es-correo", channel = "email", reason = "temple", date, time = "15:00" }));
         Assert.True(e.ContainsKey("email"));
-        e = await Errors(await visitor.PostAsJsonAsync("/api/public/citas", new { name = "X", phone = Phone(), channel = "pigeon", reason = "calling", date, time = "15:00" }));
+        e = await Errors(await V().PostAsJsonAsync("/api/public/citas", new { name = "X", phone = Phone(), channel = "pigeon", reason = "calling", date, time = "15:00" }));
         Assert.True(e.ContainsKey("channel"));
         Assert.True(e.ContainsKey("reason"));   // not a reason members may pick
-        e = await Errors(await visitor.PostAsJsonAsync("/api/public/citas", new { name = "X", phone = Phone(), channel = "sms", reason = "temple", date, time = "17:00" }));
+        e = await Errors(await V().PostAsJsonAsync("/api/public/citas", new { name = "X", phone = Phone(), channel = "sms", reason = "temple", date, time = "17:00" }));
         Assert.True(e.ContainsKey("time"));   // outside the day's hours
-        e = await Errors(await visitor.PostAsJsonAsync("/api/public/citas", new { name = "X", phone = Phone(), channel = "sms", reason = "temple", date = DateTime.Today.ToString("yyyy-MM-dd"), time = "15:00" }));
+        e = await Errors(await V().PostAsJsonAsync("/api/public/citas", new { name = "X", phone = Phone(), channel = "sms", reason = "temple", date = DateTime.Today.ToString("yyyy-MM-dd"), time = "15:00" }));
         Assert.True(e.ContainsKey("date"));   // not today: from tomorrow on
-        await Errors(await visitor.PostAsJsonAsync("/api/public/citas", new { name = "Bot", phone = Phone(), channel = "sms", reason = "temple", date, time = "15:00", website = "http://spam" }));
-        Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync($"/api/public/citas/{Guid.NewGuid():N}")).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync("/api/public/citas/not-a-token")).StatusCode);
+        await Errors(await V().PostAsJsonAsync("/api/public/citas", new { name = "Bot", phone = Phone(), channel = "sms", reason = "temple", date, time = "15:00", website = "http://spam" }));
+        Assert.Equal(HttpStatusCode.NotFound, (await V().GetAsync($"/api/public/citas/{Guid.NewGuid():N}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await V().GetAsync("/api/public/citas/not-a-token")).StatusCode);
     }
 
     [DbFact]
@@ -157,7 +158,7 @@ public class PublicBookingTests(ApiFixture api) : IClassFixture<ApiFixture>
         var phone = Phone();
         var visitor = api.PublicClient();
         foreach (var time in new[] { "15:00", "15:20" })
-            await Payload(await visitor.PostAsJsonAsync("/api/public/citas", new { name = "Tres Veces", phone, channel = "sms", reason = "tithing", date, time }));
+            api.TrackToken((string)(await Payload(await visitor.PostAsJsonAsync("/api/public/citas", new { name = "Tres Veces", phone, channel = "sms", reason = "tithing", date, time })))["token"]!);
         var e = await Errors(await visitor.PostAsJsonAsync("/api/public/citas", new { name = "Tres Veces", phone = "+1 " + phone, channel = "sms", reason = "tithing", date, time = "15:40" }));
         Assert.True(e.ContainsKey("phone"));
     }

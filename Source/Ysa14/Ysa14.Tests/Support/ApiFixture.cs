@@ -114,6 +114,25 @@ public class ApiFixture : WebApplicationFactory<Program>
     }
 
     private readonly List<string> _nodes = [];
+    private readonly List<string> _days = [];
+    private readonly List<string> _tokens = [];
+
+    /// <summary>
+    /// A day change (yyyy-MM-dd, in 2099) this test class made, deleted at the end. Only this class's own: the test
+    /// classes run in parallel, and one class's cleanup must never take away another's hours while it runs.
+    /// </summary>
+    public string TrackDay(string date)
+    {
+        lock (_days) _days.Add(date);
+        return date;
+    }
+
+    /// <summary>A request made on the public page (its proxy comes from the API), by its status link token.</summary>
+    public string TrackToken(string token)
+    {
+        lock (_tokens) _tokens.Add(Guid.Parse(token).ToString("D"));
+        return token;
+    }
 
     /// <summary>A fresh calling catalog node code, deleted (with any test node under it) when the tests finish.</summary>
     public string NewNodeCode(string prefix = "t")
@@ -157,6 +176,9 @@ public class ApiFixture : WebApplicationFactory<Program>
                     OR MemberId IN (SELECT MemberID FROM YSA.Members WHERE Proxy IN (SELECT Proxy FROM @p))
                     OR TalkTopicId IN (SELECT TalkTopicID FROM YSA.TalkTopics WHERE Proxy IN (SELECT Proxy FROM @p));
                 DELETE FROM YSA.TalkTopics WHERE Proxy IN (SELECT Proxy FROM @p);
+                -- Requests from the public page in the tests: their proxies are made by the API, so they go by token.
+                INSERT INTO @p SELECT Proxy FROM YSA.Appointments WHERE RequestToken IN (SELECT TRY_CONVERT(uniqueidentifier, value) FROM OPENJSON(@tokens))
+                    AND Proxy NOT IN (SELECT Proxy FROM @p);
                 DELETE FROM YSA.MemberNotes WHERE Proxy IN (SELECT Proxy FROM @p)
                     OR MemberId IN (SELECT MemberID FROM YSA.Members WHERE Proxy IN (SELECT Proxy FROM @p))
                     OR AppointmentId IN (SELECT AppointmentID FROM YSA.Appointments WHERE Proxy IN (SELECT Proxy FROM @p));
@@ -171,13 +193,10 @@ public class ApiFixture : WebApplicationFactory<Program>
                 DECLARE @n TABLE (Code varchar(40) PRIMARY KEY);
                 INSERT INTO @n SELECT value FROM OPENJSON(@nodes);
                 DELETE FROM YSA.Callings WHERE CallingNodeId IN (SELECT CallingNodeID FROM YSA.CallingNodes WHERE Code IN (SELECT Code FROM @n));
-                -- Appointment reasons and day changes made by the tests (codes from NewNodeCode, dates in 2099).
+                -- Appointment reasons and day changes made by this test class (codes from NewNodeCode, dates in 2099).
                 DELETE FROM YSA.Appointments WHERE AppointmentReasonId IN (SELECT AppointmentReasonID FROM YSA.AppointmentReasons WHERE Code IN (SELECT Code FROM @n));
                 DELETE FROM YSA.AppointmentReasons WHERE Code IN (SELECT Code FROM @n);
-                DELETE FROM YSA.AppointmentDays WHERE DayDate >= '20990101';
-                -- Requests from the public page in the tests (their proxies are made by the API; dates in 2099).
-                DELETE FROM YSA.MemberNotes WHERE AppointmentId IN (SELECT AppointmentID FROM YSA.Appointments WHERE AppointmentDate >= '20990101');
-                DELETE FROM YSA.Appointments WHERE AppointmentDate >= '20990101';
+                DELETE FROM YSA.AppointmentDays WHERE DayDate IN (SELECT TRY_CONVERT(date, value) FROM OPENJSON(@days)) AND DayDate >= '20990101';
                 DECLARE @g int = 0;
                 WHILE @g < 20 AND EXISTS (SELECT 1 FROM YSA.CallingNodes WHERE Code IN (SELECT Code FROM @n))
                 BEGIN
@@ -195,6 +214,8 @@ public class ApiFixture : WebApplicationFactory<Program>
             cmd.Parameters.AddWithValue("@managed", ManagedEmail);
             cmd.Parameters.AddWithValue("@bishop", BishopEmail);
             cmd.Parameters.AddWithValue("@nodes", System.Text.Json.JsonSerializer.Serialize(_nodes));
+            cmd.Parameters.AddWithValue("@days", System.Text.Json.JsonSerializer.Serialize(_days));
+            cmd.Parameters.AddWithValue("@tokens", System.Text.Json.JsonSerializer.Serialize(_tokens));
             await cmd.ExecuteNonQueryAsync();
         }
         await base.DisposeAsync();
