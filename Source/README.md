@@ -5,7 +5,7 @@ QUADITMAPP001 (`api-ysa14.nuvol9.com`), reached only through a Cloudflare Tunnel
 
 | Project | Holds |
 |---|---|
-| `Ysa14.WebApi.Host` | Controllers, Cloudflare Access sign-in (`Authorization/CloudflareAccess.cs`), DSM/NLog plumbing, `Program.cs` |
+| `Ysa14.WebApi.Host` | Controllers, sign-in (`Authorization/CloudflareAccess.cs`, `Authorization/NoahIdentity.cs`), DSM/NLog plumbing, `Program.cs` |
 | `Ysa14.Business` | Facades (return DSM envelopes through `DsmFlow`), role rules, DTOs in the page's document shape |
 | `Ysa14.Data` | `HistoricalEntity` and the AGC-generated models (`Models/YSA/*.generated.cs`) |
 | `Ysa14.Data.Entity` | Repository interfaces |
@@ -19,11 +19,24 @@ its output.
 
 ## Sign-in and roles
 
-Every request must carry a Cloudflare Access token (`Cf-Access-Jwt-Assertion` header or `CF_Authorization`
-cookie). The API checks the RS256 signature against `{TeamDomain}/cdn-cgi/access/certs`, the audience (the Access
+Every request must carry one of two tokens:
+
+- A **NOAH identity server** access token in `Authorization: Bearer` (the Worker's sign-in). Checked against the
+  server's keys (from `{Noah:Authority}/.well-known/openid-configuration`), issuer `Noah:Authority`, audience
+  `Noah:Audience` (`ysa14-api`), `tenant_id` = `Noah:TenantId`, and `email_verified` = true. Used when `Noah:Authority`
+  and `Noah:TenantId` are set (IIS app pool variables `Noah__Authority`, `Noah__TenantId`).
+- Otherwise a Cloudflare Access token (`Cf-Access-Jwt-Assertion` header or `CF_Authorization` cookie).
+
+For the Access token, the API checks the RS256 signature against `{TeamDomain}/cdn-cgi/access/certs`, the audience (the Access
 application's AUD tag), the issuer and the expiry. The verified email gets its role from `YSA.AppUsers`; an email
 that is not listed is a **Member** and only receives the directory (current callings, and the people holding them
 with name, phone, email and photo). Writes also need the header `X-Requested-With: ysa14`.
+
+Invitations: with `Noah:InviteClientId` (`ysa14-api-identity`) and `Noah:InviteClientSecret` (IIS variable
+`Noah__InviteClientSecret`, never in appsettings) set, adding or re-activating someone in `/api/app-users` calls the
+identity server's `POST /api/account/invite` (role `ysa14-member`, the ward's tenant). They get an email to set their
+password. `POST /api/app-users/{email}/invite` sends it again; `POST /api/app-users/invite-all` sends it to everyone
+active.
 
 Roles in `YSA.AppUsers`: **SuperAdmin** (everything, plus managing `YSA.AppUsers` through `/api/app-users`), **Admin**
 (bishopric, clerks: everything) and **Member** (anyone else: the directory only).

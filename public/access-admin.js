@@ -41,6 +41,11 @@
       hosts: { '': 'No recibe citas', counselor1: 'Primer consejero', counselor2: 'Segundo consejero' },
       hostHelp: 'Recibe citas: el primer y el segundo consejero. Los secretarios pueden asignarles citas, y cada consejero ve solo las suyas en la pestaña Citas.',
       notesHelp: 'Notas del obispo: lee y escribe las notas privadas sobre los miembros y sus citas. Solo quien ya tiene este acceso puede darlo o quitarlo, y solo a alguien del obispado.',
+      invite: 'Enviar invitación',
+      inviteAll: 'Invitar a todos',
+      inviteHelp: 'Para entrar, cada persona necesita una cuenta en el servidor de identidad (identity.nuvol9.com). Al darle acceso a alguien se le envía un correo para crear su contraseña. "Enviar invitación" lo manda otra vez; "Invitar a todos" se lo manda a todos los que tienen acceso.',
+      invited: { sent: 'Invitación enviada por correo', exists: 'Ya tiene cuenta: puede entrar con su contraseña', failed: 'No se pudo enviar la invitación' },
+      invitedAll: 'Invitaciones: {sent} enviadas, {exists} ya tenían cuenta, {failed} con error',
       noTitle: 'Todavía no tienes acceso',
       noBody: 'Entraste como {email}, pero ese correo no está en la lista de la aplicación. Pide a un miembro del obispado que te dé acceso. Ya le aparece tu solicitud; cuando te lo den, vuelve a cargar esta página.',
     },
@@ -81,6 +86,11 @@
       hosts: { '': 'No appointments', counselor1: 'First counselor', counselor2: 'Second counselor' },
       hostHelp: 'Takes appointments: the first and second counselors. The clerks can give them appointments, and each counselor sees only their own in the Citas tab.',
       notesHelp: "Bishop's notes: reads and writes the private notes about members and their appointments. Only someone who already has this access can give it or take it away, and only to someone in the bishopric.",
+      invite: 'Send invitation',
+      inviteAll: 'Invite everyone',
+      inviteHelp: 'To sign in, each person needs an account on the identity server (identity.nuvol9.com). Giving someone access emails them a link to create their password. "Send invitation" sends it again; "Invite everyone" sends it to everyone who has access.',
+      invited: { sent: 'Invitation emailed', exists: 'Already has an account: they can sign in with their password', failed: 'Could not send the invitation' },
+      invitedAll: 'Invitations: {sent} sent, {exists} already had an account, {failed} failed',
       noTitle: "You don't have access yet",
       noBody: 'You signed in as {email}, but that email is not on the app\'s list. Ask a member of the bishopric to give you access. They can already see your request; once they approve it, reload this page.',
     },
@@ -127,8 +137,8 @@
 
   async function save(doc) {
     try {
-      await (await api()).save(doc);
-      ctx.toast(tx().saved);
+      const saved = await (await api()).save(doc);
+      ctx.toast(saved && saved.invitation ? tx().saved + ' · ' + tx().invited[saved.invitation] : tx().saved);
     } catch (e) {
       const v = e && e.validationErrors;
       ctx.toast(v && v.length && v[0].message ? v[0].message : tx().err);
@@ -145,6 +155,26 @@
       ctx.toast(tx().err);
     }
     await load();
+  }
+
+  async function invite(email) {
+    try {
+      const r = await (await api()).invite(email);
+      ctx.toast(tx().invited[r] || tx().invited.failed);
+    } catch (e) {
+      const v = e && e.validationErrors;
+      ctx.toast(v && v.length && v[0].message ? v[0].message : tx().invited.failed);
+    }
+  }
+
+  async function inviteAll() {
+    try {
+      const r = (await (await api()).inviteAll()) || {};
+      ctx.toast(tx().invitedAll.replace('{sent}', r.sent || 0).replace('{exists}', r.exists || 0).replace('{failed}', r.failed || 0));
+    } catch (e) {
+      const v = e && e.validationErrors;
+      ctx.toast(v && v.length && v[0].message ? v[0].message : tx().invited.failed);
+    }
   }
 
   function roleSelect(r, attrs) {
@@ -182,6 +212,7 @@
         <button class="sm" data-acc-no>${esc(t.no)}</button>`;
     } else {
       actions = `${roleSelect(u.role, `data-acc-role="${esc(u.email)}" aria-label="${esc(t.role)}"`)}
+        <button class="sm" data-acc-invite="${esc(u.email)}">${esc(t.invite)}</button>
         <button class="sm danger" data-acc-remove="${esc(u.email)}">${esc(t.remove)}</button>`;
     }
     return `<div class="card acc-row">
@@ -230,6 +261,7 @@
         <p class="small mut">${esc(t.withoutHelp)}</p>
         ${inactive.length ? inactive.map(person).join('') : `<div class="empty">${esc(t.empty)}</div>`}
         <h3 class="org">${esc(t.withAccess)} <span class="mut small">(${active.length})</span></h3>
+        <p class="small mut">${esc(t.inviteHelp)} <button class="sm" data-acc-invite-all>${esc(t.inviteAll)}</button></p>
         ${active.length ? active.map(person).join('') : `<div class="empty">${esc(t.empty)}</div>`}`;
     }
     el.innerHTML = html;
@@ -242,10 +274,14 @@
 
   // One set of listeners for the page; they only act on this view's elements.
   document.addEventListener('click', (e) => {
-    const b = e.target.closest && e.target.closest('[data-acc-grant],[data-acc-remove],[data-acc-yes],[data-acc-no]');
+    const b = e.target.closest && e.target.closest('[data-acc-grant],[data-acc-remove],[data-acc-yes],[data-acc-no],[data-acc-invite],[data-acc-invite-all]');
     if (!b || !el || !el.contains(b)) return;
     e.preventDefault();
-    if (b.dataset.accGrant !== undefined) {
+    if (b.dataset.accInvite !== undefined) {
+      invite(b.dataset.accInvite);
+    } else if (b.dataset.accInviteAll !== undefined) {
+      inviteAll();
+    } else if (b.dataset.accGrant !== undefined) {
       const email = b.dataset.accGrant;
       const u = (rows || []).find((x) => x.email === email) || {};
       const sel = el.querySelector(`[data-acc-role-new="${CSS.escape(email)}"]`);
@@ -343,8 +379,8 @@
     },
   };
 
-  // The header: who is signed in, their role, and "Salir" (Cloudflare Access sign-out, which ends the session for
-  // this site and shows Cloudflare's "logged out" page). index.html calls render(lang) on every redraw.
+  // The header: who is signed in, their role, and "Salir" (/auth/logout: signs out this browser only; other devices
+  // stay signed in. Before NOAH sign-in it goes on to Cloudflare Access's sign-out). index.html calls render(lang) on every redraw.
   const ROLE_LABEL = {
     es: { SuperAdmin: 'Obispado', Admin: 'Administrador', Leader: 'Líder', Member: 'Miembro', None: 'Sin acceso' },
     en: { SuperAdmin: 'Bishopric', Admin: 'Admin', Leader: 'Leader', Member: 'Member', None: 'No access' },
@@ -389,7 +425,7 @@
       box.innerHTML =
         `<div><span class="who-mail" title="${e(es ? 'Conectado como' : 'Signed in as')}">${e(who.email)}</span>` +
         `<span class="who-role">${e(labels[who.role] || who.role)}</span></div>` +
-        `<a href="/cdn-cgi/access/logout" title="${e(es ? 'Cerrar sesión' : 'Sign out')}">${e(es ? 'Salir' : 'Sign out')}</a>`;
+        `<a href="/auth/logout" title="${e(es ? 'Cerrar sesión' : 'Sign out')}">${e(es ? 'Salir' : 'Sign out')}</a>`;
     },
   };
 })();

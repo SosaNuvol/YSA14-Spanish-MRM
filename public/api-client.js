@@ -6,7 +6,7 @@
 //   catalog   the calling catalog tree (GET /api/catalog for everyone; PUT /api/catalog/{code} admins)
 //   speakers  talk and prayer suggestions (GET /api/talks/suggestions); admins only
 //   appts   the bishop's hours and appointment reasons (GET/PUT /api/appointment-schedule, /api/appointment-reasons); SuperAdmin and Admin only
-//   access  the access list (GET/PUT /api/app-users, DELETE /api/app-users/{email}); SuperAdmins (the bishopric) only
+//   access  the access list (GET/PUT /api/app-users, DELETE /api/app-users/{email}, POST .../invite); SuperAdmins (the bishopric) only
 // The talks and topics collections (sacrament meeting talks and their topics) are admins only, like missionaries, converts and agendas. The programs
 // collection (sacrament meeting programs, one per Sunday) is for SuperAdmin, Admin and Leader; only a SuperAdmin approves.
 // The appointments collection (the bishop's appointments) is for SuperAdmin and Admin only: not Leaders. The notes collection
@@ -26,9 +26,19 @@
   // Roles that see the Citas tab (the bishop's appointments); the API's Roles.AppointmentEditors decides.
   const APPOINTMENT_ROLES = ['superadmin', 'admin'];
 
+  // With NOAH sign-in the Worker answers 401 with X-Ysa14-Login when this browser's session ended (expired, or
+  // "Salir" here): go sign in again and come back to the app.
+  const toLogin = (r) => {
+    if (r.status === 401 && r.headers.get('X-Ysa14-Login')) {
+      location.href = r.headers.get('X-Ysa14-Login') + '?returnTo=' + encodeURIComponent(location.pathname + location.search);
+      return true;
+    }
+    return false;
+  };
+
   let me = null;
   const ready = fetch('/api/me', { credentials: 'same-origin', headers: { Accept: 'application/json' } })
-    .then((r) => (r.ok ? r.json() : null))
+    .then((r) => (toLogin(r) ? null : r.ok ? r.json() : null))
     .catch(() => null)
     .then((env) => {
       const p = env && env.payload;
@@ -68,6 +78,7 @@
 
   async function call(method, url, body, headers) {
     const r = await fetch(url, { method, headers: headers || JSON_HEADERS, body, credentials: 'same-origin' });
+    toLogin(r);
     let env = null;
     try {
       env = await r.json();
@@ -252,6 +263,10 @@
     list: async () => (await call('GET', '/api/app-users')) || [],
     save: (doc) => call('PUT', '/api/app-users', JSON.stringify(doc)),
     remove: (email) => call('DELETE', '/api/app-users/' + encodeURIComponent(email), null, { 'X-Requested-With': 'ysa14' }),
+    // The NOAH sign-in invitation (email with a link to set a password): 'sent', 'exists' (already has one) or 'failed'.
+    invite: (email) => call('POST', '/api/app-users/' + encodeURIComponent(email) + '/invite', null, { 'X-Requested-With': 'ysa14' }),
+    // Everyone with access: {sent, exists, failed}.
+    inviteAll: () => call('POST', '/api/app-users/invite-all', null, { 'X-Requested-With': 'ysa14' }),
   };
 
   const catalog = {

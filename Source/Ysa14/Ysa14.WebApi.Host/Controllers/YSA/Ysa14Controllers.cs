@@ -363,6 +363,16 @@ public class AppUsersController(IAppUsersFacade facade, ILogger<AppUsersControll
     [HttpDelete("{email}")]
     public Task<IActionResult> Delete(string email, CancellationToken ct) =>
         RespondAsync(nameof(AppUsersController), () => facade.DeactivateAsync(email, ct));
+
+    /// <summary>Send (again) the NOAH sign-in invitation to an active person: sent, exists or failed.</summary>
+    [HttpPost("{email}/invite")]
+    public Task<IActionResult> Invite(string email, CancellationToken ct) =>
+        RespondAsync(nameof(AppUsersController), () => facade.InviteAsync(email, ct));
+
+    /// <summary>Send the NOAH sign-in invitation to every active person on the list.</summary>
+    [HttpPost("invite-all")]
+    public Task<IActionResult> InviteAll(CancellationToken ct) =>
+        RespondAsync(nameof(AppUsersController), () => facade.InviteAllAsync(ct));
 }
 
 /// <summary>

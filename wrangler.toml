@@ -2,7 +2,8 @@ name = "ysa14-spanish-mrm"
 main = "src/worker.js"
 compatibility_date = "2026-11-01"
 
-# Only reachable through the custom domain. Cloudflare Access protects /app and /api there; / is a public welcome page.
+# Only reachable through the custom domain. / is a public welcome page; /app and /api need a sign-in (NOAH identity
+# server once its secrets are set, Cloudflare Access before that).
 workers_dev = false
 preview_urls = false
 
@@ -13,14 +14,24 @@ routes = [
 [assets]
 directory = "./public"
 binding = "ASSETS"
-run_worker_first = ["/api/*", "/_blob/*", "/", "/app", "/app/*", "/cita", "/cita/*"]
+run_worker_first = ["/api/*", "/_blob/*", "/", "/app", "/app/*", "/cita", "/cita/*", "/auth/*"]
 
 [vars]
 # The API's public hostname (IIS on QUADITMAPP001 through a Cloudflare Tunnel, in the same Access application
 # as ysa14.nuvol9.com). Not secret. For local work, override it in .dev.vars (API_ORIGIN=http://localhost:5094).
 API_ORIGIN = "https://api-ysa14.nuvol9.com"
 
+# Sign-in with the NOAH identity server (src/auth.js). Not secret. It turns on only once the two secrets
+# NOAH_CLIENT_SECRET and SESSION_SECRET are set too; until then the site keeps using Cloudflare Access.
+NOAH_AUTHORITY = "https://identity.nuvol9.com"
+NOAH_CLIENT_ID = "ysa14-web"
+NOAH_TENANT_ID = "YS14:31774:13FF7ED3-FF6D-4129-B793-5D3D446F17D6"
+
 # Secrets for the public request page (/cita), set with `npx wrangler secret put <NAME>`, never here:
 #   PUBLIC_KEY            the same value as the API's Booking__PublicKey (without it /cita/api answers 404)
 #   ACCESS_CLIENT_ID      a Cloudflare Access service token allowed by the API hostname's Access application
 #   ACCESS_CLIENT_SECRET  (Service Auth policy), so the Worker reaches the API for visitors who do not sign in
+#                         (and, with NOAH sign-in, for everyone: the person's NOAH token goes along as Bearer)
+# Secrets for NOAH sign-in:
+#   NOAH_CLIENT_SECRET    the ysa14-web client's secret (the identity server migration asks for the same value)
+#   SESSION_SECRET        32+ random characters that encrypt the session cookies (changing it signs everyone out)

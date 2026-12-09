@@ -4,6 +4,7 @@ using NVL9.DSM.Core;
 using NVL9.DSM.Core.Models;
 using Ysa14.Business.Dsm;
 using Ysa14.Business.Security;
+using Ysa14.Business.Services;
 using Ysa14.Data.Models.YSA;
 using Ysa14.DataAccess;
 
@@ -29,7 +30,15 @@ public sealed class AppUserDoc
     /// from whoever had it.
     /// </summary>
     public string? Host { get; set; }
+    /// <summary>
+    /// Answer only: what happened to the sign-in invitation this save sent (NOAH identity server): sent, exists (they
+    /// already had a password and can sign in), failed, or null when none was sent.
+    /// </summary>
+    public string? Invitation { get; set; }
 }
+
+/// <summary>Result of inviting everyone on the access list.</summary>
+public sealed record InviteAllResult(int Sent, int Exists, int Failed);
 
 /// <summary>
 /// Who may use the app and with which role (YSA.AppUsers). SuperAdmins only: in the page they are the bishopric, the
@@ -44,10 +53,17 @@ public interface IAppUsersFacade
 
     /// <summary>Remove a person's access (deactivate). Applies within a minute; while Access:RequireListed is off they keep the directory.</summary>
     Task<DSMEnvelope<bool>> DeactivateAsync(string email, CancellationToken cancellationToken = default);
+
+    /// <summary>Send (again) the sign-in invitation to an active person on the list. Answers sent, exists or failed.</summary>
+    Task<DSMEnvelope<string>> InviteAsync(string email, CancellationToken cancellationToken = default);
+
+    /// <summary>Send the sign-in invitation to every active person on the list (moving everyone to NOAH sign-in).</summary>
+    Task<DSMEnvelope<InviteAllResult>> InviteAllAsync(CancellationToken cancellationToken = default);
 }
 
 /// <inheritdoc />
-public sealed class AppUsersFacade(IUnitOfWork uow, ICurrentUser user, IMemoryCache cache) : IAppUsersFacade
+public sealed class AppUsersFacade(IUnitOfWork uow, ICurrentUser user, IMemoryCache cache, IIdentityInvitations invitations)
+    : IAppUsersFacade
 {
     private static readonly string[] AllRoles = [Roles.SuperAdmin, Roles.Admin, Roles.Leader, Roles.Member];
 
@@ -107,6 +123,8 @@ public sealed class AppUsersFacade(IUnitOfWork uow, ICurrentUser user, IMemoryCa
                 errors.AddError("role", "Only someone with access to the bishop's notes can change this person's role.");
             if (errors.HasErrors()) return envelope.Invalid(errors);
 
+            // Someone added or let back in gets a sign-in invitation (when invitations are set up).
+            var invite = row is null || !row.IsActive;
             if (row is null)
             {
                 row = new AppUser { Email = email!, UserKey = Guid.NewGuid() };
@@ -127,7 +145,10 @@ public sealed class AppUsersFacade(IUnitOfWork uow, ICurrentUser user, IMemoryCa
             await uow.SaveChangesAsync(cancellationToken);
             cache.Remove("ysa14-access:" + email);
             foreach (var other in others) cache.Remove("ysa14-access:" + other.Email);
-            return envelope.Succeed(ToDoc(row));
+            var saved = ToDoc(row);
+            if (invite && row.IsActive && invitations.Enabled)
+                saved.Invitation = Code(await invitations.InviteAsync(row.Email, row.DisplayName, cancellationToken));
+            return envelope.Succeed(saved);
         });
 
     public Task<DSMEnvelope<bool>> DeactivateAsync(string email, CancellationToken cancellationToken = default) =>
@@ -146,4 +167,42 @@ public sealed class AppUsersFacade(IUnitOfWork uow, ICurrentUser user, IMemoryCa
             cache.Remove("ysa14-access:" + normalized);
             return envelope.Succeed(true);
         });
+
+    public Task<DSMEnvelope<string>> InviteAsync(string email, CancellationToken cancellationToken = default) =>
+        FacadeKit.Run<string>(nameof(AppUsersFacade), async envelope =>
+        {
+            if (!user.IsSuperAdmin) return envelope.Forbidden();
+            if (!invitations.Enabled) return envelope.Invalid("email", "Sign-in invitations are not set up on the API.");
+            var normalized = (email ?? "").Trim().ToLowerInvariant();
+            var row = await uow.AppUsers.Query().FirstOrDefaultAsync(u => u.Email == normalized && u.IsActive, cancellationToken);
+            if (row is null) return envelope.NotFound("User");
+            return envelope.Succeed(Code(await invitations.InviteAsync(row.Email, row.DisplayName, cancellationToken)) ?? "failed");
+        });
+
+    public Task<DSMEnvelope<InviteAllResult>> InviteAllAsync(CancellationToken cancellationToken = default) =>
+        FacadeKit.Run<InviteAllResult>(nameof(AppUsersFacade), async envelope =>
+        {
+            if (!user.IsSuperAdmin) return envelope.Forbidden();
+            if (!invitations.Enabled) return envelope.Invalid("email", "Sign-in invitations are not set up on the API.");
+            var rows = await uow.AppUsers.Query().Where(u => u.IsActive).OrderBy(u => u.Email).ToListAsync(cancellationToken);
+            int sent = 0, exists = 0, failed = 0;
+            foreach (var row in rows)
+            {
+                switch (await invitations.InviteAsync(row.Email, row.DisplayName, cancellationToken))
+                {
+                    case InvitationOutcome.Sent: sent++; break;
+                    case InvitationOutcome.AlreadyHasPassword: exists++; break;
+                    default: failed++; break;
+                }
+            }
+            return envelope.Succeed(new InviteAllResult(sent, exists, failed));
+        });
+
+    private static string? Code(InvitationOutcome outcome) => outcome switch
+    {
+        InvitationOutcome.Sent => "sent",
+        InvitationOutcome.AlreadyHasPassword => "exists",
+        InvitationOutcome.Failed => "failed",
+        _ => null,
+    };
 }

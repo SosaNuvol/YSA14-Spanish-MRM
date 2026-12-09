@@ -5,19 +5,28 @@
 //
 // Public and private paths:
 //   /             public welcome page with the link preview (Open Graph) tags, so WhatsApp and other chat apps can
-//                 show the ward's image and tagline. A visitor who already has an Access session goes straight to /app.
+//                 show the ward's image and tagline. A visitor who is already signed in goes straight to /app.
 //   /bienvenidos  the same welcome page.
-//   /app          the bishopric tool (public/index.html). Cloudflare Access protects /app and /api.
+//   /app          the bishopric tool (public/index.html). Needs a sign-in (NOAH, or Cloudflare Access before it).
+//   /auth/*       NOAH sign-in: /auth/login, /auth/callback, and /auth/logout ("Salir": this browser only).
 //   /cita         the public page where members ask for an appointment with the bishop (public/cita.html), no sign-in.
 //   /cita/api/*   its few calls, which this Worker forwards to the API's /api/public/citas with the Access service
 //                 token (ACCESS_CLIENT_ID, ACCESS_CLIENT_SECRET) and the key the API expects (PUBLIC_KEY). Only free
 //                 times go out, never who comes or why; each person sees only their own appointment by its link.
 //   static files  icons, the preview image and the page code. They hold no member data (this repository is public).
 //
-// Cloudflare Access protects /app and /api on ysa14.nuvol9.com, so every /api request that reaches this Worker is
-// signed in and carries the Access token in Cf-Access-Jwt-Assertion. The API hostname is in the same Access application, so the Worker
-// forwards that token as cf-access-token: Access accepts it at the API hostname and passes the request through,
-// and the API verifies the token again and decides what the person may see.
+// Sign-in, two modes:
+//   NOAH (when the NOAH_* settings and secrets are set, see src/auth.js): this Worker signs people in at the NOAH
+//     identity server and keeps a long-lived session per browser in an encrypted cookie. /app needs that session;
+//     /api/* calls go to the API with the person's access token (Authorization: Bearer) and the Access service token
+//     (ACCESS_CLIENT_ID, ACCESS_CLIENT_SECRET) that lets the Worker through Cloudflare Access at the API hostname.
+//     Cloudflare Access then no longer needs to cover /app or /api on ysa14.nuvol9.com.
+//   Cloudflare Access (before that): Access protects /app and /api on ysa14.nuvol9.com, so every /api request that
+//     reaches this Worker carries the Access token in Cf-Access-Jwt-Assertion. The API hostname is in the same Access
+//     application, so the Worker forwards that token as cf-access-token: Access accepts it at the API hostname.
+// Either way the API verifies the token again and decides what the person may see.
+
+import { currentSession, handleAuth, hasSessionCookie, loginUrl, noahEnabled } from './auth.js';
 
 const HOP_BY_HOP = ['host', 'connection', 'keep-alive', 'transfer-encoding', 'upgrade', 'proxy-connection', 'te', 'trailer'];
 
@@ -25,6 +34,7 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (url.pathname.startsWith('/api/')) return proxyToApi(req, url, env);
+    if (url.pathname.startsWith('/auth/')) return handleAuth(req, url, env);
     if (url.pathname.startsWith('/_blob/')) return new Response('Not found', { status: 404 });
     if (url.pathname === '/') return welcome(req, url, env);
     if (url.pathname === '/app' || url.pathname === '/app/') return appPage(req, url, env);
@@ -34,10 +44,11 @@ export default {
   },
 };
 
-// The welcome page. Someone already signed in to Access (CF_Authorization cookie) is sent on to the tool; everyone else,
-// including link preview crawlers, gets the welcome page with its preview tags.
+// The welcome page. Someone already signed in (NOAH session cookie, or Access's CF_Authorization) is sent on to the tool;
+// everyone else, including link preview crawlers, gets the welcome page with its preview tags.
 async function welcome(req, url, env) {
-  if (/(?:^|;\s*)CF_Authorization=/.test(req.headers.get('Cookie') || '')) {
+  const signedIn = noahEnabled(env) ? hasSessionCookie(req) : /(?:^|;\s*)CF_Authorization=/.test(req.headers.get('Cookie') || '');
+  if (signedIn) {
     return new Response(null, { status: 302, headers: { Location: '/app', 'Cache-Control': 'no-store' } });
   }
   const res = await env.ASSETS.fetch(new Request(new URL('/bienvenidos', url), req));
@@ -48,12 +59,27 @@ async function welcome(req, url, env) {
 }
 
 // The tool itself: public/index.html, which the assets binding serves at '/'.
+// With NOAH sign-in, someone without a session is sent to sign in first.
 async function appPage(req, url, env) {
   if (url.pathname === '/app/') return new Response(null, { status: 301, headers: { Location: '/app' } });
+  let setCookies = [];
+  if (noahEnabled(env)) {
+    const session = await currentSession(req, env);
+    if (session.error) return new Response('El servidor de identidad no responde. Inténtalo en un momento.', { status: 503, headers: { 'Cache-Control': 'no-store' } });
+    if (!session.accessToken) return redirectWith(loginUrl('/app'), session.setCookies);
+    setCookies = session.setCookies;
+  }
   const res = await env.ASSETS.fetch(new Request(new URL('/', url), req));
   const out = new Headers(res.headers);
   out.set('Cache-Control', 'no-store');
+  for (const c of setCookies) out.append('Set-Cookie', c);
   return new Response(res.body, { status: res.status, headers: out });
+}
+
+function redirectWith(location, setCookies) {
+  const headers = new Headers({ Location: location, 'Cache-Control': 'no-store' });
+  for (const c of setCookies || []) headers.append('Set-Cookie', c);
+  return new Response(null, { status: 302, headers });
 }
 
 async function proxyToApi(req, url, env) {
@@ -62,8 +88,23 @@ async function proxyToApi(req, url, env) {
   const target = new URL(url.pathname + url.search, env.API_ORIGIN);
   const headers = new Headers(req.headers);
   for (const h of HOP_BY_HOP) headers.delete(h);
-  const token = req.headers.get('Cf-Access-Jwt-Assertion');
-  if (token) headers.set('cf-access-token', token);
+  let setCookies = [];
+  if (noahEnabled(env)) {
+    // Nothing of the browser's own credentials goes on: only the session's access token and the service token.
+    for (const h of ['cookie', 'authorization', 'cf-access-jwt-assertion', 'cf-access-token', 'cf-access-client-id', 'cf-access-client-secret']) headers.delete(h);
+    const session = await currentSession(req, env);
+    if (session.error) return json({ error: 'unavailable' }, 503);
+    if (!session.accessToken) return withCookies(json({ error: 'unauthorized', login: loginUrl('/app') }, 401, { 'X-Ysa14-Login': '/auth/login' }), session.setCookies);
+    setCookies = session.setCookies;
+    headers.set('Authorization', 'Bearer ' + session.accessToken);
+    if (env.ACCESS_CLIENT_ID && env.ACCESS_CLIENT_SECRET) {
+      headers.set('CF-Access-Client-Id', env.ACCESS_CLIENT_ID);
+      headers.set('CF-Access-Client-Secret', env.ACCESS_CLIENT_SECRET);
+    }
+  } else {
+    const token = req.headers.get('Cf-Access-Jwt-Assertion');
+    if (token) headers.set('cf-access-token', token);
+  }
   headers.set('X-Forwarded-Host', url.host);
 
   let res;
@@ -83,7 +124,13 @@ async function proxyToApi(req, url, env) {
 
   const out = new Headers(res.headers);
   if (!out.has('Cache-Control')) out.set('Cache-Control', 'no-store');
+  for (const c of setCookies) out.append('Set-Cookie', c);
   return new Response(res.body, { status: res.status, headers: out });
+}
+
+function withCookies(res, setCookies) {
+  for (const c of setCookies || []) res.headers.append('Set-Cookie', c);
+  return res;
 }
 
 // The public request page.
@@ -143,9 +190,9 @@ async function citaApi(req, url, env) {
   });
 }
 
-function json(body, status) {
+function json(body, status, extra) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
+    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...(extra || {}) },
   });
 }

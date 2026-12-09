@@ -77,7 +77,7 @@ public static class ServiceCollectionExtensions
         return services;
     }
 
-    /// <summary>Cloudflare Access sign-in and the SignedIn/Admin policies. Every endpoint needs a signed-in user unless it says otherwise.</summary>
+    /// <summary>Sign-in (NOAH identity server or Cloudflare Access) and the SignedIn/Admin policies. Every endpoint needs a signed-in user unless it says otherwise.</summary>
     public static IServiceCollection AddAccessAuthentication(this IServiceCollection services, IConfiguration configuration,
         IHostEnvironment environment)
     {
@@ -89,6 +89,13 @@ public static class ServiceCollectionExtensions
         services.Configure<AccessOptions>(configuration.GetSection(AccessOptions.Section));
         services.AddHttpClient(nameof(AccessKeyStore), c => c.Timeout = TimeSpan.FromSeconds(10));
         services.AddSingleton<IAccessKeyStore, AccessKeyStore>();
+
+        // NOAH identity server sign-in (the Worker's), and invitations from the Accesos tab.
+        services.Configure<NoahOptions>(configuration.GetSection(NoahOptions.Section));
+        services.AddHttpClient(nameof(NoahKeyStore), c => c.Timeout = TimeSpan.FromSeconds(10));
+        services.AddHttpClient(nameof(NoahInvitations), c => c.Timeout = TimeSpan.FromSeconds(20));
+        services.AddSingleton<INoahKeyStore, NoahKeyStore>();
+        services.AddScoped<IIdentityInvitations, NoahInvitations>();
 
         services.AddAuthentication(CloudflareAccessHandler.SchemeName)
             .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, CloudflareAccessHandler>(
