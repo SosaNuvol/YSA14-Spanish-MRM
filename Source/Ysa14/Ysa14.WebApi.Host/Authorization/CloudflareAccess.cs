@@ -84,9 +84,14 @@ public sealed class AccessKeyStore(IHttpClientFactory httpClientFactory, IOption
 }
 
 /// <summary>
-/// Authenticates each request with the Cloudflare Access token (header Cf-Access-Jwt-Assertion, or the
-/// CF_Authorization cookie): RS256 signature by the team's keys, audience = the application's AUD tag, issuer = the
-/// team domain, not expired. The verified email is then given its role from YSA.AppUsers.
+/// Authenticates each request by email, from one of two tokens:
+/// <list type="bullet">
+/// <item>A NOAH identity server access token in "Authorization: Bearer" (the Worker's sign-in, see NoahOptions): RS256
+/// by the identity server's keys, aud = Noah:Audience, the ward's tenant, a verified email.</item>
+/// <item>Otherwise the Cloudflare Access token (header Cf-Access-Jwt-Assertion, or the CF_Authorization cookie): RS256
+/// signature by the team's keys, audience = the application's AUD tag, issuer = the team domain, not expired.</item>
+/// </list>
+/// The verified email is then given its role from YSA.AppUsers.
 /// </summary>
 public sealed class CloudflareAccessHandler(
     IOptionsMonitor<AuthenticationSchemeOptions> schemeOptions,
@@ -94,6 +99,8 @@ public sealed class CloudflareAccessHandler(
     UrlEncoder encoder,
     IOptions<AccessOptions> accessOptions,
     IAccessKeyStore keyStore,
+    IOptions<NoahOptions> noahOptions,
+    INoahKeyStore noahKeys,
     IAppUserService appUsers,
     IHostEnvironment environment)
     : AuthenticationHandler<AuthenticationSchemeOptions>(schemeOptions, loggerFactory, encoder)
@@ -110,6 +117,12 @@ public sealed class CloudflareAccessHandler(
         if (!string.IsNullOrWhiteSpace(access.DevEmail) && environment.IsDevelopment())
         {
             email = access.DevEmail;
+        }
+        else if (BearerToken() is { } bearer && noahOptions.Value.IsConfigured)
+        {
+            email = await ValidateNoahAsync(bearer, noahOptions.Value, refreshKeys: false)
+                    ?? await ValidateNoahAsync(bearer, noahOptions.Value, refreshKeys: true);
+            if (email is null) return AuthenticateResult.Fail("Invalid NOAH identity token.");
         }
         else
         {
@@ -159,6 +172,39 @@ public sealed class CloudflareAccessHandler(
             return null;
         }
         return result.Claims.TryGetValue("email", out var e) ? e as string : null;
+    }
+
+    private string? BearerToken()
+    {
+        var header = Request.Headers.Authorization.FirstOrDefault();
+        return header is not null && header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) && header.Length > 7
+            ? header[7..].Trim()
+            : null;
+    }
+
+    /// <summary>The verified email of a NOAH access token, or null (bad token, other tenant, unverified email).</summary>
+    private async Task<string?> ValidateNoahAsync(string token, NoahOptions noah, bool refreshKeys)
+    {
+        IReadOnlyList<SecurityKey> keys;
+        try
+        {
+            keys = await noahKeys.GetKeysAsync(refreshKeys, Context.RequestAborted);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Could not load the NOAH identity server signing keys.");
+            return null;
+        }
+
+        var result = await new JsonWebTokenHandler().ValidateTokenAsync(token, NoahTokens.Parameters(noah, keys));
+        if (!result.IsValid)
+        {
+            if (refreshKeys) Logger.LogWarning(result.Exception, "Rejected a NOAH identity token.");
+            return null;
+        }
+        var email = NoahTokens.Email(result.Claims, noah);
+        if (email is null && refreshKeys) Logger.LogWarning("Rejected a NOAH identity token: other tenant, or no verified email.");
+        return email;
     }
 
     /// <summary>The token checks. Public so the tests can use the exact same rules.</summary>
