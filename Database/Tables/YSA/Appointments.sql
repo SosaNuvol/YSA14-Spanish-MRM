@@ -9,6 +9,7 @@ Dependencies: YSA.Members, YSA.AppointmentReasons
 Author: Andres Sosa (with Claude)
 Created: 2026-12-07 (20261207_2300_AddYSA_Appointments)
 Modified: 2026-12-08 (20261208_1700_AddYSA_AppointmentRequests; 20261208_1900_AddYSA_AppointmentHosts)
+          2026-12-09 (20261209_0300_AddYSA_AppointmentConfirmed)
 */
 
 CREATE TABLE [YSA].[Appointments]
@@ -40,6 +41,10 @@ CREATE TABLE [YSA].[Appointments]
     [NotifiedStatus] [varchar](10) NULL,
     -- The counselor who receives the person (YSA.AppUsers); NULL is the bishop.
     [HostUserId] [int] NULL,
+    -- The person confirmed they are coming (the secretaries call before); NULL: not yet. Cleared when the time changes.
+    [ConfirmedAt] [datetimeoffset](7) NULL,
+    -- Who marked it (YSA.AppUsers).
+    [ConfirmedByUserId] [int] NULL,
     [IsActive]     [bit]               NOT NULL CONSTRAINT [DF_Appointments_IsActive]     DEFAULT ((1)),
     [IsDeleted]    [bit]               NOT NULL CONSTRAINT [DF_Appointments_IsDeleted]    DEFAULT ((0)),
     [ModifiedDate] [datetimeoffset](7) NOT NULL CONSTRAINT [DF_Appointments_ModifiedDate] DEFAULT (SYSDATETIMEOFFSET()),
@@ -50,6 +55,7 @@ CREATE TABLE [YSA].[Appointments]
     CONSTRAINT [PK_Appointments] PRIMARY KEY CLUSTERED ([AppointmentID] ASC),
     CONSTRAINT [FK_Appointments_Members] FOREIGN KEY ([MemberId]) REFERENCES [YSA].[Members] ([MemberID]),
     CONSTRAINT [FK_Appointments_HostUser] FOREIGN KEY ([HostUserId]) REFERENCES [YSA].[AppUsers] ([AppUserID]),
+    CONSTRAINT [FK_Appointments_ConfirmedByUser] FOREIGN KEY ([ConfirmedByUserId]) REFERENCES [YSA].[AppUsers] ([AppUserID]),
     CONSTRAINT [FK_Appointments_AppointmentReasons] FOREIGN KEY ([AppointmentReasonId]) REFERENCES [YSA].[AppointmentReasons] ([AppointmentReasonID]),
     CONSTRAINT [UQ_Appointments_Proxy] UNIQUE ([Proxy]),
     CONSTRAINT [CK_Appointments_Status] CHECK ([Status] IN ('requested', 'proposed', 'scheduled', 'done', 'noshow', 'cancelled', 'declined')),

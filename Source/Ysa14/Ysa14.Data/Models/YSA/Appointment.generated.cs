@@ -4,7 +4,7 @@
 // </copyright>
 // <summary>
 //     Document created on 12/7/2026 4:00:00 PM -07:00
-//     Document Modified on 12/8/2026 5:00:00 PM -07:00
+//     Document Modified on 12/8/2026 8:00:00 PM -07:00
 // </summary>
 // <author>Andrés Sosa</author>
 // <email>andres@nuvol9.com</email>
@@ -89,12 +89,20 @@ public partial class Appointment : HistoricalEntity
 	[Column("HostUserId", TypeName="int")]
 	public virtual int? HostUserId { get; set; }
 
+	[Column("ConfirmedAt", TypeName="datetimeoffset")]
+	public virtual DateTimeOffset? ConfirmedAt { get; set; }
+
+	[ForeignKey("ConfirmedByUser")]
+	[Column("ConfirmedByUserId", TypeName="int")]
+	public virtual int? ConfirmedByUserId { get; set; }
+
 	#endregion Columns
 
 	#region Foreign Keys
 	public virtual Member? Member { get; set; }
 	public virtual AppointmentReason? AppointmentReason { get; set; }
 	public virtual AppUser? HostUser { get; set; }
+	public virtual AppUser? ConfirmedByUser { get; set; }
 	#endregion
 
 }

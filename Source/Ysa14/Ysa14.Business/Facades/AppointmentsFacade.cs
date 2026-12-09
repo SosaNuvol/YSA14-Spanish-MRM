@@ -46,6 +46,13 @@ public sealed class AppointmentDoc
     public string? Notified { get; set; }
     /// <summary>Who receives the person: a counselor's key (<see cref="AppointmentHostDto.Key"/>), or empty for the bishop.</summary>
     public string? Host { get; set; }
+    /// <summary>The person confirmed they are coming (the secretaries called them). True marks it (keeping the first
+    /// mark), false takes it off, empty leaves it as it is. Changing the date or time takes it off.</summary>
+    public bool? Confirmed { get; set; }
+    /// <summary>When it was marked as confirmed (ms), or empty. Read only.</summary>
+    public long? ConfirmedAt { get; set; }
+    /// <summary>Who marked it as confirmed (a name), or empty. Read only.</summary>
+    public string? ConfirmedBy { get; set; }
     public long? Updated { get; set; }
 }
 
@@ -179,6 +186,8 @@ public sealed partial class AppointmentsFacade(IUnitOfWork uow, ICurrentUser use
                     MemberProxy = a.Member != null ? a.Member.Proxy : null,
                     ReasonCode = a.AppointmentReason != null ? a.AppointmentReason.Code : null,
                     HostKey = a.HostUser != null ? (Guid?)a.HostUser.UserKey : null,
+                    ConfirmedName = a.ConfirmedByUser != null ? a.ConfirmedByUser.DisplayName : null,
+                    ConfirmedEmail = a.ConfirmedByUser != null ? a.ConfirmedByUser.Email : null,
                 })
                 .ToListAsync(cancellationToken);
             return envelope.Succeed(rows
@@ -202,6 +211,9 @@ public sealed partial class AppointmentsFacade(IUnitOfWork uow, ICurrentUser use
                     Token = r.a.RequestToken?.ToString("N"),
                     Notified = r.a.NotifiedStatus,
                     Host = r.HostKey?.ToString(),
+                    Confirmed = r.a.ConfirmedAt is not null,
+                    ConfirmedAt = r.a.ConfirmedAt is { } ca ? ca.ToUnixTimeMilliseconds() : null,
+                    ConfirmedBy = r.a.ConfirmedAt is null ? null : UserName(r.ConfirmedName, r.ConfirmedEmail),
                     Updated = FacadeKit.Ms(r.a.ModifiedDate),
                 }).ToList());
         });
@@ -268,6 +280,19 @@ public sealed partial class AppointmentsFacade(IUnitOfWork uow, ICurrentUser use
                 await uow.Appointments.AddAsync(row, cancellationToken);
             }
 
+            // The person confirmed a date and time: another date or time needs a new call.
+            if (row.ConfirmedAt is not null && (row.AppointmentDate != date!.Value || row.StartTime != time!.Value || doc.Confirmed == false))
+            {
+                row.ConfirmedAt = null;
+                row.ConfirmedByUserId = null;
+            }
+            if (doc.Confirmed == true && row.ConfirmedAt is null)
+            {
+                row.ConfirmedAt = DateTimeOffset.Now;
+                row.ConfirmedByUserId = await uow.AppUsers.Query().Where(u => u.UserKey == user.UserKey && u.IsActive)
+                    .Select(u => (int?)u.AppUserID).FirstOrDefaultAsync(cancellationToken);
+            }
+
             row.MemberId = memberId;
             row.PersonName = memberId is null ? name : null;
             row.AppointmentDate = date!.Value;
@@ -300,6 +325,10 @@ public sealed partial class AppointmentsFacade(IUnitOfWork uow, ICurrentUser use
             return envelope.Succeed(true);
         });
 
+    /// <summary>A person's name for the page: the display name, or the start of the email.</summary>
+    private static string UserName(string? displayName, string? email) =>
+        !string.IsNullOrWhiteSpace(displayName) ? displayName! : (email ?? "").Split('@')[0];
+
     /// <summary>The AppUserID of the counselor whose key is <paramref name="key"/> (empty: the bishop, null).</summary>
     private async Task<int?> HostIdAsync(ValidationErrorCollector errors, string? key, Appointment? row, CancellationToken ct)
     {
@@ -326,7 +355,7 @@ public sealed partial class AppointmentsFacade(IUnitOfWork uow, ICurrentUser use
                 .Select(u => new { u.UserKey, u.DisplayName, u.Email, u.AppointmentHost })
                 .ToListAsync(cancellationToken);
             return envelope.Succeed(rows.Select(u => new AppointmentHostDto(u.UserKey.ToString(),
-                string.IsNullOrWhiteSpace(u.DisplayName) ? u.Email.Split('@')[0] : u.DisplayName!, u.AppointmentHost!)).ToList());
+                UserName(u.DisplayName, u.Email), u.AppointmentHost!)).ToList());
         });
 
     // ---------------------------------------------------------------------------------------------- reasons
