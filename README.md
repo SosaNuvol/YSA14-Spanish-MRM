@@ -37,6 +37,15 @@ Browser ──► /  and static files: public welcome page and link preview (no 
 
 The API filters the data before it is sent, so hiding it in the page is not what keeps it private.
 
+### Texts to memorize
+
+The **Memorizar** tab (`public/memorize.js`) holds texts the ward learns by heart: Efesios 6:10–17 (the ward's motto, "La armadura de Dios") and José Smith's "El estandarte de la verdad". Everyone signed in sees it, Members included. Each text is in Spanish and English and follows the page's language; "Ver en inglés" shows the other one.
+
+- **Leer**, **Primeras letras** (each word becomes its first letter) and **De memoria** (lines hidden; tap one to see it) to practice.
+- **Proyectar** opens the text full screen for a projector: navy background, large text sized to fill the screen. Keys (a presentation clicker works): → / PageDown / space or a click shows the next hidden line, then the next text; ← goes back; 1 2 3 change the mode; L changes the language; Esc exits.
+
+To add a text, add one entry to `DOCS` at the top of `public/memorize.js` (title, source and lines in `es` and `en`). There is no database or API behind it.
+
 ### Talk topics
 
 In **Discursos → Temas**, Leaders, Admins and SuperAdmins keep a list of talk topics (`YSA.TalkTopics`, API `/api/topics`): a title and a description written in Markdown (headings, bold, italics, lists, quotes, rules, `[text](url)` and bare `https://…` links, which open with a click). The page's own small renderer (`md()` in `index.html`) escapes all text and only builds those tags, so typed HTML stays text and only http(s) links are allowed. Long descriptions show in a scrolling box. A talk gets a topic from the list in its dialog (`YSA.Talks.TalkTopicId`; the title is also kept in `Topic`, which the program and history show). **Enviar por WhatsApp** in the talk dialog saves the talk and opens `wa.me` with the invitation, the topic and its description (Markdown turned into WhatsApp's *bold* and _italics_), in Spanish, to the member's phone from Miembros (without a phone, WhatsApp asks which contact). Nothing is sent from the server.

@@ -12,6 +12,7 @@
 <meta name="theme-color" content="#16264A">
 <script src="/api-client.js"></script>
 <script src="/access-admin.js"></script>
+<script src="/memorize.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -225,7 +226,7 @@ const BOARDS={
  converts:{stages:[['baptized','Bautizado','Baptized'],['confirmed','Confirmado','Confirmed'],['aaronic','Sacerdocio Aarónico','Aaronic Priesthood'],['limited','Recomendación de uso limitado','Limited-use recommend'],['serving','Con llamamiento','Serving in a calling'],['melch','Sacerdocio de Melquisedec','Melchizedek Priesthood'],['prep','Preparación para el templo','Temple preparation'],['endowed','Investido','Endowed']]}
 };
 const ORGS=['bishopric','clerks','eq','rs','ss','mission','temple','activities','music','other'];
-let VIEWS=['agendas','appts','programs','callings','missionaries','converts','talks','directory','members','birthdays'];
+let VIEWS=['agendas','appts','programs','callings','missionaries','converts','talks','directory','members','birthdays','memorize'];
 // Views that live in their own file (access-admin.js: the bishopric's access list, and the "not on the list" page).
 const EXT=window.ysaViews||{};
 // Leaders see and edit everything except callings: no Llamamientos tab, and the directory is read-only for callings.
@@ -1575,7 +1576,7 @@ async function boot(){
  if(u0&&u0.superAdmin&&EXT.access){VIEWS.push('access');if(location.hash==='#access')route()}
  db=await claude.use('db');
  if(!db){setStatus(t('nodb'));canWrite=false;render();return}
- try{const u=await claude.use('user');if(u&&u.role==='member'){VIEWS=['directory'];canWrite=false;route()}else if(u&&u.can){const w=await u.can('data.write');if(w===false)canWrite=false}}catch(_){}
+ try{const u=await claude.use('user');if(u&&u.role==='member'){VIEWS=['directory','memorize'];canWrite=false;route()}else if(u&&u.can){const w=await u.can('data.write');if(w===false)canWrite=false}}catch(_){}
  try{assets=await claude.use('assets')}catch(_){assets=null}
  loadCatalog().then(()=>{if(!$('ov').classList.contains('show'))render()});
  if(canAppts)loadAppts().then(()=>{if(view==='appts'&&!$('ov').classList.contains('show'))render()});
