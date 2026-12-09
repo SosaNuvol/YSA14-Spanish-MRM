@@ -85,6 +85,52 @@ public class AppointmentsTests(ApiFixture api) : IClassFixture<ApiFixture>
     }
 
     [DbFact]
+    public async Task Confirmed_ByTheSecretaries_AndClearedWhenTheTimeChanges()
+    {
+        var admin = api.ClientFor(api.AdminEmail);
+        var id = api.NewProxy(ProxyIds.Appointment);
+        var date = Soon(4);
+        (await admin.PutAsJsonAsync($"/api/appointments/{id}", new { name = "Confirma", date, time = "19:30" })).EnsureSuccessStatusCode();
+        JsonNode Get(JsonNode list) => list.AsArray().Single(x => (string?)x!["id"] == id)!;
+        var a = Get(await Payload(await admin.GetAsync("/api/appointments")));
+        Assert.False((bool?)a["confirmed"]);
+        Assert.Null(a["confirmedAt"]);
+
+        // The secretary called and the person said yes.
+        (await admin.PutAsJsonAsync($"/api/appointments/{id}", new { name = "Confirma", date, time = "19:30", confirmed = true })).EnsureSuccessStatusCode();
+        a = Get(await Payload(await admin.GetAsync("/api/appointments")));
+        Assert.True((bool?)a["confirmed"]);
+        var at = (long?)a["confirmedAt"];
+        Assert.NotNull(at);
+        Assert.False(string.IsNullOrEmpty((string?)a["confirmedBy"]));
+
+        // Saved again (other notes, the field left out or sent again): the first mark stays.
+        (await admin.PutAsJsonAsync($"/api/appointments/{id}", new { name = "Confirma", date, time = "19:30", notes = "Viene con su amigo" })).EnsureSuccessStatusCode();
+        (await admin.PutAsJsonAsync($"/api/appointments/{id}", new { name = "Confirma", date, time = "19:30", confirmed = true })).EnsureSuccessStatusCode();
+        a = Get(await Payload(await admin.GetAsync("/api/appointments")));
+        Assert.True((bool?)a["confirmed"]);
+        Assert.Equal(at, (long?)a["confirmedAt"]);
+
+        // Another time needs a new call.
+        (await admin.PutAsJsonAsync($"/api/appointments/{id}", new { name = "Confirma", date, time = "20:00", confirmed = true })).EnsureSuccessStatusCode();
+        a = Get(await Payload(await admin.GetAsync("/api/appointments")));
+        Assert.True((bool?)a["confirmed"]);
+        Assert.NotEqual(at, (long?)a["confirmedAt"]);
+        (await admin.PutAsJsonAsync($"/api/appointments/{id}", new { name = "Confirma", date, time = "20:15" })).EnsureSuccessStatusCode();
+        a = Get(await Payload(await admin.GetAsync("/api/appointments")));
+        Assert.False((bool?)a["confirmed"]);
+
+        // Taken off by hand.
+        (await admin.PutAsJsonAsync($"/api/appointments/{id}", new { name = "Confirma", date, time = "20:15", confirmed = true })).EnsureSuccessStatusCode();
+        (await admin.PutAsJsonAsync($"/api/appointments/{id}", new { name = "Confirma", date, time = "20:15", confirmed = false })).EnsureSuccessStatusCode();
+        a = Get(await Payload(await admin.GetAsync("/api/appointments")));
+        Assert.False((bool?)a["confirmed"]);
+        Assert.Null(a["confirmedBy"]);
+
+        (await admin.DeleteAsync($"/api/appointments/{id}")).EnsureSuccessStatusCode();
+    }
+
+    [DbFact]
     public async Task Reasons_AreKeptLikeACatalog_AndOldAppointmentsKeepThem()
     {
         var admin = api.ClientFor(api.AdminEmail);

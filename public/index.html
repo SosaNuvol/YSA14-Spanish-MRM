@@ -70,6 +70,8 @@ main.wide{max-width:none;padding-left:max(1.5vw,12px);padding-right:max(1.5vw,12
 .tag.alt{background:var(--col);color:var(--mut);border:1px solid var(--line)}
 .tag.warn{background:#fde7c7;color:#7a4b00}
 .tag.host{background:#e3ebf8;color:#16264A}
+.tag.cf{background:#d8f0e0;color:#1d5c36}
+button.apcf{margin-left:6px;color:var(--ok);border-color:var(--ok)}
 .cattree{display:grid;gap:2px}.catrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between;padding-top:6px;padding-bottom:6px;border-bottom:1px solid var(--line)}.catrow.off{opacity:.55}.catbtns{display:flex;gap:4px;flex-wrap:wrap}.card .path{font-size:12px;color:var(--mut)}
 .av{width:40px;height:40px;border-radius:50%;flex:none;object-fit:cover;background:var(--col);display:grid;place-items:center;font-weight:700;font-size:14px;color:var(--mut);border:1px solid var(--line)}
 .av.lg{width:72px;height:72px;font-size:22px}
@@ -153,6 +155,7 @@ tpAdd:'+ Tema',tpDlg:'Tema de discurso',tpTitle:'Título',tpDesc:'Descripción',
  appts:'Citas',apAdd:'+ Cita',apModes:{upcoming:'Próximas',requests:'Solicitudes',history:'Historial',hours:'Horario',reasons:'Motivos'},apDlg:'Cita con el obispo',apWho:'Persona',apTime:'Hora',apLen:'Duración',apMin:'min',apReason:'Motivo',apNoReason:'— sin motivo —',apStatus:'Estado',apStatuses:{requested:'Solicitada',proposed:'Otro horario propuesto',scheduled:'Programada',done:'Atendida',noshow:'No vino',cancelled:'Cancelada',declined:'Rechazada'},
  apFree:'Libre',apFreeTimes:'Horas libres',apNoFree:'Ya no quedan horas libres ese día.',apOutside:'Queda fuera del horario de ese día.',apClosedDay:'Ese día el obispo no tiene citas.',apNoHours:'Ese día no es de citas. Puedes guardarla igual, o agregar el día en Horario.',apOverlap:'Se cruza con',apHoursOf:'Horario',apChanged:'Horario cambiado',apExtra:'Día extra',apClosed:'Sin citas este día',apDayBtn:'Horario de este día',apNone:'No hay días de citas en estas semanas. Revisa el Horario.',apMore:'Ver 4 semanas más',apEmptyDay:'Nadie todavía.',apCount1:'cita',apCountN:'citas',apToday:'Hoy',
  apMine:'Mis citas',apDlgAny:'Cita',apHost:'Con',apBishop:'El obispo',apAllHosts:'Todos',apWith:'Con {n}',apHostGone:'ya no recibe citas',apMineHelp:'Las citas que la secretaría te asignó. Puedes cambiarlas o agregar otras; las ves solo tú y la secretaría.',
+ apCfBtn:'☎ Confirmó',apCfBtnHelp:'Llamaste a la persona y confirmó que viene. El obispo lo ve en la cita.',apCfTag:'✓ Confirmó',apCfBy:'La persona confirmó · marcado por {n}',apCfBox:'La persona confirmó que viene (la llamamos)',apCfMoved:'Cambiaste la fecha o la hora: vuelve a confirmar con la persona.',
  apWa:'Recordatorio por WhatsApp',apWaHelp:'Se guarda la cita y se abre WhatsApp con el recordatorio (sin el motivo).',apWaNoPhone:'Sin teléfono en Miembros: WhatsApp te deja elegir el contacto.',
  apDay:'Horario de un día',apDayHelp:'Cambia el horario solo para esta fecha (por ejemplo, desde las 10:00), agrega un día extra o márcalo sin citas.',apStart:'Desde',apEnd:'Hasta',apDayClosed:'Sin citas este día (el obispo no está disponible)',apDayNotes:'Nota',apDayReset:'Volver al horario normal',apAddDay:'+ Cambio de un día',
  apWeekly:'Horario de cada semana',apWeeklyHelp:'Los días y horas en que el obispo atiende normalmente. Para un solo día, usa «Horario de este día» en Próximas.',apAttends:'Atiende',apDays:'Cambios de un día',apNoDays:'No hay cambios próximos.',
@@ -189,6 +192,7 @@ tpAdd:'+ Topic',tpDlg:'Talk topic',tpTitle:'Title',tpDesc:'Description',tpDescHe
  appts:'Appointments',apAdd:'+ Appointment',apModes:{upcoming:'Upcoming',requests:'Requests',history:'History',hours:'Hours',reasons:'Reasons'},apDlg:'Appointment with the bishop',apWho:'Person',apTime:'Time',apLen:'Length',apMin:'min',apReason:'Reason',apNoReason:'— no reason —',apStatus:'Status',apStatuses:{requested:'Requested',proposed:'Other time proposed',scheduled:'Scheduled',done:'Done',noshow:'No-show',cancelled:'Cancelled',declined:'Declined'},
  apFree:'Free',apFreeTimes:'Free times',apNoFree:'No free time left that day.',apOutside:'Outside that day\'s hours.',apClosedDay:'The bishop has no appointments that day.',apNoHours:'That is not an appointment day. You can still save it, or add the day under Hours.',apOverlap:'Overlaps with',apHoursOf:'Hours',apChanged:'Hours changed',apExtra:'Extra day',apClosed:'No appointments this day',apDayBtn:'Hours this day',apNone:'No appointment days in these weeks. Check the Hours.',apMore:'Show 4 more weeks',apEmptyDay:'Nobody yet.',apCount1:'appointment',apCountN:'appointments',apToday:'Today',
  apMine:'My appointments',apDlgAny:'Appointment',apHost:'With',apBishop:'The bishop',apAllHosts:'Everyone',apWith:'With {n}',apHostGone:'no longer takes appointments',apMineHelp:'The appointments the secretaries gave you. You can change them or add others; only you and the secretaries see them.',
+ apCfBtn:'☎ Confirmed',apCfBtnHelp:'You called the person and they confirmed they are coming. The bishop sees it on the appointment.',apCfTag:'✓ Confirmed',apCfBy:'The person confirmed · marked by {n}',apCfBox:'The person confirmed they are coming (we called)',apCfMoved:'You changed the date or time: confirm again with the person.',
  apWa:'WhatsApp reminder',apWaHelp:'Saves the appointment and opens WhatsApp with the reminder (without the reason).',apWaNoPhone:'No phone in Members: WhatsApp lets you pick the contact.',
  apDay:'Hours on one day',apDayHelp:'Change the hours for this date only (for example, from 10:00), add an extra day, or mark it with no appointments.',apStart:'From',apEnd:'To',apDayClosed:'No appointments this day (the bishop is not available)',apDayNotes:'Note',apDayReset:'Back to the usual hours',apAddDay:'+ One-day change',
  apWeekly:'Weekly hours',apWeeklyHelp:'The days and hours the bishop usually sees members. For a single day, use "Hours this day" under Upcoming.',apAttends:'Sees members',apDays:'One-day changes',apNoDays:'No upcoming changes.',
@@ -1016,11 +1020,19 @@ function apUpcomingDays(){
  S.appointments.filter(x=>x.date>last&&apShown(x)).forEach(x=>{if(!out.includes(x.date))out.push(x.date)});
  return out.sort();
 }
+// The secretaries call the person before the appointment and mark that they confirmed; the bishop sees the tag.
+const apCfOn=x=>!!x.confirmed&&(x.status==='scheduled'||x.status==='done');
+const apCfCan=x=>canWrite&&!x.confirmed&&x.status==='scheduled'&&(x.date||'')>=today();
+function apCfWho(x){
+ const d=x.confirmedAt?new Date(x.confirmedAt).toLocaleString(lang==='es'?'es':'en-US',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'';
+ return t('apCfBy').replace('{n}',x.confirmedBy||'…')+(d?', '+d:'');
+}
+const apCfTag=x=>apCfOn(x)?`<span class="tag cf" title="${esc(apCfWho(x))}">${esc(t('apCfTag'))}</span> `:'';
 function apRow(x){
  const m=mById(x.memberId),r=rsByCode(x.reason),end=minT(tMin(x.time)+(+x.minutes||15)),off=x.status==='cancelled';
  return `<div class="card aprow${off?' off':''}" data-act="apedit" data-id="${esc(x.id)}" role="button" tabindex="0" aria-label="${esc(t('edit')+': '+apWho(x))}">
  <div class="aptime">${esc(fmtT(x.time))}<span>${esc(fmtT(end))}</span></div>
- <div class="who">${avatar(m,'',x.name)}<div><b>${esc(apWho(x)||'—')}</b><div class="meta">${apHostOf(x)&&!apOwn?`<span class="tag host">${esc(t('apWith').replace('{n}',apHostName(apHostOf(x))))}</span> `:''}${r?`<span class="tag">${esc(rsName(r))}</span> `:''}${x.status&&x.status!=='scheduled'?`<span class="tag ${x.status==='requested'||x.status==='proposed'?'warn':'alt'}">${esc(t('apStatuses')[x.status]||x.status)}</span> `:''}${apToTell(x)?`<span class="tag warn">${esc(t('rqTell'))}</span> `:''}${esc(x.minutes||15)} ${esc(t('apMin'))}</div>${x.notes?`<div class="note">${esc(x.notes)}</div>`:''}</div></div></div>`;
+ <div class="who">${avatar(m,'',x.name)}<div><b>${esc(apWho(x)||'—')}</b><div class="meta">${apHostOf(x)&&!apOwn?`<span class="tag host">${esc(t('apWith').replace('{n}',apHostName(apHostOf(x))))}</span> `:''}${r?`<span class="tag">${esc(rsName(r))}</span> `:''}${x.status&&x.status!=='scheduled'?`<span class="tag ${x.status==='requested'||x.status==='proposed'?'warn':'alt'}">${esc(t('apStatuses')[x.status]||x.status)}</span> `:''}${apToTell(x)?`<span class="tag warn">${esc(t('rqTell'))}</span> `:''}${apCfTag(x)}${esc(x.minutes||15)} ${esc(t('apMin'))}${apCfCan(x)?` <button class="sm apcf" data-act="apconf" data-id="${esc(x.id)}" title="${esc(t('apCfBtnHelp'))}">${esc(t('apCfBtn'))}</button>`:''}</div>${x.notes?`<div class="note">${esc(x.notes)}</div>`:''}</div></div></div>`;
 }
 function apDayCard(date){
  const bv=apBishopView(),h=bv?apHours(date):null,list=apOn(date).filter(apShown),busy=list.filter(apBusy).length;
@@ -1165,6 +1177,7 @@ function apDlg(id,preset){
  <label class="f">${esc(t('apReason'))}<select ${ro} id="ap-reason"><option value="">${esc(t('apNoReason'))}</option>${rs.map(r=>`<option value="${esc(r.code)}" ${r.code===x.reason?'selected':''}>${esc(rsName(r))}</option>`).join('')}</select></label>
  <div class="f2" style="margin:0"><label class="f">${esc(t('date'))}<input ${ro} type="date" id="ap-date" value="${esc(x.date)}"></label><label class="f">${esc(t('apTime'))}<input ${ro} type="time" step="300" id="ap-time" value="${esc(x.time)}"></label><label class="f">${esc(t('apLen'))}<select ${ro} id="ap-len">${lens.map(n=>`<option value="${n}" ${n===(+x.minutes||15)?'selected':''}>${n} ${esc(t('apMin'))}</option>`).join('')}</select></label><label class="f">${esc(t('apStatus'))}<select ${ro} id="ap-status">${Object.entries(t('apStatuses')).map(([k,l])=>`<option value="${k}" ${k===(x.status||'scheduled')?'selected':''}>${esc(l)}</option>`).join('')}</select></label></div>
  <div id="ap-info" class="small"></div>
+ <div id="ap-cfrow"><label class="small" style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" ${ro} id="ap-cf" ${x.confirmed?'checked':''} style="width:auto;margin:0"> <b>${esc(t('apCfBox'))}</b></label><div class="small mut" id="ap-cfinfo"></div></div>
  <label class="f">${esc(t(canNotes?'ntSecNotes':'notes'))}<textarea ${ro} id="ap-notes" rows="3" maxlength="2000">${esc(x.notes)}</textarea></label>
  ${canNotes?`<label class="f ntbox">🔒 ${esc(t('ntApptNotes'))}<textarea id="ap-bnotes" rows="6" maxlength="20000">${esc((ntForAp(x.id)||{}).body)}</textarea></label><div class="small mut">${esc(t('ntApptHelp'))} ${esc(t('ntDictate'))}${m?` <a href="#notes" data-act="ntgo" data-id="${esc(m.id)}">${esc(t('ntAll'))}</a>`:''}</div>`:''}
  <div class="f2" style="margin:0"><label class="f">${esc(t('rqPhone'))}<input ${ro} id="ap-phone" type="tel" maxlength="40" value="${esc(x.phone)}"></label><label class="f">${esc(t('rqEmail'))}<input ${ro} id="ap-email" type="email" maxlength="200" value="${esc(x.email)}"></label><label class="f">${esc(t('rqChannel'))}<select ${ro} id="ap-ch"><option value="">${esc(t('rqNoCh'))}</option>${Object.entries(t('rqChs')).map(([k,l])=>`<option value="${k}" ${k===x.channel?'selected':''}>${esc(l)}</option>`).join('')}</select></label></div>
@@ -1176,19 +1189,24 @@ function apDlg(id,preset){
  const cur=()=>{const nv=$('ap-who').value.trim(),mm=S.members.find(z=>mFull(z).toLowerCase()===nv.toLowerCase()),y={...x};
   y.memberId=mm?mm.id:'';y.name=mm?'':nv;if(!y.memberId)delete y.memberId;if(!y.name)delete y.name;
   y.date=$('ap-date').value;y.time=$('ap-time').value.slice(0,5);y.minutes=+$('ap-len').value||15;y.reason=$('ap-reason').value;if(!y.reason)delete y.reason;
-  y.status=$('ap-status').value;y.notes=$('ap-notes').value;
+  y.status=$('ap-status').value;y.notes=$('ap-notes').value;y.confirmed=$('ap-cf').checked;
   y.phone=$('ap-phone').value.trim();y.email=$('ap-email').value.trim();y.channel=$('ap-ch').value;if($('ap-host'))y.host=$('ap-host').value;['phone','email','channel','host'].forEach(k=>{if(!y[k])delete y[k]});return y};
  const upd=()=>{const y=cur(),h=y.date&&!apHostOf(y)&&!apOwn?apHours(y.date):null,info=[];
   if(h&&!h.closed)info.push(`<div class="mut">${esc(t('apHoursOf'))}: ${esc(fmtT(h.start))} – ${esc(fmtT(h.end))}</div>`);
   if(y.date&&h&&!h.closed){const fs=apFreeStarts(y.date,y.minutes,x.id);info.push(fs.length?`<div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin-top:4px"><span class="mut">${esc(t('apFreeTimes'))}:</span>${fs.map(n=>`<button type="button" class="sm${minT(n)===y.time?' pri':''}" data-apt="${minT(n)}" ${ro}>${esc(fmtT(minT(n)))}</button>`).join('')}</div>`:`<div class="mut">${esc(t('apNoFree'))}</div>`)}
   apWarn(y).forEach(w=>info.push(`<div style="margin-top:4px"><span class="tag warn">!</span> ${esc(w)}</div>`));
   $('ap-info').innerHTML=info.join('');
+  // Another date or time needs a new call: the mark comes off once, and they may tick it again.
+  const moved=!!id&&!!x.confirmed&&(y.date!==x.date||y.time!==x.time);
+  if(moved&&!cfMoved){cfMoved=true;$('ap-cf').checked=false;y.confirmed=false}
+  $('ap-cfrow').style.display=y.status==='scheduled'||y.status==='done'||y.confirmed?'':'none';
+  $('ap-cfinfo').textContent=moved&&!y.confirmed?t('apCfMoved'):y.confirmed&&x.confirmed&&!moved?apCfWho(x):'';
   $('ap-info').querySelectorAll('[data-apt]').forEach(b=>b.onclick=()=>{$('ap-time').value=b.dataset.apt;upd()});
   const m2=mById(y.memberId),num=m2?waNum(m2.phone):null;
   if($('ap-notify')){const ok=apTellable.includes(y.status)&&apChan(y);$('ap-notify').style.display=ok?'':'none';if(ok){$('ap-notify').href=apNoticeHref(y,y.status);$('ap-notify').target=apChan(y)==='whatsapp'?'_blank':'';$('ap-notify').textContent=t('rqNotify').replace('{ch}',t('rqCh')[apChan(y)])}}
   $('ap-wa').style.display=y.date&&y.time&&(y.memberId||y.name)&&!x.requested?'flex':'none';$('ap-wasend').href=`https://wa.me/${num||''}?text=${encodeURIComponent(waApptMsg(y))}`;$('ap-wanum').style.display=num?'none':''};
  // Picking a reason proposes its usual length, unless the length was changed by hand.
- let lenTouched=!!id;$('ap-len').onchange=()=>{lenTouched=true;upd()};
+ let lenTouched=!!id,cfMoved=false;$('ap-len').onchange=()=>{lenTouched=true;upd()};
  $('ap-reason').onchange=e=>{const r=rsByCode(e.target.value);if(r&&!lenTouched){const sel=$('ap-len');if(![...sel.options].some(o=>+o.value===r.minutes))sel.insertAdjacentHTML('beforeend',`<option value="${r.minutes}">${r.minutes} ${esc(t('apMin'))}</option>`);sel.value=String(r.minutes)}upd()};
  $('ap-date').onchange=()=>{if(!id){const f=apFreeStarts($('ap-date').value,+$('ap-len').value||15,x.id);if(f.length&&!f.includes(tMin($('ap-time').value)))$('ap-time').value=minT(f[0])}upd()};
  if($('ap-host'))$('ap-host').onchange=()=>{const y=cur();$('ap-title').textContent=t(apHostOf(y)?'apDlgAny':'apDlg');if(!apHostOf(y)&&y.date){const f=apFreeStarts(y.date,y.minutes,x.id);if(f.length&&!f.includes(tMin(y.time)))$('ap-time').value=minT(f[0])}upd()};
@@ -1196,6 +1214,8 @@ function apDlg(id,preset){
  const save=close=>{
   const y=cur(),bn=$('ap-bnotes')?$('ap-bnotes').value:null;
   if(!(y.memberId||y.name)||!y.date||tMin(y.time)===null){toast(t('apBadTime'));return false}
+  if(!y.confirmed){delete y.confirmedAt;delete y.confirmedBy}
+  else if(!x.confirmed||y.date!==x.date||y.time!==x.time){y.confirmedAt=Date.now();delete y.confirmedBy}
   y.updated=Date.now();Object.keys(x).forEach(k=>delete x[k]);Object.assign(x,y);
   const i=S.appointments.findIndex(k=>k.id===x.id);if(i>=0)S.appointments[i]={...x};else S.appointments.push({...x});const done=put('appointments/'+x.id,strip(x));
   // The bishop's private note goes after the appointment, so the API finds the appointment.
@@ -1237,7 +1257,7 @@ function ntSaveProfile(mid,body){
 }
 function ntApLine(x){
  const r=rsByCode(x.reason);
- return [fmtT(x.time),r?rsName(r):'',x.status&&x.status!=='scheduled'?(t('apStatuses')[x.status]||x.status):''].filter(Boolean).join(' · ');
+ return [fmtT(x.time),r?rsName(r):'',x.status&&x.status!=='scheduled'?(t('apStatuses')[x.status]||x.status):'',apCfOn(x)?t('apCfTag'):''].filter(Boolean).join(' · ');
 }
 // The member's timeline: dated notes, and the appointments (with their notes), newest first.
 function ntItems(mid){
@@ -1392,8 +1412,8 @@ function apQrPrint(){
 // A clean page with the upcoming days and who comes, for the bishop to carry.
 function apPrint(){
  const ok=x=>apBusy(x)&&apShown(x),days=apUpcomingDays().filter(d=>apOn(d).some(ok)),bv=apBishopView();
- const body=days.map(d=>{const h=bv?apHours(d):null;return `<h2>${esc(fmtDay(d))}${h&&!h.closed?` <small>${esc(fmtT(h.start))} – ${esc(fmtT(h.end))}</small>`:''}</h2><table>${apOn(d).filter(ok).map(x=>`<tr><td class="tm">${esc(fmtT(x.time))}</td><td><b>${esc(apWho(x))}</b>${apHostOf(x)&&!apOwn?` <small>· ${esc(t('apWith').replace('{n}',apHostName(apHostOf(x))))}</small>`:''}</td><td>${esc(rsName(rsByCode(x.reason)))}</td><td class="tm">${esc(x.minutes||15)} ${esc(t('apMin'))}</td></tr>`).join('')}</table>`}).join('')||`<p>${esc(t('apNone'))}</p>`;
- const html=`<!DOCTYPE html><html lang="${lang}"><head><meta charset="utf-8"><title>${esc(t('appts'))}</title><style>body{font:14px/1.45 Manrope,Arial,sans-serif;color:#15181d;max-width:720px;margin:24px auto;padding:0 16px}h1{font-size:22px;margin:0 0 2px}.ward{color:#5b626d;font-size:13px}h2{font-size:17px;margin:22px 0 6px;border-bottom:2px solid #16264A;padding-bottom:3px}h2 small{font-weight:400;color:#5b626d;font-size:13px}table{width:100%;border-collapse:collapse}td{padding:6px 8px 6px 0;border-bottom:1px solid #e3e6ea;vertical-align:top}td.tm{white-space:nowrap;color:#5b626d}@media print{body{margin:0}}</style></head><body><div class="ward">${esc(t('sub'))}</div><h1>${esc(t(apOwn?'apMine':'appts'))}</h1>${body}</body></html>`;
+ const body=days.map(d=>{const h=bv?apHours(d):null;return `<h2>${esc(fmtDay(d))}${h&&!h.closed?` <small>${esc(fmtT(h.start))} – ${esc(fmtT(h.end))}</small>`:''}</h2><table>${apOn(d).filter(ok).map(x=>`<tr><td class="tm">${esc(fmtT(x.time))}</td><td><b>${esc(apWho(x))}</b>${apCfOn(x)?` <small class="cf">${esc(t('apCfTag'))}</small>`:''}${apHostOf(x)&&!apOwn?` <small>· ${esc(t('apWith').replace('{n}',apHostName(apHostOf(x))))}</small>`:''}</td><td>${esc(rsName(rsByCode(x.reason)))}</td><td class="tm">${esc(x.minutes||15)} ${esc(t('apMin'))}</td></tr>`).join('')}</table>`}).join('')||`<p>${esc(t('apNone'))}</p>`;
+ const html=`<!DOCTYPE html><html lang="${lang}"><head><meta charset="utf-8"><title>${esc(t('appts'))}</title><style>body{font:14px/1.45 Manrope,Arial,sans-serif;color:#15181d;max-width:720px;margin:24px auto;padding:0 16px}h1{font-size:22px;margin:0 0 2px}.ward{color:#5b626d;font-size:13px}h2{font-size:17px;margin:22px 0 6px;border-bottom:2px solid #16264A;padding-bottom:3px}h2 small{font-weight:400;color:#5b626d;font-size:13px}table{width:100%;border-collapse:collapse}td{padding:6px 8px 6px 0;border-bottom:1px solid #e3e6ea;vertical-align:top}td.tm{white-space:nowrap;color:#5b626d}.cf{color:#1d5c36;font-weight:700}@media print{body{margin:0}}</style></head><body><div class="ward">${esc(t('sub'))}</div><h1>${esc(t(apOwn?'apMine':'appts'))}</h1>${body}</body></html>`;
  const w=window.open('','_blank');
  if(!w){toast(t('err'));return}
  w.document.open();w.document.write(html);w.document.close();w.focus();setTimeout(()=>w.print(),300);
@@ -1409,6 +1429,7 @@ function apAct(a,el){
  else if(a==='aprsmv')apReasonMove(id,+el.dataset.d);
  else if(a==='apprint')apPrint();
  else if(a==='aprq')apSetStatus(id,el.dataset.b);
+ else if(a==='apconf'){const x=S.appointments.find(k=>k.id===id);if(x){x.confirmed=true;x.confirmedAt=Date.now();x.updated=Date.now();put('appointments/'+x.id,strip(x));toast(t('apCfTag'));rAppts()}}
  else if(a==='aprqdone'){const x=S.appointments.find(k=>k.id===id);if(x){x.notified=x.status;put('appointments/'+x.id,strip(x));rAppts()}}
  else if(a==='apshare')apShareDlg();
  else if(a==='apqrprint')apQrPrint();
