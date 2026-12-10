@@ -43,6 +43,8 @@
       notesHelp: 'Notas del obispo: lee y escribe las notas privadas sobre los miembros y sus citas. Solo quien ya tiene este acceso puede darlo o quitarlo, y solo a alguien del obispado.',
       invite: 'Enviar invitación',
       inviteAll: 'Invitar a todos',
+      sending: 'Enviando…',
+      sendingAll: 'Enviando las invitaciones. Puede tardar un minuto; no cierres la página.',
       inviteHelp: 'Para entrar, cada persona necesita una cuenta en el servidor de identidad (identity.nuvol9.com). Al darle acceso a alguien se le envía un correo para crear su contraseña. "Enviar invitación" lo manda otra vez; "Invitar a todos" se lo manda a todos los que tienen acceso.',
       invited: { sent: 'Invitación enviada por correo', exists: 'Ya tiene cuenta: puede entrar con su contraseña', failed: 'No se pudo enviar la invitación' },
       invitedAll: 'Invitaciones: {sent} enviadas, {exists} ya tenían cuenta, {failed} con error',
@@ -88,6 +90,8 @@
       notesHelp: "Bishop's notes: reads and writes the private notes about members and their appointments. Only someone who already has this access can give it or take it away, and only to someone in the bishopric.",
       invite: 'Send invitation',
       inviteAll: 'Invite everyone',
+      sending: 'Sending…',
+      sendingAll: 'Sending the invitations. It can take a minute; keep this page open.',
       inviteHelp: 'To sign in, each person needs an account on the identity server (identity.nuvol9.com). Giving someone access emails them a link to create their password. "Send invitation" sends it again; "Invite everyone" sends it to everyone who has access.',
       invited: { sent: 'Invitation emailed', exists: 'Already has an account: they can sign in with their password', failed: 'Could not send the invitation' },
       invitedAll: 'Invitations: {sent} sent, {exists} already had an account, {failed} failed',
@@ -157,23 +161,46 @@
     await load();
   }
 
-  async function invite(email) {
+  // Sending takes a few seconds per person (an email each), so the button says so and can't be pressed twice.
+  let sending = false;
+  function busy(button, on) {
+    sending = on;
+    if (!button) return;
+    button.disabled = on;
+    if (on) {
+      button.dataset.label = button.textContent;
+      button.textContent = tx().sending;
+    } else if (button.dataset.label) {
+      button.textContent = button.dataset.label;
+    }
+  }
+
+  async function invite(email, button) {
+    if (sending) return;
+    busy(button, true);
     try {
       const r = await (await api()).invite(email);
       ctx.toast(tx().invited[r] || tx().invited.failed);
     } catch (e) {
       const v = e && e.validationErrors;
       ctx.toast(v && v.length && v[0].message ? v[0].message : tx().invited.failed);
+    } finally {
+      busy(button, false);
     }
   }
 
-  async function inviteAll() {
+  async function inviteAll(button) {
+    if (sending) return;
+    busy(button, true);
+    ctx.toast(tx().sendingAll);
     try {
       const r = (await (await api()).inviteAll()) || {};
       ctx.toast(tx().invitedAll.replace('{sent}', r.sent || 0).replace('{exists}', r.exists || 0).replace('{failed}', r.failed || 0));
     } catch (e) {
       const v = e && e.validationErrors;
       ctx.toast(v && v.length && v[0].message ? v[0].message : tx().invited.failed);
+    } finally {
+      busy(button, false);
     }
   }
 
@@ -278,9 +305,9 @@
     if (!b || !el || !el.contains(b)) return;
     e.preventDefault();
     if (b.dataset.accInvite !== undefined) {
-      invite(b.dataset.accInvite);
+      invite(b.dataset.accInvite, b);
     } else if (b.dataset.accInviteAll !== undefined) {
-      inviteAll();
+      inviteAll(b);
     } else if (b.dataset.accGrant !== undefined) {
       const email = b.dataset.accGrant;
       const u = (rows || []).find((x) => x.email === email) || {};
