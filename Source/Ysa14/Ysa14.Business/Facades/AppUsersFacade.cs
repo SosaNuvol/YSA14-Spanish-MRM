@@ -185,17 +185,24 @@ public sealed class AppUsersFacade(IUnitOfWork uow, ICurrentUser user, IMemoryCa
             if (!user.IsSuperAdmin) return envelope.Forbidden();
             if (!invitations.Enabled) return envelope.Invalid("email", "Sign-in invitations are not set up on the API.");
             var rows = await uow.AppUsers.Query().Where(u => u.IsActive).OrderBy(u => u.Email).ToListAsync(cancellationToken);
-            int sent = 0, exists = 0, failed = 0;
-            foreach (var row in rows)
+            // A few at a time: each one sends an email, and the whole call must finish well within the proxy's timeout.
+            using var gate = new SemaphoreSlim(4);
+            var outcomes = await Task.WhenAll(rows.Select(async row =>
             {
-                switch (await invitations.InviteAsync(row.Email, row.DisplayName, cancellationToken))
+                await gate.WaitAsync(cancellationToken);
+                try
                 {
-                    case InvitationOutcome.Sent: sent++; break;
-                    case InvitationOutcome.AlreadyHasPassword: exists++; break;
-                    default: failed++; break;
+                    return await invitations.InviteAsync(row.Email, row.DisplayName, cancellationToken);
                 }
-            }
-            return envelope.Succeed(new InviteAllResult(sent, exists, failed));
+                finally
+                {
+                    gate.Release();
+                }
+            }));
+            return envelope.Succeed(new InviteAllResult(
+                outcomes.Count(o => o == InvitationOutcome.Sent),
+                outcomes.Count(o => o == InvitationOutcome.AlreadyHasPassword),
+                outcomes.Count(o => o is not (InvitationOutcome.Sent or InvitationOutcome.AlreadyHasPassword))));
         });
 
     private static string? Code(InvitationOutcome outcome) => outcome switch
