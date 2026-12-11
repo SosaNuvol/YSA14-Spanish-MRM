@@ -6,6 +6,7 @@
 //   catalog   the calling catalog tree (GET /api/catalog for everyone; PUT /api/catalog/{code} admins)
 //   speakers  talk and prayer suggestions (GET /api/talks/suggestions); admins only
 //   appts   the bishop's hours and appointment reasons (GET/PUT /api/appointment-schedule, /api/appointment-reasons); SuperAdmin and Admin only
+//   goals   the signed-in person's own goals, which the bishop shares with their email (GET /api/my-goals); anyone signed in
 //   access  the access list (GET/PUT /api/app-users, DELETE /api/app-users/{email}, POST .../invite); SuperAdmins (the bishopric) only
 // The talks and topics collections (sacrament meeting talks and their topics) are admins only, like missionaries, converts and agendas. The programs
 // collection (sacrament meeting programs, one per Sunday) is for SuperAdmin, Admin and Leader; only a SuperAdmin approves.
@@ -269,6 +270,11 @@
     inviteAll: () => call('POST', '/api/app-users/invite-all', null, { 'X-Requested-With': 'ysa14' }),
   };
 
+  // The goals the bishop keeps with this person (YSA.MemberNotes, kind goals): [{name, body, updated}], read only.
+  const goals = {
+    mine: async () => (await call('GET', '/api/my-goals')) || [],
+  };
+
   const catalog = {
     // The calling catalog tree, flat: [{code, parent, type: 'group'|'calling', nameEs, nameEn, sort, seats, active}].
     async list() {
@@ -305,6 +311,7 @@
       if (name === 'speakers') return me.role === 'admin' ? speakers : null;
       if (name === 'access') return me.superAdmin ? access : null;
       if (name === 'catalog') return catalog;
+      if (name === 'goals') return goals;
       if (name === 'appts') return me.appointments ? appts : null;
       return null;
     },

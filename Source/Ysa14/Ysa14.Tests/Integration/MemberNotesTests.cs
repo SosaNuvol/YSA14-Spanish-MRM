@@ -128,4 +128,44 @@ public class MemberNotesTests(ApiFixture api) : IClassFixture<ApiFixture>
             new { email = api.ManagedEmail, displayName = "Test counselor", role = "SuperAdmin", active = true, notes = false }));
         Assert.False((bool?)u["notes"]);
     }
+
+    [DbFact]
+    public async Task Goals_OnePerMember_ReadByTheBishopAndTheMemberOnly()
+    {
+        var admin = api.ClientFor(api.AdminEmail);
+        var bishop = api.ClientFor(api.BishopEmail);
+        var memberClient = api.ClientFor(api.MemberEmail);
+        var member = api.NewProxy(ProxyIds.Member);
+        (await admin.PutAsJsonAsync($"/api/members/{member}", new { given = "Meta", surname = "Prueba", email = api.MemberEmail.ToUpperInvariant() })).EnsureSuccessStatusCode();
+
+        // Nobody has goals yet.
+        Assert.Empty((await Payload(await memberClient.GetAsync("/api/my-goals"))).AsArray());
+
+        var goals = api.NewProxy(ProxyIds.MemberNote);
+        (await bishop.PutAsJsonAsync($"/api/notes/{goals}", new { kind = "goals", memberId = member, body = "- Leer el Libro de Mormón\n- Ir al templo" })).EnsureSuccessStatusCode();
+        Assert.True((await Errors(await bishop.PutAsJsonAsync($"/api/notes/{api.NewProxy(ProxyIds.MemberNote)}",
+            new { kind = "goals", memberId = member, body = "otras" }))).ContainsKey("memberId"));   // one per member
+
+        // The bishop sees whom they are shared with: the member's email, in lower case.
+        var g = (await Payload(await bishop.GetAsync("/api/notes"))).AsArray().Single(n => (string?)n!["id"] == goals)!;
+        Assert.Equal("goals", (string?)g["kind"]);
+        Assert.Equal(api.MemberEmail, (string?)g["shareEmail"]);
+
+        // The member reads them; the secretary does not, neither through my-goals nor through notes.
+        var mine = (await Payload(await memberClient.GetAsync("/api/my-goals"))).AsArray();
+        Assert.Equal("- Leer el Libro de Mormón\n- Ir al templo", (string?)Assert.Single(mine)!["body"]);
+        Assert.Equal("Meta Prueba", (string?)mine[0]!["name"]);
+        Assert.Empty((await Payload(await admin.GetAsync("/api/my-goals"))).AsArray());
+        Assert.Equal(HttpStatusCode.Forbidden, (await admin.GetAsync("/api/notes")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await api.ClientFor(null).GetAsync("/api/my-goals")).StatusCode);
+
+        // A secretary who points the member's email at their own address gets nothing: the bishop's last save decides.
+        (await admin.PutAsJsonAsync($"/api/members/{member}", new { given = "Meta", surname = "Prueba", email = api.AdminEmail })).EnsureSuccessStatusCode();
+        Assert.Empty((await Payload(await admin.GetAsync("/api/my-goals"))).AsArray());
+        Assert.Single((await Payload(await memberClient.GetAsync("/api/my-goals"))).AsArray());
+
+        // Deleted goals are gone for the member too.
+        (await bishop.DeleteAsync($"/api/notes/{goals}")).EnsureSuccessStatusCode();
+        Assert.Empty((await Payload(await memberClient.GetAsync("/api/my-goals"))).AsArray());
+    }
 }
