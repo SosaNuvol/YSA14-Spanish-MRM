@@ -15,8 +15,9 @@ public sealed class MemberNoteDoc
 {
     public string Id { get; set; } = "";
     /// <summary>
-    /// profile (a member's personal information, one per member), note (a dated note about a member) or appointment
-    /// (notes from an appointment, one per appointment). Fixed once the note exists.
+    /// profile (a member's personal information, one per member), note (a dated note about a member), appointment
+    /// (notes from an appointment, one per appointment) or goals (the member's goals, one per member, which the member
+    /// reads too). Fixed once the note exists.
     /// </summary>
     public string? Kind { get; set; }
     /// <summary>
@@ -31,6 +32,21 @@ public sealed class MemberNoteDoc
     /// <summary>Markdown. The page escapes it; it is never HTML.</summary>
     public string? Body { get; set; }
     public long? Updated { get; set; }
+    /// <summary>
+    /// Kind goals, read only: the email that reads them besides the bishop. The API sets it from the member's email
+    /// each time the bishop saves the goals; empty when the member has no email (then only the bishop sees them).
+    /// </summary>
+    public string? ShareEmail { get; set; }
+}
+
+/// <summary>A member's goals, as the member sees them (GET /api/my-goals).</summary>
+public sealed class MyGoalsDoc
+{
+    /// <summary>The member's name, as the roster has it.</summary>
+    public string Name { get; set; } = "";
+    /// <summary>Markdown. The page escapes it; it is never HTML.</summary>
+    public string? Body { get; set; }
+    public long? Updated { get; set; }
 }
 
 /// <summary>
@@ -42,12 +58,20 @@ public interface IMemberNotesFacade
     Task<DSMEnvelope<List<MemberNoteDoc>>> ListAsync(CancellationToken cancellationToken = default);
     Task<DSMEnvelope<SavedDto>> SaveAsync(string id, MemberNoteDoc doc, CancellationToken cancellationToken = default);
     Task<DSMEnvelope<bool>> DeleteAsync(string id, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The goals the bishop shares with the signed-in person: the goals whose ShareEmail is their verified email.
+    /// Anyone signed in may ask; each person only ever gets their own. Empty when there are none.
+    /// </summary>
+    Task<DSMEnvelope<List<MyGoalsDoc>>> MineAsync(CancellationToken cancellationToken = default);
 }
 
 /// <inheritdoc />
 public sealed class MemberNotesFacade(IUnitOfWork uow, ICurrentUser user) : IMemberNotesFacade
 {
-    public static readonly string[] Kinds = ["profile", "note", "appointment"];
+    public static readonly string[] Kinds = ["profile", "note", "appointment", "goals"];
+    /// <summary>Kinds that are one per member.</summary>
+    public static readonly string[] OnePerMember = ["profile", "goals"];
     public const int BodyMax = 20000;
 
     private static DSMEnvelope<T> NotAllowed<T>(DSMEnvelope<T> envelope) =>
@@ -77,6 +101,7 @@ public sealed class MemberNotesFacade(IUnitOfWork uow, ICurrentUser user) : IMem
                     Date = FacadeKit.Day(r.n.NoteDate),
                     Body = r.n.Body,
                     Updated = FacadeKit.Ms(r.n.ModifiedDate),
+                    ShareEmail = r.n.Kind == "goals" ? r.n.ShareEmail : null,
                 }).ToList());
         });
 
@@ -123,9 +148,11 @@ public sealed class MemberNotesFacade(IUnitOfWork uow, ICurrentUser user) : IMem
                 if (memberId is null && !errors.GetErrors().ContainsKey("memberId")) errors.AddError("memberId", "memberId is required.");
                 if (row is not null && memberId is not null && memberId != row.MemberId)
                     errors.AddError("memberId", "A note can not move to another member.");
-                if (kind == "profile" && row is null && memberId is not null &&
-                    await uow.MemberNotes.Query().AnyAsync(n => n.IsActive && n.Kind == "profile" && n.MemberId == memberId, cancellationToken))
-                    errors.AddError("memberId", "That member already has personal information; change it instead.");
+                if (OnePerMember.Contains(kind) && row is null && memberId is not null &&
+                    await uow.MemberNotes.Query().AnyAsync(n => n.IsActive && n.Kind == kind && n.MemberId == memberId, cancellationToken))
+                    errors.AddError("memberId", kind == "goals"
+                        ? "That member already has goals; change them instead."
+                        : "That member already has personal information; change it instead.");
             }
             if (errors.HasErrors()) return envelope.Invalid(errors);
 
@@ -138,9 +165,43 @@ public sealed class MemberNotesFacade(IUnitOfWork uow, ICurrentUser user) : IMem
             row.AppointmentId = appointmentId;
             row.NoteDate = date ?? (row.MemberNoteID == 0 ? DateTime.Today : row.NoteDate);
             row.Body = body;
+            // Goals: only the member's email as the roster has it now reads them. Taken again on every save by the
+            // bishop, never sent by the page, so nobody else (a secretary who edits a member's email) can point them
+            // at another address without the bishop saving them again and seeing it.
+            if (kind == "goals")
+            {
+                var email = await uow.Members.Query().Where(m => m.MemberID == memberId).Select(m => m.Email).FirstOrDefaultAsync(cancellationToken);
+                row.ShareEmail = NormalizeEmail(email);
+            }
 
             await uow.SaveChangesAsync(cancellationToken);
             return envelope.Succeed(new SavedDto(row.Proxy, FacadeKit.Ms(row.ModifiedDate)));
+        });
+
+    /// <summary>Lower case and trimmed, or null when it is not an email.</summary>
+    public static string? NormalizeEmail(string? email)
+    {
+        var e = email?.Trim().ToLowerInvariant();
+        return string.IsNullOrEmpty(e) || !e.Contains('@') ? null : e;
+    }
+
+    public Task<DSMEnvelope<List<MyGoalsDoc>>> MineAsync(CancellationToken cancellationToken = default) =>
+        FacadeKit.Run<List<MyGoalsDoc>>(nameof(MemberNotesFacade), async envelope =>
+        {
+            var email = NormalizeEmail(user.Email);
+            if (email is null || user.Role == Roles.None) return envelope.Succeed([]);
+            var rows = await uow.MemberNotes.Query()
+                .Where(n => n.IsActive && n.Kind == "goals" && n.ShareEmail == email && n.Member != null && n.Member.IsActive)
+                .Select(n => new { n.Body, n.ModifiedDate, n.Member!.GivenNames, n.Member.Surnames, n.Member.PreferredName })
+                .ToListAsync(cancellationToken);
+            return envelope.Succeed(rows
+                .Where(r => !string.IsNullOrWhiteSpace(r.Body))
+                .Select(r => new MyGoalsDoc
+                {
+                    Name = $"{(string.IsNullOrWhiteSpace(r.PreferredName) ? r.GivenNames : r.PreferredName)} {r.Surnames}".Trim(),
+                    Body = r.Body,
+                    Updated = FacadeKit.Ms(r.ModifiedDate),
+                }).ToList());
         });
 
     public Task<DSMEnvelope<bool>> DeleteAsync(string id, CancellationToken cancellationToken = default) =>

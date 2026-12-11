@@ -345,6 +345,19 @@ public class MemberNotesController(IMemberNotesFacade facade, ILogger<MemberNote
         RespondAsync(nameof(MemberNotesController), () => facade.DeleteAsync(id, ct));
 }
 
+/// <summary>
+/// A member's own goals, which the bishop keeps in their appointments (YSA.MemberNotes, Kind goals). Anyone signed in
+/// and on the list asks; each person gets only the goals the bishop shares with their own verified email.
+/// </summary>
+[Authorize(Policy = Policies.SignedIn)]
+[Route("api/my-goals")]
+public class MyGoalsController(IMemberNotesFacade facade, ILogger<MyGoalsController> logger) : BaseApiController(logger)
+{
+    [HttpGet]
+    public Task<IActionResult> Get(CancellationToken ct) =>
+        RespondAsync(nameof(MyGoalsController), () => facade.MineAsync(ct));
+}
+
 /// <summary>Who may use the app and with which role (YSA.AppUsers). SuperAdmins (the bishopric) only.</summary>
 [Authorize(Policy = Policies.SuperAdmin)]
 [Route("api/app-users")]
