@@ -2,7 +2,7 @@
 
 Bishopric tool for the Orem YSA 14th Ward (Spanish): meeting agendas, a callings board, future missionaries and new converts boards, and a ward directory with photos. The interface is in Spanish and English.
 
-It runs at **https://ysa14.nuvol9.com**. The home page `/` is a public welcome page (it is what WhatsApp and other chat apps show as the link preview). The tool itself is at `/app` and needs a sign-in: with the NOAH identity server (identity.nuvol9.com) once it is switched on (see [Sign-in](#sign-in)), with Cloudflare Access before that.
+It runs at **https://ysa14.nuvol9.com**. The home page `/` is a public welcome page (it is what WhatsApp and other chat apps show as the link preview). The tool itself is at `/app` and needs a sign-in: with the NOAH identity server (identity.nuvol9.com), see [Sign-in](#sign-in). Cloudflare Access is no longer used.
 
 > This repository is public. Never commit member data (rosters, exports), connection strings, passwords, `.dev.vars` or anything under `AI-Context/`. `.gitignore` already excludes `roster*.json`, `*.sql` outside `Database/`, `.dev.vars` and `AI-Context/`.
 
@@ -13,8 +13,9 @@ Browser ──► /  and static files: public welcome page and link preview (no 
         └─► /app, /api ──► Cloudflare Worker (ysa14.nuvol9.com): sign-in with NOAH (identity.nuvol9.com),
                                │  one session per browser, serves public/, forwards /api/* with the person's token
                                │
-                               └─► Cloudflare Access (service token) ──► Cloudflare Tunnel
-                                     ──► ASP.NET Core API (.NET 10, IIS) ──► SQL Server SOS_YSA14SP
+                               └─► Cloudflare Tunnel (api-ysa14.nuvol9.com)
+                                     ──► ASP.NET Core API (.NET 10, IIS): checks the NOAH token on every call
+                                     ──► SQL Server SOS_YSA14SP
 ```
 
 | Piece | Folder | What it is |
@@ -66,12 +67,11 @@ The **Citas** tab is for SuperAdmins and Admins only (the bishopric, clerks and 
 
 In Citas, **Solicitudes** lists what waits: **Confirmar y avisar**, **Proponer otra hora…** (status `proposed`; the person accepts it from the link) and **Rechazar y avisar**. Each button saves the status and opens the message in the person's channel (`wa.me`, `sms:` or `mailto:`), sent from the ward's own phone or email, never with the reason. **Enlace y QR** shares the link and prints a poster with the QR code (`public/brand/cita-qr.png`, with the ward's crest).
 
-How it is wired: the Worker serves `/cita` and forwards only its calls (`/cita/api/*`) to the API's `/api/public/citas` (`PublicBookingFacade`, `[AllowAnonymous]`), with an Access service token and a shared key. The API answers 404 without the key, limits each visitor (60 reads a minute, 5 requests an hour), allows two waiting requests per phone or email, and links a request to a member only when exactly one member has that phone or email.
+How it is wired: the Worker serves `/cita` and forwards only its calls (`/cita/api/*`) to the API's `/api/public/citas` (`PublicBookingFacade`, `[AllowAnonymous]`), with a shared key. The API answers 404 without the key, limits each visitor (60 reads a minute, 5 requests an hour), allows two waiting requests per phone or email, and links a request to a member only when exactly one member has that phone or email.
 
 To turn it on (once):
-1. Cloudflare Zero Trust: create a service token, and add a **Service Auth** policy with it to the Access application that covers `api-ysa14.nuvol9.com`.
-2. Worker secrets: `npx wrangler secret put ACCESS_CLIENT_ID`, `ACCESS_CLIENT_SECRET` (the token) and `PUBLIC_KEY` (a long random value).
-3. API: IIS app pool variable `Booking__PublicKey` with the same value as `PUBLIC_KEY`, then recycle. Optional: `Booking__Weeks` (4), `Booking__MinDaysAhead` (1), `Booking__MaxDaysAhead` (35), `Booking__MaxOpenPerContact` (2), `Booking__MaxPending` (40).
+1. Worker secret: `npx wrangler secret put PUBLIC_KEY` (a long random value). (The Worker also sends `ACCESS_CLIENT_ID` / `ACCESS_CLIENT_SECRET` as Cloudflare Access service token headers when they are set; nothing checks them now that Access is gone, and they are harmless.)
+2. API: IIS app pool variable `Booking__PublicKey` with the same value as `PUBLIC_KEY`, then recycle. Optional: `Booking__Weeks` (4), `Booking__MinDaysAhead` (1), `Booking__MaxDaysAhead` (35), `Booking__MaxOpenPerContact` (2), `Booking__MaxPending` (40).
 
 Without the key the page says there are no free times, and nothing else changes.
 
@@ -108,19 +108,21 @@ People sign in with the **NOAH identity server** (`https://identity.nuvol9.com`,
 - The access token lasts an hour and the Worker renews it quietly. The refresh token lasts 90 days without opening the app, and a year at most (the `ysa14-web` client's settings at the identity server).
 - **Salir** (`/auth/logout`) signs out **this browser only**: it revokes this device's refresh token, clears its cookies and ends the identity server's session in this browser.
 - Only members of the ward's tenant (`NOAH_TENANT_ID`) can sign in. People become members by **invitation**: giving someone access in **Accesos** emails them a link to create their password (role `ysa14-member` at the identity server). Their role in the app stays in `YSA.AppUsers`, as before.
-- The API accepts the token only with the issuer `Noah:Authority`, audience `ysa14-api`, the ward's tenant and a **verified** email. Then it gives that email its role from `YSA.AppUsers`, as with Cloudflare Access.
+- The API accepts the token only with the issuer `Noah:Authority`, audience `ysa14-api`, the ward's tenant and a **verified** email. Then it gives that email its role from `YSA.AppUsers`, as before.
 
-Until the Worker has both secrets `NOAH_CLIENT_SECRET` and `SESSION_SECRET`, it keeps working with Cloudflare Access exactly as before, so the code can be deployed before the switch.
+The Worker signs people in with NOAH only when it has `NOAH_AUTHORITY`, `NOAH_CLIENT_ID`, `NOAH_TENANT_ID` (in `wrangler.toml`) and the secrets `NOAH_CLIENT_SECRET` and `SESSION_SECRET`. All are set in production.
 
-### Switching from Cloudflare Access to NOAH
+### How it was switched on (December 2026)
 
-1. **Identity server**: merge and apply the `20261209_1945_AddYsa14Clients` migration in `quadradia/noahidentityserver`, then deploy it. It asks for two new secrets, `Ysa14WebSecret` and `Ysa14ApiIdentitySecret`.
-2. **API** (IIS app pool variables, then recycle): `Noah__Authority=https://identity.nuvol9.com`, `Noah__TenantId=<the NOAH_TENANT_ID in wrangler.toml>`, `Noah__InviteClientId=ysa14-api-identity`, `Noah__InviteClientSecret=<Ysa14ApiIdentitySecret>`. Deploy the API.
-3. **Invite everyone** while Cloudflare Access still works: in **Accesos**, press **Invitar a todos**. Each person gets an email to create their password. Anyone who already has a NOAH password (for example from Solasta) can sign in right away.
-4. **Worker**: `npx wrangler secret put NOAH_CLIENT_SECRET` (`Ysa14WebSecret`), `npx wrangler secret put SESSION_SECRET` (a new 32+ character random value), then `npx wrangler deploy`. Check that /app now goes to identity.nuvol9.com.
-5. **Cloudflare Zero Trust**: remove `ysa14.nuvol9.com/app` and `ysa14.nuvol9.com/api` from the Access application. Keep `api-ysa14.nuvol9.com` behind Access with the Service Auth policy (the `ACCESS_CLIENT_ID` / `ACCESS_CLIENT_SECRET` service token the Worker already uses for `/cita`), so nobody reaches the API without passing through the Worker.
+1. **Identity server**: the `20261209_1945_AddYsa14Clients` migration in `quadradia/noahidentityserver` adds the clients `ysa14-web` and `ysa14-api-identity`, with the secrets `Ysa14WebSecret` and `Ysa14ApiIdentitySecret`.
+2. **API** (IIS app pool variables): `Noah__Authority=https://identity.nuvol9.com`, `Noah__TenantId=<the NOAH_TENANT_ID in wrangler.toml>`, `Noah__InviteClientId=ysa14-api-identity`, `Noah__InviteClientSecret=<Ysa14ApiIdentitySecret>`.
+3. **Invitations**: **Invitar a todos** in Accesos.
+4. **Worker**: `NOAH_CLIENT_SECRET` (`Ysa14WebSecret`) and `SESSION_SECRET` (32+ random characters) as Worker secrets, then `npx wrangler deploy`. Set secrets from a file without a trailing newline (`cmd /c "npx wrangler secret put NAME < file"`); a secret piped from PowerShell gets a newline and the identity server then refuses it.
+5. **Cloudflare Zero Trust**: the `ysa14` Access application was deleted. There is no Access application in front of the app or the API now.
 
-To roll back: `npx wrangler secret delete SESSION_SECRET` and add `/app` and `/api` back to the Access application. The API accepts both kinds of token.
+`api-ysa14.nuvol9.com` is reachable through the Tunnel without Access. It is protected by the API itself: every route except `/api/public/citas` (which needs the shared key) refuses a request without a valid NOAH token for the ward's tenant.
+
+**To roll back to Cloudflare Access**: recreate the Access application from the settings saved before it was deleted (`Deployments\cloudflare-access-ysa14-app-before-delete-20261210.md` on the deploy PC, not in git). The new application has a new audience tag, so update the API's `Access__Audience` and recycle. Then `npx wrangler secret delete SESSION_SECRET`, and the Worker goes back to Access mode. The API accepts both kinds of token.
 
 ### Managing access (the bishopric)
 
@@ -128,10 +130,10 @@ The **Accesos** tab (`public/access-admin.js`, API `/api/app-users`) is only sho
 
 `Access:RequireListed` (IIS app pool variable `Access__RequireListed`, default off) makes that list the gate:
 
-- **Off**: Cloudflare Access decides who gets in (its policy's email list), and anyone it lets in who is not on the list sees the directory.
-- **On**: only emails with an active row may use the app. The Cloudflare Access policy can then allow any email with a one-time PIN (it only proves who the person is), and the bishopric manages everything in the app.
+- **Off**: anyone who can sign in to the ward's NOAH tenant (only people who were invited) and is not on the list sees the directory.
+- **On**: only emails with an active row may use the app.
 
-To switch it on: deploy, have today's users sign in once (or add them in the tab) and give them access, set `Access__RequireListed=true` on the API's app pool and recycle it, then widen the Access policy's Include rule to "Everyone" (login method: one-time PIN).
+To switch it on: set `Access__RequireListed=true` on the API's app pool and recycle it.
 
 ### Environments
 
@@ -142,13 +144,9 @@ To switch it on: deploy, have today's users sign in once (or add them in the tab
 
 ## Link preview
 
-When someone pastes https://ysa14.nuvol9.com in WhatsApp, iMessage, Facebook or Slack, the app fetches `/` and reads the Open Graph tags in `public/bienvenidos.html`: the title, the tagline (Efesios 6:11) and the image `public/og-image.jpg` (1200x630). That only works because `/` and the static files are outside any sign-in. With NOAH sign-in, Cloudflare Access covers only `api-ysa14.nuvol9.com` (the Worker passes with its service token). Before the switch, Access must cover these destinations, and only these:
+When someone pastes https://ysa14.nuvol9.com in WhatsApp, iMessage, Facebook or Slack, the app fetches `/` and reads the Open Graph tags in `public/bienvenidos.html`: the title, the tagline (Efesios 6:11) and the image `public/og-image.jpg` (1200x630). That only works because `/` and the static files are outside any sign-in. Nothing at `ysa14.nuvol9.com` sits behind Cloudflare Access: `/app` sends people to `/auth/login` when they have no session, and `/api/*` answers 401 without one. Public on purpose: `/cita` and `/cita/api/*` (the public request page), `/`, `/bienvenidos`, `/og-image.jpg`, icons, `/brand/*`, `index.html` and `api-client.js` (page code, already public on GitHub).
 
-| Access application destinations (`ysa14.nuvol9.com`) | Public |
-|---|---|
-| `ysa14.nuvol9.com/app`, `ysa14.nuvol9.com/api`, and `api-ysa14.nuvol9.com` | `/cita` and `/cita/api/*` (the public request page), `/`, `/bienvenidos`, `/og-image.jpg`, icons, `/brand/*`, `index.html` and `api-client.js` (page code, already public on GitHub) |
-
-The data stays private either way: the API needs a valid sign-in token (NOAH or Access) for every request and filters what each person sees. WhatsApp caches a preview for a while, so after a change test with a new link such as `https://ysa14.nuvol9.com/?v=2`.
+The data stays private: the API needs a valid NOAH sign-in token for every request and filters what each person sees. WhatsApp caches a preview for a while, so after a change test with a new link such as `https://ysa14.nuvol9.com/?v=2`.
 
 ## Running it locally
 
