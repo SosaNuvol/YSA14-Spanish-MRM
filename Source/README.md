@@ -1,7 +1,7 @@
 # API (Source/Ysa14)
 
 ASP.NET Core (.NET 10) API for the bishopric tool, laid out like the Solasta API. Production runs on IIS on
-QUADITMAPP001 (`api-ysa14.nuvol9.com`), reached only through a Cloudflare Tunnel behind Cloudflare Access.
+QUADITMAPP001 (`api-ysa14.nuvol9.com`), reached through a Cloudflare Tunnel. It checks a NOAH token on every request (see Sign-in in the main README).
 
 | Project | Holds |
 |---|---|
