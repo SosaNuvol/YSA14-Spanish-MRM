@@ -81,6 +81,48 @@ public class TalksTests(ApiFixture api) : IClassFixture<ApiFixture>
     }
 
     [DbFact]
+    public async Task Confirmed_NeedsFirstOrSecond_OnePerSundayAndPart()
+    {
+        var admin = api.ClientFor(api.AdminEmail);
+        var one = await NewMember(admin, "Confirmado Uno");
+        var two = await NewMember(admin, "Confirmado Dos");
+        // A far-away Sunday of its own, so earlier runs never hold its places.
+        var start = new DateTime(2090, 1, 1);
+        var sunday = Day(start.AddDays((7 - (int)start.DayOfWeek) % 7 + 7 * Random.Shared.Next(0, 2000)));
+
+        // Confirming a talk needs first or second.
+        var r = await admin.PutAsJsonAsync($"/api/talks/{api.NewProxy(ProxyIds.Talk)}", new { memberId = one, date = sunday, kind = "talk", status = "confirmed" });
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.True(JsonNode.Parse(await r.Content.ReadAsStringAsync())!["validationErrors"]!.AsObject().ContainsKey("part"));
+        // A talk can not take a prayer's part, nor a testimony a talk's.
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync($"/api/talks/{api.NewProxy(ProxyIds.Talk)}",
+            new { memberId = one, date = sunday, kind = "talk", status = "confirmed", part = "opening" })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync($"/api/talks/{api.NewProxy(ProxyIds.Talk)}",
+            new { memberId = one, date = sunday, kind = "testimony", part = "first" })).StatusCode);
+
+        var first = await NewTalk(admin, new { memberId = one, date = sunday, kind = "talk", status = "confirmed", part = "first" });
+        var row = (await Payload(await admin.GetAsync("/api/talks"))).AsArray().Single(x => (string?)x!["id"] == first)!;
+        Assert.Equal("confirmed", (string?)row["status"]);
+        Assert.Equal("first", (string?)row["part"]);
+
+        // Someone else can not be confirmed for the same place, but can for the other one.
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync($"/api/talks/{api.NewProxy(ProxyIds.Talk)}",
+            new { memberId = two, date = sunday, kind = "youth", status = "confirmed", part = "first" })).StatusCode);
+        var second = await NewTalk(admin, new { memberId = two, date = sunday, kind = "youth", status = "confirmed", part = "second" });
+
+        // Saving the same talk again keeps its place; once given, the place is free for a new confirmation.
+        (await admin.PutAsJsonAsync($"/api/talks/{first}", new { memberId = one, date = sunday, kind = "talk", status = "confirmed", part = "first", notes = "Llamó" })).EnsureSuccessStatusCode();
+        (await admin.PutAsJsonAsync($"/api/talks/{first}", new { memberId = one, date = sunday, kind = "talk", status = "given", part = "first" })).EnsureSuccessStatusCode();
+        var again = await NewTalk(admin, new { memberId = two, date = sunday, kind = "talk", status = "confirmed", part = "first" });
+
+        // A confirmed talk counts as the next assigned one in the suggestions.
+        var sugg = (await Payload(await admin.GetAsync("/api/talks/suggestions?within=0&limit=1000"))).AsArray();
+        Assert.Equal(sunday, (string?)sugg.Single(x => (string?)x!["memberId"] == two)!["nextAssignedDate"]);
+
+        foreach (var id in new[] { first, second, again }) (await admin.DeleteAsync($"/api/talks/{id}")).EnsureSuccessStatusCode();
+    }
+
+    [DbFact]
     public async Task Suggestions_NeverFirst_ThenOldest_AndFilter()
     {
         var admin = api.ClientFor(api.AdminEmail);

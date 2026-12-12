@@ -8,6 +8,7 @@ Dependencies: YSA.Members, YSA.TalkTopics
 Author: Andres Sosa (with Claude)
 Created: 2026-12-03 (20261203_1700_AddYSA_Talks)
 Modified: 2026-12-07 (20261207_0900_AddYSA_TalkTopics: TalkTopicId)
+          2026-12-12 (20261212_1400_AlterYSA_TalksConfirmed: status confirmed; part first/second for talks)
 */
 
 CREATE TABLE [YSA].[Talks]
@@ -21,11 +22,12 @@ CREATE TABLE [YSA].[Talks]
     [TalkDate] [date] NOT NULL,
     -- talk, youth (youth speaker), testimony, prayer.
     [Kind] [varchar](10) NOT NULL CONSTRAINT [DF_Talks_Kind] DEFAULT ('talk'),
-    -- Prayers only: opening (invocation) or closing (benediction). Added by 20261204_2000_AlterYSA_TalksPrayers.
+    -- Prayers: opening (invocation) or closing (benediction). Talks and youth speakers: first or second talk of the
+    -- Sunday (required once confirmed). Added by 20261204_2000_AlterYSA_TalksPrayers; first/second by 20261212_1400.
     [Part] [varchar](10) NULL,
     -- The topic's title when one is assigned (as it was then), or a free-text topic.
     [Topic] [nvarchar](200) NULL,
-    -- assigned, given, declined.
+    -- assigned, confirmed (the speaker said yes), given, declined.
     [Status] [varchar](10) NOT NULL CONSTRAINT [DF_Talks_Status] DEFAULT ('assigned'),
     [Notes] [nvarchar](2000) NULL,
     -- The assigned talk topic (YSA.TalkTopics). Added by 20261207_0900_AddYSA_TalkTopics.
@@ -42,9 +44,13 @@ CREATE TABLE [YSA].[Talks]
     CONSTRAINT [FK_Talks_TalkTopics] FOREIGN KEY ([TalkTopicId]) REFERENCES [YSA].[TalkTopics] ([TalkTopicID]),
     CONSTRAINT [UQ_Talks_Proxy] UNIQUE ([Proxy]),
     CONSTRAINT [CK_Talks_Kind] CHECK ([Kind] IN ('talk', 'youth', 'testimony', 'prayer')),
-    CONSTRAINT [CK_Talks_Status] CHECK ([Status] IN ('assigned', 'given', 'declined')),
+    CONSTRAINT [CK_Talks_Status] CHECK ([Status] IN ('assigned', 'confirmed', 'given', 'declined')),
     CONSTRAINT [CK_Talks_Person] CHECK ([MemberId] IS NOT NULL OR [PersonName] IS NOT NULL),
-    CONSTRAINT [CK_Talks_Part] CHECK ([Part] IS NULL OR ([Kind] = 'prayer' AND [Part] IN ('opening', 'closing')))
+    CONSTRAINT [CK_Talks_Part] CHECK ([Part] IS NULL
+        OR ([Kind] = 'prayer' AND [Part] IN ('opening', 'closing'))
+        OR ([Kind] IN ('talk', 'youth') AND [Part] IN ('first', 'second'))),
+    -- A confirmed talk says whether it is the first or the second one.
+    CONSTRAINT [CK_Talks_ConfirmedPart] CHECK ([Status] <> 'confirmed' OR [Kind] NOT IN ('talk', 'youth') OR [Part] IS NOT NULL)
 );
 GO
 CREATE NONCLUSTERED INDEX [IX_Talks_MemberId] ON [YSA].[Talks] ([MemberId], [TalkDate]) INCLUDE ([Kind], [Status]) WHERE [IsActive] = 1 AND [MemberId] IS NOT NULL;
@@ -52,4 +58,7 @@ GO
 CREATE NONCLUSTERED INDEX [IX_Talks_TalkDate] ON [YSA].[Talks] ([TalkDate] DESC) WHERE [IsActive] = 1;
 GO
 CREATE NONCLUSTERED INDEX [IX_Talks_TalkTopicId] ON [YSA].[Talks] ([TalkTopicId], [TalkDate]) WHERE [IsActive] = 1 AND [TalkTopicId] IS NOT NULL;
+GO
+-- One confirmed person per Sunday and part (first talk, second talk, opening and closing prayer).
+CREATE UNIQUE NONCLUSTERED INDEX [UX_Talks_ConfirmedPart] ON [YSA].[Talks] ([TalkDate], [Part]) WHERE [IsActive] = 1 AND [Status] = 'confirmed' AND [Part] IS NOT NULL;
 GO
