@@ -1,12 +1,24 @@
 {
+  "id": "/app",
   "name": "Obispado YSA 14",
   "short_name": "YSA 14",
+  "description": "Herramienta del obispado del Barrio YSA 14 de Orem: agendas, llamamientos, discursos, programa y citas.",
+  "lang": "es",
+  "dir": "ltr",
   "start_url": "/app",
-  "icons": [
-    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
-  ],
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
   "theme_color": "#16264A",
-  "background_color": "#ffffff",
-  "display": "standalone"
+  "background_color": "#16264A",
+  "categories": ["productivity"],
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Cita con el obispo", "short_name": "Cita", "url": "/cita", "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }] }
+  ]
 }
