@@ -66,6 +66,11 @@ public partial interface IUnitOfWork : IDisposable
     IAppUserRepository AppUsers { get; }
 
     /// <summary>
+    /// Gets the CalendarEvent repository.
+    /// </summary>
+    ICalendarEventRepository CalendarEvents { get; }
+
+    /// <summary>
     /// Gets the CallingNode repository.
     /// </summary>
     ICallingNodeRepository CallingNodes { get; }

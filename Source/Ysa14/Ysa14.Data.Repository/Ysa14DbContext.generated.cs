@@ -67,6 +67,11 @@ public partial class Ysa14DbContext
         public virtual DbSet<AppUser> AppUsers { get; set; }
 
         /// <summary>
+        /// Gets or sets the CalendarEvents DbSet.
+        /// </summary>
+        public virtual DbSet<CalendarEvent> CalendarEvents { get; set; }
+
+        /// <summary>
         /// Gets or sets the CallingNodes DbSet.
         /// </summary>
         public virtual DbSet<CallingNode> CallingNodes { get; set; }

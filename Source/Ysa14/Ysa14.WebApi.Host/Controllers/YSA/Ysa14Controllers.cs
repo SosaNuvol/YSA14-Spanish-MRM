@@ -358,6 +358,42 @@ public class MyGoalsController(IMemberNotesFacade facade, ILogger<MyGoalsControl
         RespondAsync(nameof(MyGoalsController), () => facade.MineAsync(ct));
 }
 
+/// <summary>
+/// The ward calendar. Everyone signed in reads it (Members only the approved events); Leaders, Admins and SuperAdmins
+/// propose and edit events; only a SuperAdmin approves or declines them (one by one, or a whole series).
+/// </summary>
+[Authorize(Policy = Policies.SignedIn)]
+[Route("api/calendar")]
+public class CalendarController(ICalendarFacade facade, ILogger<CalendarController> logger) : BaseApiController(logger)
+{
+    [HttpGet]
+    public Task<IActionResult> List(CancellationToken ct) =>
+        RespondAsync(nameof(CalendarController), () => facade.ListAsync(ct));
+
+    /// <summary>Create or update one occurrence. A new event with "repeat" becomes a series, one row per date.</summary>
+    [Authorize(Policy = Policies.Admin)]
+    [HttpPut("{id}")]
+    public Task<IActionResult> Save(string id, [FromBody] CalendarEventDoc body, CancellationToken ct) =>
+        RespondAsync(nameof(CalendarController), () => facade.SaveAsync(id, body, ct));
+
+    [Authorize(Policy = Policies.Admin)]
+    [HttpDelete("{id}")]
+    public Task<IActionResult> Delete(string id, CancellationToken ct) =>
+        RespondAsync(nameof(CalendarController), () => facade.DeleteAsync(id, ct));
+
+    /// <summary>Approve or decline the occurrences of a series that are still proposed (SuperAdmin).</summary>
+    [Authorize(Policy = Policies.SuperAdmin)]
+    [HttpPost("series/{series}/decision")]
+    public Task<IActionResult> DecideSeries(string series, [FromBody] CalendarDecisionDoc body, CancellationToken ct) =>
+        RespondAsync(nameof(CalendarController), () => facade.DecideSeriesAsync(series, body, ct));
+
+    /// <summary>Delete a series' occurrences on or after <paramref name="from"/> (all of them when it is empty).</summary>
+    [Authorize(Policy = Policies.Admin)]
+    [HttpDelete("series/{series}")]
+    public Task<IActionResult> DeleteSeries(string series, [FromQuery] string? from, CancellationToken ct) =>
+        RespondAsync(nameof(CalendarController), () => facade.DeleteSeriesAsync(series, from, ct));
+}
+
 /// <summary>Who may use the app and with which role (YSA.AppUsers). SuperAdmins (the bishopric) only.</summary>
 [Authorize(Policy = Policies.SuperAdmin)]
 [Route("api/app-users")]

@@ -7,6 +7,8 @@
 //   speakers  talk and prayer suggestions (GET /api/talks/suggestions); admins only
 //   appts   the bishop's hours and appointment reasons (GET/PUT /api/appointment-schedule, /api/appointment-reasons); SuperAdmin and Admin only
 //   goals   the signed-in person's own goals, which the bishop shares with their email (GET /api/my-goals); anyone signed in
+//   calendar  the ward calendar (GET /api/calendar for everyone, Members get approved events only; PUT/DELETE
+//             /api/calendar/{id} and series changes for SuperAdmin, Admin and Leader; only a SuperAdmin approves)
 //   access  the access list (GET/PUT /api/app-users, DELETE /api/app-users/{email}, POST .../invite); SuperAdmins (the bishopric) only
 // The talks and topics collections (sacrament meeting talks and their topics) are admins only, like missionaries, converts and agendas. The programs
 // collection (sacrament meeting programs, one per Sunday) is for SuperAdmin, Admin and Leader; only a SuperAdmin approves.
@@ -300,6 +302,27 @@
     deleteDay: (date) => call('DELETE', '/api/appointment-schedule/days/' + encodeURIComponent(date), null, { 'X-Requested-With': 'ysa14' }),
   };
 
+  // The ward calendar: one row per occurrence; a recurring event is a series of occurrences sharing `series`.
+  const calendar = {
+    list: async () => ((await call('GET', '/api/calendar')) || []).map(clean),
+    save: (doc) => call('PUT', '/api/calendar/' + encodeURIComponent(doc.id), JSON.stringify(doc)),
+    remove: (id) => call('DELETE', '/api/calendar/' + encodeURIComponent(id), null, { 'X-Requested-With': 'ysa14' }),
+    // Approve or decline the occurrences of a series that are still proposed (from a date on, or all): how many changed.
+    decideSeries: (series, status, note, from) =>
+      call('POST', '/api/calendar/series/' + encodeURIComponent(series) + '/decision', JSON.stringify({ status, note: note || null, from: from || null })),
+    // Delete a series' occurrences from a date on (or all of them): how many.
+    removeSeries: (series, from) =>
+      call('DELETE', '/api/calendar/series/' + encodeURIComponent(series) + (from ? '?from=' + encodeURIComponent(from) : ''), null, { 'X-Requested-With': 'ysa14' }),
+    // A flyer image (leaders): {id, url}. It is stored like member photos.
+    uploadFlyer: (blob) => call('POST', '/api/photos', blob, { 'Content-Type': blob.type || 'image/jpeg', 'X-Requested-With': 'ysa14' }),
+    get canEdit() {
+      return !!(me && me.role === 'admin');
+    },
+    get canApprove() {
+      return !!(me && me.superAdmin);
+    },
+  };
+
   window.claude = {
     use: async (name) => {
       await ready;
@@ -312,6 +335,7 @@
       if (name === 'access') return me.superAdmin ? access : null;
       if (name === 'catalog') return catalog;
       if (name === 'goals') return goals;
+      if (name === 'calendar') return calendar;
       if (name === 'appts') return me.appointments ? appts : null;
       return null;
     },

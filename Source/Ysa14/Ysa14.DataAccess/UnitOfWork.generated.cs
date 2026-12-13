@@ -37,6 +37,7 @@ public partial class UnitOfWork : IUnitOfWork
     private IAppointmentReasonRepository? _appointmentReasons;
     private IAppointmentRepository? _appointments;
     private IAppUserRepository? _appUsers;
+    private ICalendarEventRepository? _calendarEvents;
     private ICallingNodeRepository? _callingNodes;
     private ICallingRepository? _callings;
     private IMemberRepository? _members;
@@ -81,6 +82,9 @@ public partial class UnitOfWork : IUnitOfWork
 
     /// <inheritdoc />
     public IAppUserRepository AppUsers => _appUsers ??= new AppUserRepository(_context);
+
+    /// <inheritdoc />
+    public ICalendarEventRepository CalendarEvents => _calendarEvents ??= new CalendarEventRepository(_context);
 
     /// <inheritdoc />
     public ICallingNodeRepository CallingNodes => _callingNodes ??= new CallingNodeRepository(_context);

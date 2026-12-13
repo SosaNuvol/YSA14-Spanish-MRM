@@ -33,10 +33,21 @@ Browser ──► /  and static files: public welcome page and link preview (no 
 | Clerks and other admins, role `Admin` | Everything, and can edit |
 | Leaders, role `Leader` | Everything and can edit, except callings: no Llamamientos tab, no changes to callings or the calling catalog; sees current callings in the directory |
 | Leader, Admin and SuperAdmin | The **Programa** tab (sacrament meeting program, one per Sunday): they prepare it during the week; only a `SuperAdmin` approves it, and once approved only a `SuperAdmin` changes, reopens or deletes it (`Roles.ProgramEditors`, policy `Programs`) |
-| Role `Member` | Only the ward directory: who holds which calling, with their photo, phone and email |
+| Role `Member` | The **Calendario** tab (approved events only; it opens there) and the ward directory: who holds which calling, with their photo, phone and email |
+| Leader, Admin and SuperAdmin | The **Calendario** tab with every event: they propose events; only a `SuperAdmin` approves or declines them |
 | Signed in but not on the list | With `Access:RequireListed` on: only a page that says to ask the bishopric. With it off: the directory, like a Member |
 
 The API filters the data before it is sent, so hiding it in the page is not what keeps it private.
+
+### Ward calendar
+
+The **Calendario** tab (`public/calendar.js`, API `/api/calendar`, table `YSA.CalendarEvents`, proxy `YSCE`, `CalendarFacade`) is the ward's activities calendar, in a month view and a list view (the default on phones).
+
+- **Proposing**: Leaders, Admins and SuperAdmins add events with **+ Evento**: title, date, start and end time (no time: all day), place, who organizes it, the activity, and a flyer. A Leader's or Admin's event starts as **Pendiente de aprobación**.
+- **Approving**: only a SuperAdmin (the bishopric) approves or declines an event, with an optional note for whoever proposed it. A yellow bar tells the bishopric how many events wait, and **Revisar** lists them. The API refuses a status change from anyone else. When a Leader or Admin changes an approved or declined event, it goes back to pending; the bishopric's note stays for them to read. Only a SuperAdmin deletes an approved event. An event the bishopric adds can be approved as it is saved.
+- **Who sees what**: Members see only approved events, without notes or who proposed or decided them; the API filters them (`GET /api/calendar`), and a flyer is only served to a Member once its event is approved. Members open the app on the Calendario tab and still have the Directorio.
+- **Recurring events**: **Se repite** makes a series: every week (family home evening on Mondays), every 2 weeks, or every month on the same weekday (first, second, third, fourth or last, e.g. the temple trip on the third Saturday), up to a year and 60 dates. Each date is its own row sharing `SeriesKey`, so each one has its own activity and its own approval. In an occurrence, **Aplicar también ... a las siguientes fechas** copies the title, times, place, organizer and flyer to the later dates (each keeps its activity). The bishopric can **Aprobar todas las pendientes de la serie** (`POST /api/calendar/series/{series}/decision`; dates already decided one by one keep that decision), and **Eliminar esta y las siguientes** removes the rest of a series (`DELETE /api/calendar/series/{series}?from=`).
+- **Flyers and WhatsApp**: a flyer is an image kept in `YSA.Photos` (the page shrinks it to 1600 px JPEG first). On an approved event, **Compartir por WhatsApp** opens the phone's share sheet with the flyer and the details (in Spanish, with a link to the calendar); the person picks WhatsApp and the groups. Without file sharing (a computer), it opens `wa.me` with the text, and **Descargar flyer** saves the image to attach it. WhatsApp offers no way for a site to post into groups by itself, so nothing is sent from the server.
 
 ### Texts to memorize
 
