@@ -21,13 +21,16 @@ public sealed class TalkDoc
     public string? Date { get; set; }
     /// <summary>talk, youth, testimony or prayer.</summary>
     public string? Kind { get; set; }
-    /// <summary>Prayers only: opening (invocation) or closing (benediction).</summary>
+    /// <summary>
+    /// Prayers: opening (invocation) or closing (benediction). Talks and youth speakers: first or second talk of the
+    /// Sunday, required once the talk is confirmed (the program puts the speaker in that place).
+    /// </summary>
     public string? Part { get; set; }
     /// <summary>The topic's title (kept as it was when assigned), or a free-text topic.</summary>
     public string? Topic { get; set; }
     /// <summary>Talk topic proxy (YSA.TalkTopics), or empty. Only active topics are sent.</summary>
     public string? TopicId { get; set; }
-    /// <summary>assigned, given or declined.</summary>
+    /// <summary>assigned, confirmed (the speaker said yes), given or declined.</summary>
     public string? Status { get; set; }
     public string? Notes { get; set; }
     public long? Updated { get; set; }
@@ -63,8 +66,11 @@ public interface ITalksFacade
 public sealed class TalksFacade(IUnitOfWork uow, ICurrentUser user) : ITalksFacade
 {
     public static readonly string[] Kinds = ["talk", "youth", "testimony", "prayer"];
-    public static readonly string[] Statuses = ["assigned", "given", "declined"];
+    public static readonly string[] Statuses = ["assigned", "confirmed", "given", "declined"];
     public static readonly string[] Parts = ["opening", "closing"];
+    /// <summary>The order of a talk or youth speaker on the Sunday.</summary>
+    public static readonly string[] TalkParts = ["first", "second"];
+    private static readonly string[] Ordered = ["talk", "youth"];
 
     public Task<DSMEnvelope<List<TalkDoc>>> ListAsync(CancellationToken cancellationToken = default) =>
         FacadeKit.Run<List<TalkDoc>>(nameof(TalksFacade), async envelope =>
@@ -109,9 +115,13 @@ public sealed class TalksFacade(IUnitOfWork uow, ICurrentUser user) : ITalksFaca
             string? part = null;
             if (!string.IsNullOrWhiteSpace(doc.Part))
             {
-                if (kind != "prayer") errors.AddError("part", "Only a prayer has a part (opening or closing).");
-                else part = errors.OneOf(doc.Part, "part", "opening", Parts);
+                if (kind == "prayer") part = errors.OneOf(doc.Part, "part", "opening", Parts);
+                else if (Ordered.Contains(kind)) part = errors.OneOf(doc.Part, "part", "first", TalkParts);
+                else errors.AddError("part", "Only a prayer (opening or closing) or a talk (first or second) has a part.");
             }
+            // Confirming a talk means choosing whether it is the first or the second one.
+            if (status == "confirmed" && Ordered.Contains(kind) && part is null && !errors.GetErrors().ContainsKey("part"))
+                errors.AddError("part", "A confirmed talk must say whether it is the first or the second talk.");
             var topic = errors.Text(doc.Topic, "topic", 200);
             var notes = errors.Text(doc.Notes, "notes", 2000);
             var memberId = await Lookups.MemberIdAsync(uow, errors, doc.MemberId, cancellationToken);
@@ -130,6 +140,11 @@ public sealed class TalksFacade(IUnitOfWork uow, ICurrentUser user) : ITalksFaca
             }
             Lookups.RequirePerson(errors, memberId, name);
             if (errors.HasErrors()) return envelope.Invalid(errors);
+
+            // One confirmed person per Sunday and part (UX_Talks_ConfirmedPart enforces it too).
+            if (status == "confirmed" && part is not null && await uow.Talks.Query()
+                    .AnyAsync(t => t.IsActive && t.Status == "confirmed" && t.TalkDate == date!.Value && t.Part == part && t.Proxy != id, cancellationToken))
+                return envelope.Invalid("part", "Someone is already confirmed for that part on that Sunday.");
 
             var row = await uow.Talks.Query(asNoTracking: false).FirstOrDefaultAsync(t => t.Proxy == id, cancellationToken);
             if (row is null)
@@ -152,7 +167,14 @@ public sealed class TalksFacade(IUnitOfWork uow, ICurrentUser user) : ITalksFaca
             row.Status = status;
             row.Notes = notes;
 
-            await uow.SaveChangesAsync(cancellationToken);
+            try
+            {
+                await uow.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateException ex) when (ex.InnerException?.Message.Contains("UX_Talks_ConfirmedPart") == true)
+            {
+                return envelope.Invalid("part", "Someone is already confirmed for that part on that Sunday.");
+            }
             return envelope.Succeed(new SavedDto(row.Proxy, FacadeKit.Ms(row.ModifiedDate)));
         });
 
