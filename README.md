@@ -154,6 +154,16 @@ When someone pastes https://ysa14.nuvol9.com in WhatsApp, iMessage, Facebook or 
 
 The data stays private: the API needs a valid NOAH sign-in token for every request and filters what each person sees. WhatsApp caches a preview for a while, so after a change test with a new link such as `https://ysa14.nuvol9.com/?v=2`.
 
+## Install on a phone (PWA)
+
+The site is a Progressive Web App, so the bishopric can add it to a phone's home screen and open it full screen with the ward crest as its icon.
+
+- **iPhone (Safari)**: open https://ysa14.nuvol9.com/app, tap Share, then **Agregar a pantalla de inicio**. The installed app keeps its own cookies, so sign in once inside it.
+- **Android (Chrome)**: open the same link; Chrome offers **Instalar app** (or use the ⋮ menu, **Agregar a la pantalla principal**).
+- **Computer (Chrome, Edge)**: the install icon at the right of the address bar.
+
+The pieces, all in `public/`: `site.webmanifest` (name, start at `/app`, colours, icons including the maskable `icon-maskable-*.png`), the iOS `apple-mobile-web-app-*` tags in `index.html` and `bienvenidos.html`, and `sw.js`, the service worker. It stays out of sign-in and data on purpose: it never handles `/api/*`, `/cita/api/*`, `/auth/*`, `/cdn-cgi/*`, other hosts or anything but GET, and it never stores a page, so no member data is kept on the phone and "Salir" works at once. It keeps only icons and page code (page code network-first, so a deploy shows up right away) and `offline.html`, shown when there is no connection. When the cached static files change in a way installed apps must pick up, bump `VERSION` in `sw.js`.
+
 ## Running it locally
 
 1. Start the API against Dev (see `Source/README.md`), on http://localhost:5094.

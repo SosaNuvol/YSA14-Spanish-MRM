@@ -10,6 +10,11 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest" crossorigin="use-credentials">
 <meta name="theme-color" content="#16264A">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="YSA 14">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));</script>
 <script src="/api-client.js"></script>
 <script src="/access-admin.js"></script>
 <script src="/memorize.js"></script>
