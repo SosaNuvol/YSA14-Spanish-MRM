@@ -1,7 +1,10 @@
 // "Instalar app" button in the header of /app (public/index.html calls window.ysaInstall.render(lang) on each render).
 //
-// Shown only when the app can be installed and is not already open as an installed app:
-//   Chrome, Edge, Android: the browser's own install prompt (beforeinstallprompt), one tap.
+// Shown when the app is not already open as an installed app:
+//   Chrome, Edge: the browser's own install prompt (beforeinstallprompt), one tap, when the browser offers it.
+//   Android: always. Chrome on Android only fires beforeinstallprompt after the person has tapped the page and stayed
+//     a while, and Samsung Internet, Firefox and in-app browsers (Facebook, Instagram) never do; without the prompt
+//     the button shows the menu steps for Chrome and Samsung Internet instead.
 //   iPhone and iPad (Safari has no prompt): a short dialog with the Share → "Agregar a pantalla de inicio" steps.
 // Once installed, or when opened from the home screen, the button goes away.
 (() => {
@@ -16,6 +19,11 @@
         'Abre <b>YSA 14</b> desde tu pantalla de inicio e inicia sesión una vez.',
       ],
       ok: 'Entendido',
+      aTitle: 'Instalar en tu Android',
+      aChrome: 'En <b>Chrome</b>: toca el menú <b>⋮</b> (arriba a la derecha) y elige <b>Instalar app</b> o <b>Agregar a la pantalla principal</b>, luego <b>Instalar</b>.',
+      aSamsung: 'En <b>Samsung Internet</b>: toca el menú <b>≡</b> (abajo), elige <b>Agregar página a</b> y luego <b>Pantalla de inicio</b>.',
+      aInApp: 'Si abriste el enlace desde otra app (Facebook, Instagram…), primero ábrelo en Chrome: menú <b>⋮</b> → <b>Abrir en Chrome</b>.',
+      aAfter: 'Abre <b>YSA 14</b> desde tu pantalla de inicio e inicia sesión una vez.',
     },
     en: {
       btn: 'Install app',
@@ -27,6 +35,11 @@
         'Open <b>YSA 14</b> from your home screen and sign in once.',
       ],
       ok: 'Got it',
+      aTitle: 'Install on your Android',
+      aChrome: 'In <b>Chrome</b>: tap the <b>⋮</b> menu (top right) and choose <b>Install app</b> or <b>Add to Home screen</b>, then <b>Install</b>.',
+      aSamsung: 'In <b>Samsung Internet</b>: tap the <b>≡</b> menu (bottom), choose <b>Add page to</b>, then <b>Home screen</b>.',
+      aInApp: 'If you opened the link from another app (Facebook, Instagram…), open it in Chrome first: <b>⋮</b> menu → <b>Open in Chrome</b>.',
+      aAfter: 'Open <b>YSA 14</b> from your home screen and sign in once.',
     },
   };
 
@@ -34,6 +47,9 @@
     window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const android = /android/i.test(navigator.userAgent);
+  const samsung = /SamsungBrowser/i.test(navigator.userAgent);
+  const inApp = /; wv\)|FBAN|FBAV|Instagram|Line\//i.test(navigator.userAgent);
 
   let prompt = null;
   let lang = 'es';
@@ -44,7 +60,7 @@
       const top = document.querySelector('header .top');
       if (!top) return;
       let btn = document.getElementById('install-app');
-      const show = !standalone() && (prompt || ios);
+      const show = !standalone() && (prompt || ios || android);
       if (!show) { if (btn) btn.remove(); return; }
       if (!btn) {
         if (!document.getElementById('install-style')) {
@@ -76,17 +92,29 @@
       api.render(lang);
       return;
     }
-    iosHelp();
+    if (android) androidHelp(); else iosHelp();
+  }
+
+  // The menu steps for Android browsers that did not offer the prompt.
+  function androidHelp() {
+    const t = TXT[lang];
+    const steps = inApp ? [t.aInApp, t.aChrome] : samsung ? [t.aSamsung] : [t.aChrome, t.aSamsung];
+    showSteps(t.aTitle, steps.concat(t.aAfter));
   }
 
   // The steps for Safari, in the page's own dialog (#ov / #dlg in index.html).
   function iosHelp() {
+    const t = TXT[lang];
+    showSteps(t.title, t.steps);
+  }
+
+  function showSteps(title, steps) {
     const ov = document.getElementById('ov');
     const dlg = document.getElementById('dlg');
     if (!ov || !dlg) return;
     const t = TXT[lang];
     dlg.innerHTML =
-      `<div id="install-ios"><h3>${t.title}</h3><ol>${t.steps.map((s) => `<li>${s}</li>`).join('')}</ol>` +
+      `<div id="install-ios"><h3>${title}</h3><ol>${steps.map((s) => `<li>${s}</li>`).join('')}</ol>` +
       `<div class="row"><span class="sp"></span><button class="pri" data-act="close">${t.ok}</button></div></div>`;
     ov.classList.add('show');
     dlg.querySelector('button').focus();
