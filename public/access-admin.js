@@ -13,7 +13,13 @@
       name: 'Nombre',
       role: 'Rol',
       grant: 'Dar acceso',
-      search: 'Buscar',
+      search: 'Buscar por nombre o correo',
+      filter: 'Tipo de acceso',
+      all: 'Todos',
+      noneRole: 'Sin acceso',
+      showing: 'Mostrando {n} de {total}',
+      clear: 'Limpiar filtros',
+      noMatch: 'Nadie coincide con la búsqueda.',
       withAccess: 'Con acceso',
       without: 'Sin acceso',
       withoutHelp: 'Personas que entraron con su correo pero no están en la lista, o a quienes se les quitó el acceso.',
@@ -60,7 +66,13 @@
       name: 'Name',
       role: 'Role',
       grant: 'Give access',
-      search: 'Search',
+      search: 'Search by name or email',
+      filter: 'Access type',
+      all: 'Everyone',
+      noneRole: 'No access',
+      showing: 'Showing {n} of {total}',
+      clear: 'Clear filters',
+      noMatch: 'Nobody matches the search.',
       withAccess: 'Have access',
       without: 'No access',
       withoutHelp: 'People who signed in with their email but are not on the list, or whose access was removed.',
@@ -109,6 +121,10 @@
   let rows = null; // null: not loaded yet
   let loadErr = false;
   let query = '';
+  // The access-type filter: '' everyone, a role (people with access and that role), 'none' (people without access),
+  // 'host' (counselors who take appointments), 'notes' (who reads the bishop's notes).
+  let filter = '';
+  const FILTERS = ['', ...ROLES, 'none', 'host', 'notes'];
   let confirming = null; // email whose "remove" is waiting for a yes
   let me = '';
   let meNotes = false; // the signed-in person reads the bishop's notes, so they may give that access
@@ -248,12 +264,36 @@
     </div>`;
   }
 
+  // Lower case and without accents, so "jose" finds "José".
+  const fold = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+  function matchesFilter(u) {
+    if (!filter) return true;
+    if (filter === 'none') return !u.active;
+    if (!u.active) return false;
+    if (filter === 'host') return !!u.host && HOST_ROLES.includes(u.role);
+    if (filter === 'notes') return !!u.notes;
+    return u.role === filter;
+  }
+
+  function filterLabel(k) {
+    const t = tx();
+    if (!k) return t.all;
+    if (k === 'none') return t.noneRole;
+    if (k === 'host') return t.host;
+    if (k === 'notes') return t.notes;
+    return t.roles[k][0];
+  }
+
   function draw() {
     if (!el || !ctx) return;
     const t = tx();
     const esc = ctx.esc;
-    const q = query.trim().toLowerCase();
-    const list = (rows || []).filter((u) => !q || (u.email + ' ' + (u.displayName || '')).toLowerCase().includes(q));
+    const words = fold(query).split(/\s+/).filter(Boolean);
+    const all = rows || [];
+    // Every word typed must appear in the name or the email, in any order: "maria gomez" finds "María José Gómez".
+    const list = all.filter((u) => matchesFilter(u) && words.every((w) => fold(u.email + ' ' + (u.displayName || '')).includes(w)));
+    const filtering = words.length > 0 || !!filter;
     const active = list.filter((u) => u.active).sort((a, b) => ORDER[a.role] - ORDER[b.role] || (a.displayName || a.email).localeCompare(b.displayName || b.email));
     const inactive = list.filter((u) => !u.active).sort((a, b) => (b.lastSignIn || 0) - (a.lastSignIn || 0));
     const focus = document.activeElement && document.activeElement.id;
@@ -266,8 +306,11 @@
       .acc-acts select{width:auto;max-width:100%}
       .acc-add{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;align-items:end;margin:10px 0 6px}
       .acc-role-help{margin:4px 0 0;padding-left:18px}
+      .acc-filters{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0 4px}
+      .acc-filters input[type=search]{flex:1;min-width:200px;max-width:360px}
+      .acc-filters select{width:auto;max-width:100%}
     </style>
-    <div class="bar"><h2>${esc(t.title)}</h2><input type="search" id="acc-q" placeholder="${esc(t.search)}" aria-label="${esc(t.search)}" value="${esc(query)}"></div>
+    <div class="bar"><h2>${esc(t.title)}</h2></div>
     <p class="mut">${esc(t.help)}</p>
     <ul class="small mut acc-role-help">${ROLES.map((k) => `<li><b>${esc(t.roles[k][0])}</b>: ${esc(t.roles[k][1])}</li>`).join('')}<li>${esc(t.hostHelp)}</li><li>${esc(t.notesHelp)}</li></ul>
     <form class="sheet" id="acc-form" style="margin:16px 0" autocomplete="off">
@@ -284,27 +327,46 @@
       html += `<div class="empty">…</div>`;
     } else {
       if (loadErr) html += `<div class="empty">${esc(t.loadErr)}</div>`;
-      html += `<h3 class="org">${esc(t.without)} <span class="mut small">(${inactive.length})</span></h3>
-        <p class="small mut">${esc(t.withoutHelp)}</p>
-        ${inactive.length ? inactive.map(person).join('') : `<div class="empty">${esc(t.empty)}</div>`}
-        <h3 class="org">${esc(t.withAccess)} <span class="mut small">(${active.length})</span></h3>
-        <p class="small mut">${esc(t.inviteHelp)} <button class="sm" data-acc-invite-all>${esc(t.inviteAll)}</button></p>
-        ${active.length ? active.map(person).join('') : `<div class="empty">${esc(t.empty)}</div>`}`;
+      html += `<div class="acc-filters" role="search">
+          <input type="search" id="acc-q" placeholder="${esc(t.search)}" aria-label="${esc(t.search)}" value="${esc(query)}">
+          <select id="acc-filter" aria-label="${esc(t.filter)}">${FILTERS.map((k) => `<option value="${k}"${k === filter ? ' selected' : ''}>${esc(k ? filterLabel(k) : t.filter + ': ' + t.all)}</option>`).join('')}</select>
+          ${filtering ? `<span class="small mut">${esc(t.showing.replace('{n}', list.length).replace('{total}', all.length))}</span> <button class="sm" data-acc-clear>${esc(t.clear)}</button>` : ''}
+        </div>`;
+      if (filtering && !list.length) {
+        html += `<div class="empty">${esc(t.noMatch)}</div>`;
+      } else {
+        // While filtering, a section with nobody in it is left out instead of showing as empty.
+        if (!filtering || inactive.length)
+          html += `<h3 class="org">${esc(t.without)} <span class="mut small">(${inactive.length})</span></h3>
+          <p class="small mut">${esc(t.withoutHelp)}</p>
+          ${inactive.length ? inactive.map(person).join('') : `<div class="empty">${esc(t.empty)}</div>`}`;
+        if (!filtering || active.length)
+          html += `<h3 class="org">${esc(t.withAccess)} <span class="mut small">(${active.length})</span></h3>
+          <p class="small mut">${esc(t.inviteHelp)} <button class="sm" data-acc-invite-all>${esc(t.inviteAll)}</button></p>
+          ${active.length ? active.map(person).join('') : `<div class="empty">${esc(t.empty)}</div>`}`;
+      }
     }
     el.innerHTML = html;
     if (focus === 'acc-q') {
       const s = document.getElementById('acc-q');
       s.focus();
       s.setSelectionRange(s.value.length, s.value.length);
+    } else if (focus === 'acc-filter') {
+      const f = document.getElementById('acc-filter');
+      if (f) f.focus();
     }
   }
 
   // One set of listeners for the page; they only act on this view's elements.
   document.addEventListener('click', (e) => {
-    const b = e.target.closest && e.target.closest('[data-acc-grant],[data-acc-remove],[data-acc-yes],[data-acc-no],[data-acc-invite],[data-acc-invite-all]');
+    const b = e.target.closest && e.target.closest('[data-acc-grant],[data-acc-remove],[data-acc-yes],[data-acc-no],[data-acc-invite],[data-acc-invite-all],[data-acc-clear]');
     if (!b || !el || !el.contains(b)) return;
     e.preventDefault();
-    if (b.dataset.accInvite !== undefined) {
+    if (b.dataset.accClear !== undefined) {
+      query = '';
+      filter = '';
+      draw();
+    } else if (b.dataset.accInvite !== undefined) {
       invite(b.dataset.accInvite, b);
     } else if (b.dataset.accInviteAll !== undefined) {
       inviteAll(b);
@@ -347,6 +409,9 @@
     else if (id === 'acc-role') form.role = e.target.value;
     else if (id === 'acc-q') {
       query = e.target.value;
+      draw();
+    } else if (id === 'acc-filter') {
+      filter = e.target.value;
       draw();
     }
   });
