@@ -4,7 +4,7 @@
 // </copyright>
 // <summary>
 //     Document created on 11/30/2026 9:08:40 AM -07:00
-//     Document Modified on 12/7/2026 4:29:12 PM -07:00
+//     Document Modified on 12/13/2026 5:51:22 PM -07:00
 // </summary>
 // <author>Andrés Sosa</author>
 // <email>andres@nuvol9.com</email>
@@ -40,8 +40,8 @@ public partial class UnitOfWork : IUnitOfWork
     private ICalendarEventRepository? _calendarEvents;
     private ICallingNodeRepository? _callingNodes;
     private ICallingRepository? _callings;
-    private IMemberRepository? _members;
     private IMemberNoteRepository? _memberNotes;
+    private IMemberRepository? _members;
     private IMissionaryCandidateRepository? _missionaryCandidates;
     private INewConvertRepository? _newConverts;
     private IOrganizationRepository? _organizations;
@@ -93,10 +93,10 @@ public partial class UnitOfWork : IUnitOfWork
     public ICallingRepository Callings => _callings ??= new CallingRepository(_context);
 
     /// <inheritdoc />
-    public IMemberRepository Members => _members ??= new MemberRepository(_context);
+    public IMemberNoteRepository MemberNotes => _memberNotes ??= new MemberNoteRepository(_context);
 
     /// <inheritdoc />
-    public IMemberNoteRepository MemberNotes => _memberNotes ??= new MemberNoteRepository(_context);
+    public IMemberRepository Members => _members ??= new MemberRepository(_context);
 
     /// <inheritdoc />
     public IMissionaryCandidateRepository MissionaryCandidates => _missionaryCandidates ??= new MissionaryCandidateRepository(_context);

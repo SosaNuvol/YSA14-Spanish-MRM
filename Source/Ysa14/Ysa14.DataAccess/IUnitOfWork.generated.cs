@@ -4,7 +4,7 @@
 // </copyright>
 // <summary>
 //     Document created on 11/30/2026 9:08:40 AM -07:00
-//     Document Modified on 12/7/2026 4:29:12 PM -07:00
+//     Document Modified on 12/13/2026 5:51:22 PM -07:00
 // </summary>
 // <author>Andrés Sosa</author>
 // <email>andres@nuvol9.com</email>
@@ -81,14 +81,14 @@ public partial interface IUnitOfWork : IDisposable
     ICallingRepository Callings { get; }
 
     /// <summary>
-    /// Gets the Member repository.
-    /// </summary>
-    IMemberRepository Members { get; }
-
-    /// <summary>
     /// Gets the MemberNote repository.
     /// </summary>
     IMemberNoteRepository MemberNotes { get; }
+
+    /// <summary>
+    /// Gets the Member repository.
+    /// </summary>
+    IMemberRepository Members { get; }
 
     /// <summary>
     /// Gets the MissionaryCandidate repository.
