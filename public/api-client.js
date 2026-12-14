@@ -338,6 +338,7 @@
     removePerson: (id) => call('DELETE', '/api/mentorship/people/' + encodeURIComponent(id), null, { 'X-Requested-With': 'ysa14' }),
     // 'sent', 'exists' (they already have a password) or 'failed'.
     invite: (id) => call('POST', '/api/mentorship/people/' + encodeURIComponent(id) + '/invite', null, { 'X-Requested-With': 'ysa14' }),
+    remind: (id) => call('POST', '/api/mentorship/people/' + encodeURIComponent(id) + '/remind', null, { 'X-Requested-With': 'ysa14' }),
     // The roster, to enroll a member (the bishopric and leaders may read it).
     members: async () => ((await call('GET', '/api/members')) || []).map(clean),
   };

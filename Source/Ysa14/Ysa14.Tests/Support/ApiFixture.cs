@@ -6,6 +6,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Ysa14.Business.Helpers;
+using Ysa14.Business.Services;
 using Ysa14.WebApi.Host.Authorization;
 using Xunit;
 
@@ -63,11 +64,16 @@ public class ApiFixture : WebApplicationFactory<Program>
             ["Booking:PublicKey"] = PublicKey,
             ["Booking:MaxDaysAhead"] = "40000",
             ["Booking:MaxPending"] = "100000",
+            // The scheduled jobs' key (the Worker's JOB_KEY).
+            ["Jobs:Key"] = JobKey,
         }));
         builder.ConfigureServices(services =>
         {
             services.RemoveAll<IAccessKeyStore>();
             services.AddSingleton<IAccessKeyStore>(new TestKeyStore(Tokens));
+            // WhatsApp never really sends from the tests: this records what would have gone out.
+            services.RemoveAll<IWhatsAppSender>();
+            services.AddSingleton<IWhatsAppSender>(WhatsApp);
         });
     }
 
@@ -78,6 +84,23 @@ public class ApiFixture : WebApplicationFactory<Program>
         var client = CreateClient();
         if (email is not null) client.DefaultRequestHeaders.Add(CloudflareAccessHandler.TokenHeader, Tokens.Create(email));
         if (appHeader) client.DefaultRequestHeaders.Add("X-Requested-With", "ysa14");
+        client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+        return client;
+    }
+
+    /// <summary>The key the Worker's schedule sends to /api/jobs.</summary>
+    public string JobKey { get; } = $"test-job-key-{Guid.NewGuid():N}";
+
+    /// <summary>The WhatsApp messages the API "sent".</summary>
+    public FakeWhatsApp WhatsApp { get; } = new();
+
+    /// <summary>The Worker's schedule: no sign-in, the job key (unless told not to) and the app header.</summary>
+    public HttpClient JobClient(bool key = true)
+    {
+        EnsureAdmin();
+        var client = CreateClient();
+        if (key) client.DefaultRequestHeaders.Add("X-Ysa14-Job-Key", JobKey);
+        client.DefaultRequestHeaders.Add("X-Requested-With", "ysa14");
         client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
         return client;
     }
@@ -243,4 +266,24 @@ public class ApiFixture : WebApplicationFactory<Program>
 public sealed class RequireListedApiFixture : ApiFixture
 {
     protected override bool RequireListed => true;
+}
+
+/// <summary>A WhatsApp that only remembers: (to, template, body variables) for each message.</summary>
+public sealed class FakeWhatsApp : IWhatsAppSender
+{
+    private readonly List<(string To, string Template, IReadOnlyList<string> Parameters)> _sent = [];
+
+    public bool Enabled => true;
+
+    public IReadOnlyList<(string To, string Template, IReadOnlyList<string> Parameters)> SentTo(string toE164)
+    {
+        lock (_sent) return _sent.Where(m => m.To == toE164).ToList();
+    }
+
+    public Task<WhatsAppResult> SendTemplateAsync(string toE164, string template, string language, IReadOnlyList<string> bodyParameters,
+        CancellationToken cancellationToken = default)
+    {
+        lock (_sent) _sent.Add((toE164, template, bodyParameters));
+        return Task.FromResult(new WhatsAppResult(true, "wamid.test", null));
+    }
 }

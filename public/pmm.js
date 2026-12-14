@@ -85,6 +85,16 @@
       mail: 'Correo',
       readOnly: 'Solo lectura',
       from: 'Compartido en la app PMM del Barrio YSA 14',
+      remTitle: 'Recordatorio semanal por WhatsApp',
+      remHelp: 'Cada semana te llega por WhatsApp un mensaje con tus metas activas. Puedes desactivarlo cuando quieras.',
+      remPhone: 'Tu número de WhatsApp',
+      remOn: 'Activar recordatorio',
+      remOff: 'Desactivar',
+      remIsOn: 'Activado.',
+      remLast: 'Último',
+      remResults: { sent: 'enviado', 'no-phone': 'sin número válido', 'no-goals': 'no tenías metas activas', off: 'no disponible', failed: 'no se pudo enviar' },
+      remSavedOn: 'Recordatorio activado.',
+      remSavedOff: 'Recordatorio desactivado.',
     },
     en: {
       sub: 'Missionary Mentorship Program',
@@ -160,6 +170,16 @@
       mail: 'Email',
       readOnly: 'Read only',
       from: 'Shared in the YSA 14th Ward PMM app',
+      remTitle: 'Weekly WhatsApp reminder',
+      remHelp: 'Each week you get a WhatsApp message with your active goals. You can turn it off any time.',
+      remPhone: 'Your WhatsApp number',
+      remOn: 'Turn reminder on',
+      remOff: 'Turn off',
+      remIsOn: 'On.',
+      remLast: 'Last',
+      remResults: { sent: 'sent', 'no-phone': 'no valid number', 'no-goals': 'you had no active goals', off: 'not available', failed: 'could not be sent' },
+      remSavedOn: 'Reminder turned on.',
+      remSavedOff: 'Reminder turned off.',
     },
   };
   const ICON = { thought: '💭', scripture: '📖', video: '🎬', picture: '🖼️' };
@@ -380,6 +400,32 @@ ${groups.length > 1 ? `<div class="bar">${[{ id: '', name: t.allGroups }, ...gro
 ${posts.length ? posts.map(postCard).join('') : `<div class="empty">${esc(t.noPosts)}</div>`}`;
   }
 
+  // The person's own weekly WhatsApp reminder (PMs and mentors, once WhatsApp is set up on the server).
+  function reminderCard() {
+    const t = k();
+    const mine = person(me().personId);
+    if (!data.remindersOn || !mine || mine.kind === 'manager' || mine.whatsApp == null) return '';
+    const r = mine.lastReminderResult || '';
+    const result = r.startsWith('failed') ? t.remResults.failed : t.remResults[r] || r;
+    const last = mine.lastReminderAt ? ` ${esc(t.remLast)}: ${esc(fmtWhen(mine.lastReminderAt))} (${esc(result)}).` : '';
+    return `<div class="person" style="display:block"><b>${esc(t.remTitle)}</b><div class="small" style="color:var(--mut);margin:4px 0 8px">${esc(t.remHelp)}</div>
+<label class="f">${esc(t.remPhone)}<input id="rem-phone" type="tel" maxlength="40" autocomplete="tel" value="${esc(mine.phone || '')}"></label>
+<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${mine.whatsApp ? `<span class="small"><b>${esc(t.remIsOn)}</b>${last}</span><span style="flex:1"></span><button data-a="remind" data-v="off">${esc(t.remOff)}</button>` : `<button class="pri" data-a="remind" data-v="on">${esc(t.remOn)}</button>`}</div></div>`;
+  }
+
+  async function saveReminder(on) {
+    const t = k();
+    const phone = ($('rem-phone') || {}).value;
+    try {
+      await call('PUT', '/api/mentorship/me/reminders', { on, phone: phone == null ? null : phone.trim() || null });
+      toast(on ? t.remSavedOn : t.remSavedOff);
+      await load();
+    } catch (e) {
+      if (e && e.message === 'signin') return;
+      toast((e && e.message) || t.err);
+    }
+  }
+
   function groupView() {
     const t = k();
     const others = data.people.filter((p) => p.id !== me().personId);
@@ -389,7 +435,7 @@ ${posts.length ? posts.map(postCard).join('') : `<div class="empty">${esc(t.noPo
         phone ? `<a class="wa" href="https://wa.me/${esc(phone)}" target="_blank" rel="noopener">${esc(t.call)}</a>` : ''
       }${p.email ? ` <a href="mailto:${esc(p.email)}" class="small">${esc(t.mail)}</a>` : ''}</div>`;
     };
-    return `<div class="bar"><h2>${esc(t.people)}</h2></div>${others.length ? others.map(card).join('') : `<div class="empty">${esc(t.noPeople)}</div>`}`;
+    return `${reminderCard()}<div class="bar"><h2>${esc(t.people)}</h2></div>${others.length ? others.map(card).join('') : `<div class="empty">${esc(t.noPeople)}</div>`}`;
   }
 
   // ----------------------------------------------------------------------------------------------- the dialogs
@@ -650,6 +696,7 @@ ${d.photoId ? `<img class="pic" alt="" src="${esc(d.photoPreview || '/api/mentor
       return render();
     }
     if (a === 'retry') return load();
+    if (a === 'remind') return saveReminder(b.dataset.v === 'on');
     if (a === 'more') {
       expanded.add(id);
       return render();

@@ -67,6 +67,14 @@
       removed: 'Quitado del programa.',
       err: 'No se pudo guardar.',
       contact: 'Contacto',
+      whatsapp: 'Recordatorio semanal por WhatsApp',
+      whatsappHelp: 'Solo con su permiso. Cada semana recibe por WhatsApp sus metas activas.',
+      reminder: 'Recordatorio WhatsApp',
+      reminderOn: 'activado',
+      reminderOff: 'desactivado',
+      lastReminder: 'último',
+      remindNow: 'Enviar recordatorio ahora',
+      results: { sent: 'enviado', 'no-phone': 'sin número válido', 'no-goals': 'sin metas activas', off: 'WhatsApp no está configurado', failed: 'falló' },
     },
     en: {
       tab: 'Mentorship',
@@ -127,6 +135,14 @@
       removed: 'Removed from the program.',
       err: 'Could not save.',
       contact: 'Contact',
+      whatsapp: 'Weekly WhatsApp reminder',
+      whatsappHelp: 'Only with their permission. Each week they get their active goals on WhatsApp.',
+      reminder: 'WhatsApp reminder',
+      reminderOn: 'on',
+      reminderOff: 'off',
+      lastReminder: 'last',
+      remindNow: 'Send reminder now',
+      results: { sent: 'sent', 'no-phone': 'no valid number', 'no-goals': 'no active goals', off: 'WhatsApp is not set up', failed: 'failed' },
     },
   };
 
@@ -335,6 +351,23 @@ ${managers.length ? `<div class="mm-group"><h3>${esc(k.managers)}</h3>${managers
     }`;
   }
 
+  // "sent", "no-phone", "no-goals", "off" or "failed: ..." in words.
+  function resultText(r) {
+    const k = tx();
+    if (!r) return '';
+    if (r.startsWith('failed')) return k.results.failed + r.slice('failed'.length);
+    return k.results[r] || r;
+  }
+
+  function reminderHtml(p) {
+    const k = tx();
+    if (p.kind === 'manager' || p.whatsApp == null) return '';
+    const last = p.lastReminderAt
+      ? ` · ${esc(k.lastReminder)}: ${esc(new Date(p.lastReminderAt).toLocaleDateString((ctx && ctx.lang) === 'en' ? 'en' : 'es', { day: 'numeric', month: 'short' }))} (${esc(resultText(p.lastReminderResult))})`
+      : '';
+    return `<div>${esc(k.reminder)}: <b>${esc(p.whatsApp ? k.reminderOn : k.reminderOff)}</b>${last}</div>`;
+  }
+
   function viewHtml(p) {
     const k = tx();
     const mentor = p.mentorId ? person(p.mentorId) : null;
@@ -347,10 +380,11 @@ ${mentor ? `<div>${esc(k.mentor)}: <b>${esc(mentor.name)}</b></div>` : ''}
 ${mgr ? `<div>${esc(k.managerField)}: <b>${esc(mgr.name)}</b></div>` : ''}
 ${p.stage ? `<div>${esc(k.stage)}: <span class="mm-stage">${esc(k.stages[p.stage] || p.stage)}</span></div>` : ''}
 ${p.email || phone ? `<div>${esc(k.contact)}: ${p.email ? esc(p.email) : ''}${phone ? ` <a class="wa" href="https://wa.me/${esc(phone)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}</div>` : ''}
+${reminderHtml(p)}
 ${p.notes ? `<div class="mm-help" style="font-size:14px;white-space:pre-wrap">${esc(p.notes)}</div>` : ''}
 </div>
 ${goalsHtml(p)}
-<div class="mm-acts">${manage() ? `<button class="sm" data-mm="edit">${esc(k.edit)}</button>${p.email ? `<button class="sm" data-mm="invite">${esc(k.invite)}</button>` : ''}` : ''}<span class="sp"></span><button data-mm="close">${esc(k.close)}</button></div>`;
+<div class="mm-acts">${manage() ? `<button class="sm" data-mm="edit">${esc(k.edit)}</button>${p.email ? `<button class="sm" data-mm="invite">${esc(k.invite)}</button>` : ''}${p.whatsApp && data.remindersOn ? `<button class="sm" data-mm="remind">${esc(k.remindNow)}</button>` : ''}` : ''}<span class="sp"></span><button data-mm="close">${esc(k.close)}</button></div>`;
   }
 
   function formHtml(d) {
@@ -375,6 +409,7 @@ ${d.kind === 'pm' ? `<label class="f">${esc(k.mentor)}<select id="mm-mentor"><op
 ${d.kind === 'mentor' ? `<label class="f">${esc(k.managerField)}<select id="mm-manager"><option value="">${esc(k.managerNone)}</option>${managers.map((m) => `<option value="${esc(m.id)}"${sel(m.id, d.managerId)}>${esc(m.name)}</option>`).join('')}</select></label>` : ''}
 <label class="f">${esc(k.start)}<input id="mm-start" type="date" value="${esc(d.startDate || '')}"></label>
 </div>
+${d.kind !== 'manager' ? `<label class="f" style="flex-direction:row;align-items:flex-start;gap:8px"><input id="mm-wa" type="checkbox"${d.whatsApp ? ' checked' : ''} style="width:auto;margin-top:3px"><span>${esc(k.whatsapp)}<div class="mm-help">${esc(k.whatsappHelp)}</div></span></label>` : ''}
 <label class="f">${esc(k.notes)}<textarea id="mm-notes" rows="3" maxlength="2000">${esc(d.notes || '')}</textarea><div class="mm-help">${esc(k.notesHelp)}</div></label>
 <div class="mm-acts">${isNew ? '' : `<button class="sm danger" data-mm="remove">${esc(k.remove)}</button>`}<span class="sp"></span><button data-mm="cancel">${esc(k.cancel)}</button><button class="pri" data-mm="save">${esc(k.save)}</button></div>`;
   }
@@ -396,6 +431,8 @@ ${d.kind === 'mentor' ? `<label class="f">${esc(k.managerField)}<select id="mm-m
     if (d.kind === 'mentor' && v('mm-manager') !== undefined) d.managerId = v('mm-manager') || null;
     d.startDate = v('mm-start') || null;
     d.notes = (document.getElementById('mm-notes') || {}).value || null;
+    const wa = document.getElementById('mm-wa');
+    if (wa) d.whatsApp = wa.checked;
   }
 
   function startEdit(p) {
@@ -419,7 +456,7 @@ ${d.kind === 'mentor' ? `<label class="f">${esc(k.managerField)}<select id="mm-m
     const doc = {
       id: d.id, kind: d.kind, memberId: d.memberId, name: d.name, email: d.email || '', phone: d.phone, gender: d.gender,
       mentorId: d.kind === 'pm' ? d.mentorId : null, managerId: d.kind === 'mentor' ? d.managerId : null,
-      startDate: d.startDate, notes: d.notes,
+      startDate: d.startDate, notes: d.notes, whatsApp: d.kind === 'manager' ? false : !!d.whatsApp,
     };
     try {
       await api.savePerson(doc);
@@ -458,6 +495,17 @@ ${d.kind === 'mentor' ? `<label class="f">${esc(k.managerField)}<select id="mm-m
     }
   }
 
+  async function remind(p) {
+    const k = tx();
+    try {
+      const r = await api.remind(p.id);
+      ctx.toast(`${k.reminder}: ${resultText(r)}`);
+      await load();
+    } catch (e) {
+      ctx.toast(errText(e, k.err));
+    }
+  }
+
   function onDialogClick(ev) {
     const b = ev.target.closest('[data-mm]');
     if (!b) return;
@@ -473,6 +521,7 @@ ${d.kind === 'mentor' ? `<label class="f">${esc(k.managerField)}<select id="mm-m
     }
     if (a === 'edit' && p) return startEdit(p);
     if (a === 'invite' && p) return invite(p);
+    if (a === 'remind' && p) return remind(p);
     if (a === 'save') return save();
     if (a === 'remove') return remove(b);
   }

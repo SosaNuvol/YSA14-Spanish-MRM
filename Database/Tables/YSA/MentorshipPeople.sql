@@ -6,7 +6,7 @@ Description: Who is in the Missionary Mentorship Program (PMM) and how they are 
 Dependencies: YSA.Members, YSA.MissionaryCandidates
 Author: Andres Sosa (with Claude)
 Created: 2026-12-14 (20261214_1500_AddYSA_Mentorship)
-Modified: 2026-12-14
+Modified: 2026-12-14 (20261214_2000_AddYSA_MentorshipReminders)
 */
 CREATE TABLE [YSA].[MentorshipPeople]
 (
@@ -33,6 +33,13 @@ CREATE TABLE [YSA].[MentorshipPeople]
     [StartDate] [date] NULL,
     -- The bishopric's notes about the person in the program (only the bishopric and the mission leader read them).
     [Notes] [nvarchar](2000) NULL,
+    -- 1: they agreed to a weekly WhatsApp reminder of their active goals (20261214_2000_AddYSA_MentorshipReminders).
+    [WhatsAppReminders] [bit] NOT NULL CONSTRAINT [DF_MentorshipPeople_WhatsAppReminders] DEFAULT ((0)),
+    -- When the reminders were last turned on.
+    [WhatsAppConsentAt] [datetimeoffset](7) NULL,
+    -- When the last weekly reminder was attempted, and "sent" or why it was not.
+    [LastReminderAt] [datetimeoffset](7) NULL,
+    [LastReminderResult] [nvarchar](300) NULL,
     [IsActive]     [bit]               NOT NULL CONSTRAINT [DF_MentorshipPeople_IsActive]     DEFAULT ((1)),
     [IsDeleted]    [bit]               NOT NULL CONSTRAINT [DF_MentorshipPeople_IsDeleted]    DEFAULT ((0)),
     [ModifiedDate] [datetimeoffset](7) NOT NULL CONSTRAINT [DF_MentorshipPeople_ModifiedDate] DEFAULT (SYSDATETIMEOFFSET()),

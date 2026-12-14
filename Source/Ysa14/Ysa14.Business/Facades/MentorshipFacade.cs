@@ -41,7 +41,23 @@ public sealed class MentorshipPersonDoc
     public string? Stage { get; set; }
     /// <summary>Answer only: the member's photo (YSA.Photos proxy) for the bishopric's view.</summary>
     public string? PhotoId { get; set; }
+    /// <summary>
+    /// Weekly WhatsApp reminder of their active goals: true when they agreed. Saving: null leaves it as it is. Only the
+    /// bishopric, the mission leader and the person themselves get it.
+    /// </summary>
+    public bool? WhatsApp { get; set; }
+    /// <summary>Answer only: when the last reminder was tried (ms), and "sent" or why not (no-phone, no-goals, failed: ...).</summary>
+    public long? LastReminderAt { get; set; }
+    public string? LastReminderResult { get; set; }
     public long? Updated { get; set; }
+}
+
+/// <summary>A person's own choice about the weekly WhatsApp reminder (PUT /api/mentorship/me/reminders).</summary>
+public sealed class MentorshipMyRemindersDoc
+{
+    public bool On { get; set; }
+    /// <summary>The WhatsApp number to use; null leaves the one on file.</summary>
+    public string? Phone { get; set; }
 }
 
 /// <summary>A goal of a PM or a mentor, with its check-ins.</summary>
@@ -116,6 +132,8 @@ public sealed class MentorshipViewDoc
     public List<MentorshipGoalDoc> Goals { get; set; } = [];
     /// <summary>Newest first, at most <see cref="MentorshipFacade.PostLimit"/>.</summary>
     public List<MentorshipPostDoc> Posts { get; set; } = [];
+    /// <summary>WhatsApp reminders are set up on this server (otherwise the switch is hidden).</summary>
+    public bool RemindersOn { get; set; }
 }
 
 /// <summary>
@@ -148,10 +166,15 @@ public interface IMentorshipFacade
     Task<DSMEnvelope<PhotoDto>> UploadPhotoAsync(byte[] content, string? contentType, CancellationToken cancellationToken = default);
     /// <summary>A post's picture, for whoever sees the post.</summary>
     Task<DSMEnvelope<PhotoContent>> GetPhotoAsync(string id, CancellationToken cancellationToken = default);
+    /// <summary>Turn one's own weekly WhatsApp reminder on or off (anyone in the program).</summary>
+    Task<DSMEnvelope<MentorshipPersonDoc>> SetMyRemindersAsync(MentorshipMyRemindersDoc doc, CancellationToken cancellationToken = default);
+    /// <summary>Send a person's reminder now, to check it reaches them (bishopric). Answers sent, no-phone, no-goals, off or failed: ...</summary>
+    Task<DSMEnvelope<string>> RemindNowAsync(string id, CancellationToken cancellationToken = default);
 }
 
 /// <inheritdoc />
-public sealed class MentorshipFacade(IUnitOfWork uow, ICurrentUser user, IMemoryCache cache, IIdentityInvitations invitations)
+public sealed class MentorshipFacade(IUnitOfWork uow, ICurrentUser user, IMemoryCache cache, IIdentityInvitations invitations,
+    MentorshipReminders reminders)
     : IMentorshipFacade
 {
     public const string Mentor = "mentor", Pm = "pm", Manager = "manager";
@@ -274,6 +297,7 @@ public sealed class MentorshipFacade(IUnitOfWork uow, ICurrentUser user, IMemory
             {
                 Me = new MentorshipMeDoc(scope.Role, scope.Me?.Proxy, await MyNameAsync(scope, cancellationToken), scope.Manage,
                     scope.Manage || scope.PostGroups.Count > 0),
+                RemindersOn = reminders.Enabled,
             };
             if (scope.Role == "none") return envelope.Succeed(view);
 
@@ -299,6 +323,9 @@ public sealed class MentorshipFacade(IUnitOfWork uow, ICurrentUser user, IMemory
                     Notes = scope.All ? x.p.Notes : null,
                     Stage = scope.All && x.p.MissionaryCandidateId is { } cid ? stages.GetValueOrDefault(cid) : null,
                     PhotoId = scope.All ? x.PhotoProxy : null,
+                    WhatsApp = SeesReminders(scope, x.p) ? x.p.WhatsAppReminders : null,
+                    LastReminderAt = SeesReminders(scope, x.p) && x.p.LastReminderAt is { } at ? FacadeKit.Ms(at) : null,
+                    LastReminderResult = SeesReminders(scope, x.p) ? x.p.LastReminderResult : null,
                     Updated = FacadeKit.Ms(x.p.ModifiedDate),
                 })
                 .OrderBy(d => Array.IndexOf(Kinds, d.Kind)).ThenBy(d => d.Name)
@@ -352,6 +379,14 @@ public sealed class MentorshipFacade(IUnitOfWork uow, ICurrentUser user, IMemory
                 }).ToList();
             return envelope.Succeed(view);
         });
+
+    private static bool SeesReminders(Scope scope, MentorshipPerson p) => scope.All || scope.Me?.MentorshipPersonID == p.MentorshipPersonID;
+
+    private static void SetReminders(MentorshipPerson row, bool on)
+    {
+        if (on && !row.WhatsAppReminders) row.WhatsAppConsentAt = DateTimeOffset.UtcNow;
+        row.WhatsAppReminders = on;
+    }
 
     /// <summary>A name for each email: the program's people first, then the access list's display names.</summary>
     private async Task<Dictionary<string, string>> NamesByEmailAsync(IEnumerable<string?> emails,
@@ -465,6 +500,7 @@ public sealed class MentorshipFacade(IUnitOfWork uow, ICurrentUser user, IMemory
             row.ManagerId = managerId;
             if (start is not null) row.StartDate = start;
             row.Notes = notes;
+            if (doc.WhatsApp is { } wa) SetReminders(row, wa);
 
             // A PM who is a member is on the future missionaries board, with their mentor as who helps them prepare.
             if (kind == Pm && memberId is not null)
@@ -496,8 +532,54 @@ public sealed class MentorshipFacade(IUnitOfWork uow, ICurrentUser user, IMemory
             {
                 Id = row.Proxy, Kind = row.Kind, MemberId = doc.MemberId, Name = NameOf(row, member), Email = row.Email,
                 Phone = row.Phone, Gender = row.Gender, MentorId = doc.MentorId, ManagerId = doc.ManagerId,
-                StartDate = FacadeKit.Day(row.StartDate), Notes = row.Notes, Updated = FacadeKit.Ms(row.ModifiedDate),
+                StartDate = FacadeKit.Day(row.StartDate), Notes = row.Notes, WhatsApp = row.WhatsAppReminders,
+                LastReminderAt = row.LastReminderAt is { } at ? FacadeKit.Ms(at) : null, LastReminderResult = row.LastReminderResult,
+                Updated = FacadeKit.Ms(row.ModifiedDate),
             });
+        });
+
+    public Task<DSMEnvelope<MentorshipPersonDoc>> SetMyRemindersAsync(MentorshipMyRemindersDoc doc, CancellationToken cancellationToken = default) =>
+        FacadeKit.Run<MentorshipPersonDoc>(nameof(MentorshipFacade), async envelope =>
+        {
+            var scope = await ScopeAsync(cancellationToken);
+            if (scope.Me is null) return envelope.NotFound("Person");
+            var row = await uow.MentorshipPeople.Query(asNoTracking: false)
+                .FirstAsync(p => p.MentorshipPersonID == scope.Me.MentorshipPersonID, cancellationToken);
+            var member = row.MemberId is null ? null : await uow.Members.Query().FirstOrDefaultAsync(m => m.MemberID == row.MemberId, cancellationToken);
+
+            var errors = new ValidationErrorCollector();
+            var phone = doc.Phone is null ? row.Phone : errors.Text(doc.Phone, "phone", 40);
+            if (doc.Phone is not null && phone is not null && Phones.ToE164(phone) is null)
+                errors.AddError("phone", "Write the number with its area code (and +country code outside the US).");
+            if (errors.HasErrors()) return envelope.Invalid(errors);
+            row.Phone = phone;
+            if (doc.On && row.Kind == Manager)
+                return envelope.Invalid("on", "Reminders are for potential missionaries' and mentors' goals.");
+            if (doc.On && MentorshipReminders.PhoneOf(row, member) is null)
+                return envelope.Invalid("phone", "Add your WhatsApp number first.");
+            SetReminders(row, doc.On);
+            await uow.SaveChangesAsync(cancellationToken);
+            return envelope.Succeed(new MentorshipPersonDoc
+            {
+                Id = row.Proxy, Kind = row.Kind, Name = NameOf(row, member), Email = row.Email, Phone = row.Phone ?? member?.Phone,
+                Gender = row.Gender, WhatsApp = row.WhatsAppReminders,
+                LastReminderAt = row.LastReminderAt is { } at ? FacadeKit.Ms(at) : null, LastReminderResult = row.LastReminderResult,
+                Updated = FacadeKit.Ms(row.ModifiedDate),
+            });
+        });
+
+    public Task<DSMEnvelope<string>> RemindNowAsync(string id, CancellationToken cancellationToken = default) =>
+        FacadeKit.Run<string>(nameof(MentorshipFacade), async envelope =>
+        {
+            if (!user.IsSuperAdmin) return NotAllowed(envelope, "Only the bishopric sends a reminder by hand.");
+            var row = await uow.MentorshipPeople.Query(asNoTracking: false).FirstOrDefaultAsync(p => p.Proxy == id && p.IsActive, cancellationToken);
+            if (row is null) return envelope.NotFound("Person");
+            if (row.Kind == Manager) return envelope.Invalid("id", "Reminders are for potential missionaries' and mentors' goals.");
+            if (!row.WhatsAppReminders) return envelope.Invalid("whatsApp", "They have not agreed to WhatsApp reminders.");
+            if (!reminders.Enabled) return envelope.Invalid("whatsApp", "WhatsApp is not set up on this server.");
+            var result = await reminders.SendAsync(row, cancellationToken);
+            await uow.SaveChangesAsync(cancellationToken);
+            return envelope.Succeed(result);
         });
 
     public Task<DSMEnvelope<bool>> RemovePersonAsync(string id, CancellationToken cancellationToken = default) =>

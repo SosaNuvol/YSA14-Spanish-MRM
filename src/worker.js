@@ -16,6 +16,9 @@
 //   /cita/api/*   its few calls, which this Worker forwards to the API's /api/public/citas with the Access service
 //                 token (ACCESS_CLIENT_ID, ACCESS_CLIENT_SECRET) and the key the API expects (PUBLIC_KEY). Only free
 //                 times go out, never who comes or why; each person sees only their own appointment by its link.
+//   (schedule)    the weekly cron (wrangler.toml [triggers]) calls the API's /api/jobs/mentorship-reminders with the job
+//                 key (JOB_KEY) and the Access service token; the API sends the PMM's WhatsApp goal reminders. /api/jobs
+//                 is never forwarded from a browser.
 //   static files  icons, the preview image and the page code. They hold no member data (this repository is public).
 //
 // Sign-in, two modes:
@@ -36,6 +39,7 @@ const HOP_BY_HOP = ['host', 'connection', 'keep-alive', 'transfer-encoding', 'up
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
+    if (url.pathname === '/api/jobs' || url.pathname.startsWith('/api/jobs/')) return json({ error: 'not found' }, 404);
     if (url.pathname.startsWith('/api/')) return proxyToApi(req, url, env);
     if (url.pathname.startsWith('/auth/')) return handleAuth(req, url, env);
     if (url.pathname.startsWith('/_blob/')) return new Response('Not found', { status: 404 });
@@ -46,7 +50,32 @@ export default {
     if (url.pathname === '/cita' || url.pathname === '/cita/') return citaPage(req, url, env);
     return env.ASSETS.fetch(req);
   },
+
+  // The weekly schedule (wrangler.toml [triggers] crons).
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(runJob('/api/jobs/mentorship-reminders', env));
+  },
 };
+
+// Start a job at the API: the job key, the Access service token and the app header; nothing else. Logs the answer
+// (wrangler tail, or the Worker's logs in the dashboard).
+async function runJob(path, env) {
+  if (!env.API_ORIGIN || !env.JOB_KEY) {
+    console.log(`job ${path}: skipped (JOB_KEY is not set)`);
+    return;
+  }
+  const headers = new Headers({ Accept: 'application/json', 'X-Requested-With': 'ysa14', 'X-Ysa14-Job-Key': env.JOB_KEY });
+  if (env.ACCESS_CLIENT_ID && env.ACCESS_CLIENT_SECRET) {
+    headers.set('CF-Access-Client-Id', env.ACCESS_CLIENT_ID);
+    headers.set('CF-Access-Client-Secret', env.ACCESS_CLIENT_SECRET);
+  }
+  try {
+    const res = await fetch(new URL(path, env.API_ORIGIN), { method: 'POST', headers, redirect: 'manual' });
+    console.log(`job ${path}: ${res.status} ${(await res.text()).slice(0, 300)}`);
+  } catch (e) {
+    console.log(`job ${path}: failed ${e && e.message}`);
+  }
+}
 
 // The welcome page. Someone already signed in (NOAH session cookie, or Access's CF_Authorization) is sent on to the tool;
 // everyone else, including link preview crawlers, gets the welcome page with its preview tags.

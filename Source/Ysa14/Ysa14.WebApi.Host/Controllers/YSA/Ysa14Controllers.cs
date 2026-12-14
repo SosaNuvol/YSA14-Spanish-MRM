@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Ysa14.Business.Facades;
 using Ysa14.Business.Models;
 using Ysa14.Business.Security;
+using Ysa14.Business.Services;
 using Ysa14.WebApi.Host.Authorization;
 using Ysa14.WebApi.Host.Controllers.Base;
 using Ysa14.WebApi.Host.Extensions;
@@ -423,6 +424,16 @@ public class MentorshipController(IMentorshipFacade facade, ILogger<MentorshipCo
     public Task<IActionResult> InvitePerson(string id, CancellationToken ct) =>
         RespondAsync(nameof(MentorshipController), () => facade.InvitePersonAsync(id, ct));
 
+    /// <summary>Send the person's weekly WhatsApp reminder now, to check it reaches them (bishopric).</summary>
+    [HttpPost("people/{id}/remind")]
+    public Task<IActionResult> RemindPerson(string id, CancellationToken ct) =>
+        RespondAsync(nameof(MentorshipController), () => facade.RemindNowAsync(id, ct));
+
+    /// <summary>Turn one's own weekly WhatsApp reminder on or off, optionally with the number to use.</summary>
+    [HttpPut("me/reminders")]
+    public Task<IActionResult> SetMyReminders([FromBody] MentorshipMyRemindersDoc body, CancellationToken ct) =>
+        RespondAsync(nameof(MentorshipController), () => facade.SetMyRemindersAsync(body, ct));
+
     [HttpPut("goals/{id}")]
     public Task<IActionResult> SaveGoal(string id, [FromBody] MentorshipGoalDoc body, CancellationToken ct) =>
         RespondAsync(nameof(MentorshipController), () => facade.SaveGoalAsync(id, body, ct));
@@ -531,6 +542,26 @@ public class PublicCitasController(IPublicBookingFacade facade, ILogger<PublicCi
     [HttpPost("{token}/cancel")]
     public Task<IActionResult> Cancel(string token, CancellationToken ct) =>
         RespondAsync(nameof(PublicCitasController), () => facade.CancelAsync(token, ct));
+}
+
+/// <summary>
+/// Jobs the Worker's schedule (Cloudflare cron) starts. No sign-in: only the Worker reaches them (X-Ysa14-Job-Key, the
+/// Worker secret JOB_KEY and IIS variable Jobs__Key); without the key they answer 404.
+/// </summary>
+[AllowAnonymous]
+[Route("api/jobs")]
+[TypeFilter(typeof(RequireJobKeyFilter))]
+public class JobsController(MentorshipReminders reminders, ILogger<JobsController> logger) : ControllerBase
+{
+    /// <summary>The weekly WhatsApp reminders of the mentorship program's goals. Answers how many were sent, failed and skipped.</summary>
+    [HttpPost("mentorship-reminders")]
+    public async Task<IActionResult> RunMentorshipReminders(CancellationToken ct)
+    {
+        var run = await reminders.RunWeeklyAsync(ct);
+        logger.LogInformation("Mentorship reminders: enabled {Enabled}, sent {Sent}, failed {Failed}, skipped {Skipped}",
+            run.Enabled, run.Sent, run.Failed, run.Skipped);
+        return Ok(run);
+    }
 }
 
 /// <summary>Liveness for the tunnel and IIS. Says nothing about the data.</summary>

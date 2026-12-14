@@ -72,6 +72,18 @@ public partial class MentorshipPerson : HistoricalEntity
 	[Column("Notes", TypeName="nvarchar")]
 	public virtual string? Notes { get; set; }
 
+	[Column("WhatsAppReminders", TypeName="bit"), Required]
+	public virtual bool WhatsAppReminders { get; set; }
+
+	[Column("WhatsAppConsentAt", TypeName="datetimeoffset")]
+	public virtual DateTimeOffset? WhatsAppConsentAt { get; set; }
+
+	[Column("LastReminderAt", TypeName="datetimeoffset")]
+	public virtual DateTimeOffset? LastReminderAt { get; set; }
+
+	[Column("LastReminderResult", TypeName="nvarchar")]
+	public virtual string? LastReminderResult { get; set; }
+
 	#endregion Columns
 
 	#region Foreign Keys

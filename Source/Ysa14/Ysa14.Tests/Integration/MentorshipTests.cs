@@ -187,4 +187,55 @@ public class MentorshipTests(ApiFixture api) : IClassFixture<ApiFixture>
         Assert.Equal(HttpStatusCode.Forbidden, (await leader.PutAsJsonAsync($"/api/mentorship/people/{api.NewProxy(ProxyIds.MentorshipPerson)}",
             new { kind = "manager", name = "X" })).StatusCode);
     }
+
+    [DbFact]
+    public async Task WhatsAppReminders_OnlyWhoAgreed_WithTheirActiveGoals_OncePerWeek()
+    {
+        var g = await Group();
+        var super = api.ClientFor(api.SuperAdminEmail);
+        var pm = api.ClientFor(g.PmEmail);
+        var mentor = api.ClientFor(g.MentorEmail);
+        var manager = api.ClientFor(g.ManagerEmail);
+        var phone = "555" + Random.Shared.Next(1000000, 9999999);
+        var e164 = "+1" + phone;
+
+        // No number yet: the reminder can not be turned on; a number that is not one is refused.
+        Assert.Equal(HttpStatusCode.BadRequest, (await pm.PutAsJsonAsync("/api/mentorship/me/reminders", new { on = true })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await pm.PutAsJsonAsync("/api/mentorship/me/reminders", new { on = true, phone = "12" })).StatusCode);
+        var mine = await Payload(await pm.PutAsJsonAsync("/api/mentorship/me/reminders", new { on = true, phone }));
+        Assert.True((bool?)mine["whatsApp"]);
+        // Managers have no goals, so no reminders.
+        Assert.Equal(HttpStatusCode.BadRequest, (await manager.PutAsJsonAsync("/api/mentorship/me/reminders", new { on = true, phone })).StatusCode);
+
+        // The PM and the bishopric see it; the mentor does not.
+        var view = await Payload(await pm.GetAsync("/api/mentorship"));
+        Assert.True((bool?)view["remindersOn"]);
+        Assert.True((bool?)view["people"]!.AsArray().Single(p => (string?)p!["id"] == g.Pm)!["whatsApp"]);
+        var mentorView = await Payload(await mentor.GetAsync("/api/mentorship"));
+        Assert.Null(mentorView["people"]!.AsArray().Single(p => (string?)p!["id"] == g.Pm)!["whatsApp"]);
+
+        // No active goals: nothing is sent.
+        Assert.Equal("no-goals", (string?)await Payload(await super.PostAsync($"/api/mentorship/people/{g.Pm}/remind", null)));
+        Assert.Empty(api.WhatsApp.SentTo(e164));
+
+        await Payload(await mentor.PutAsJsonAsync($"/api/mentorship/goals/{api.NewProxy(ProxyIds.MentorshipGoal)}",
+            new { personId = g.Pm, title = "Leer el\nLibro de Mormón", category = "scripture" }));
+        await Payload(await mentor.PutAsJsonAsync($"/api/mentorship/goals/{api.NewProxy(ProxyIds.MentorshipGoal)}",
+            new { personId = g.Pm, title = "Ir al templo", category = "temple", status = "done" }));
+        // Only the bishopric sends one by hand.
+        Assert.Equal(HttpStatusCode.Forbidden, (await mentor.PostAsync($"/api/mentorship/people/{g.Pm}/remind", null)).StatusCode);
+        Assert.Equal("sent", (string?)await Payload(await super.PostAsync($"/api/mentorship/people/{g.Pm}/remind", null)));
+        var sent = Assert.Single(api.WhatsApp.SentTo(e164));
+        Assert.Equal(["Futuro", "1", "Leer el Libro de Mormón"], sent.Parameters);
+
+        // The job answers only the Worker's schedule, and does not remind the same week twice.
+        Assert.Equal(HttpStatusCode.NotFound, (await api.JobClient(key: false).PostAsync("/api/jobs/mentorship-reminders", null)).StatusCode);
+        var run = await api.JobClient().PostAsync("/api/jobs/mentorship-reminders", null);
+        Assert.Equal(HttpStatusCode.OK, run.StatusCode);
+        Assert.Single(api.WhatsApp.SentTo(e164));
+
+        // Turned off: the bishopric can not send it either.
+        await Payload(await pm.PutAsJsonAsync("/api/mentorship/me/reminders", new { on = false }));
+        Assert.Equal(HttpStatusCode.BadRequest, (await super.PostAsync($"/api/mentorship/people/{g.Pm}/remind", null)).StatusCode);
+    }
 }
