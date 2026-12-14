@@ -7,6 +7,8 @@
 //   speakers  talk and prayer suggestions (GET /api/talks/suggestions); admins only
 //   appts   the bishop's hours and appointment reasons (GET/PUT /api/appointment-schedule, /api/appointment-reasons); SuperAdmin and Admin only
 //   goals   the signed-in person's own goals, which the bishop shares with their email (GET /api/my-goals); anyone signed in
+//   mentorship  the Missionary Mentorship Program (GET /api/mentorship, people, goals, posts); the bishopric and the
+//             mission leader in the Mentoría tab. The participants' own app is /pmm (pmm.js), which calls the API itself.
 //   calendar  the ward calendar (GET /api/calendar for everyone, Members get approved events only; PUT/DELETE
 //             /api/calendar/{id} and series changes for SuperAdmin, Admin and Leader; only a SuperAdmin approves)
 //   access  the access list (GET/PUT /api/app-users, DELETE /api/app-users/{email}, POST .../invite); SuperAdmins (the bishopric) only
@@ -66,6 +68,8 @@
             ownAppointments: !!p.ownAppointments,
             // Reads the bishop's private notes (YSA.AppUsers.CanReadNotes).
             notes: role === 'superadmin' && !!p.notes,
+            // Sees the Mentoría tab: the bishopric, and the mission leader (YSA.AppUsers.CanSeeMentorship), read only.
+            mentorship: !!p.mentorship,
             // The role as the API names it (SuperAdmin, Admin, Leader, Member, None), for the header.
             apiRole: String(p.role || ''),
           }
@@ -227,6 +231,9 @@
     get notes() {
       return !!(me && me.notes);
     },
+    get mentorship() {
+      return !!(me && me.mentorship);
+    },
     get apiRole() {
       return (me && me.apiRole) || '';
     },
@@ -323,6 +330,18 @@
     },
   };
 
+  // The Missionary Mentorship Program, as the Mentoría tab uses it. The API gives each person only their part.
+  const mentorship = {
+    // {me: {role, personId, name, canManage, canPost}, people, goals (with checkIns), posts}
+    get: async () => (await call('GET', '/api/mentorship')) || { me: { role: 'none' }, people: [], goals: [], posts: [] },
+    savePerson: (doc) => call('PUT', '/api/mentorship/people/' + encodeURIComponent(doc.id), JSON.stringify(doc)),
+    removePerson: (id) => call('DELETE', '/api/mentorship/people/' + encodeURIComponent(id), null, { 'X-Requested-With': 'ysa14' }),
+    // 'sent', 'exists' (they already have a password) or 'failed'.
+    invite: (id) => call('POST', '/api/mentorship/people/' + encodeURIComponent(id) + '/invite', null, { 'X-Requested-With': 'ysa14' }),
+    // The roster, to enroll a member (the bishopric and leaders may read it).
+    members: async () => ((await call('GET', '/api/members')) || []).map(clean),
+  };
+
   window.claude = {
     use: async (name) => {
       await ready;
@@ -336,6 +355,7 @@
       if (name === 'catalog') return catalog;
       if (name === 'goals') return goals;
       if (name === 'calendar') return calendar;
+      if (name === 'mentorship') return me.mentorship ? mentorship : null;
       if (name === 'appts') return me.appointments ? appts : null;
       return null;
     },

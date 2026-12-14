@@ -84,6 +84,18 @@ public sealed class PhotosFacade(IUnitOfWork uow, ICurrentUser user) : IPhotosFa
             // A flyer: the events that show it lose it.
             var events = await uow.CalendarEvents.Query(asNoTracking: false).Where(e => e.FlyerPhotoId == photo.PhotoID).ToListAsync(cancellationToken);
             foreach (var e in events) e.FlyerPhotoId = null;
+            // A mentorship post's picture: the post keeps its text. A post that only had the picture goes away (with a
+            // note in its body, since CK_MentorshipPosts_Content wants something left).
+            var posts = await uow.MentorshipPosts.Query(asNoTracking: false).Where(p => p.PhotoId == photo.PhotoID).ToListAsync(cancellationToken);
+            foreach (var p in posts)
+            {
+                if (p.Body is null && p.LinkUrl is null && p.ScriptureRef is null)
+                {
+                    p.Body = "(imagen eliminada)";
+                    p.IsActive = false;
+                }
+                p.PhotoId = null;
+            }
             uow.Photos.Remove(photo);
             await uow.SaveChangesAsync(cancellationToken);
             return envelope.Succeed(true);

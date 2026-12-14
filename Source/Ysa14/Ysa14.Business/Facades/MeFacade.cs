@@ -25,6 +25,7 @@ public sealed class MeFacade(IUnitOfWork uow, ICurrentUser user) : IMeFacade
         {
             // Every email that signs in gets a YSA.AppUsers row. Someone not on the list yet gets an inactive one, so the
             // bishopric sees them under "Asked for access" in the Access screen and can let them in with one click.
+            var mentorship = user.IsSuperAdmin;
             if (!string.IsNullOrEmpty(user.Email))
             {
                 var row = await uow.AppUsers.Query(asNoTracking: false).FirstOrDefaultAsync(u => u.Email == user.Email, cancellationToken);
@@ -48,6 +49,9 @@ public sealed class MeFacade(IUnitOfWork uow, ICurrentUser user) : IMeFacade
                     await uow.SaveChangesAsync(cancellationToken);
                 }
             }
-            return envelope.Succeed(new MeDto(user.Email, user.Role, user.CanReadNotes, user.AppointmentHost, user.SeesOnlyOwnAppointments));
+            // The mission leader sees the Mentoría tab (read only) while they are on the list.
+            if (!mentorship && user.Role != Roles.None && !string.IsNullOrEmpty(user.Email))
+                mentorship = await uow.AppUsers.Query().AnyAsync(u => u.Email == user.Email && u.IsActive && u.CanSeeMentorship, cancellationToken);
+            return envelope.Succeed(new MeDto(user.Email, user.Role, user.CanReadNotes, user.AppointmentHost, user.SeesOnlyOwnAppointments, mentorship));
         });
 }

@@ -120,7 +120,8 @@ public sealed record StaticCurrentUser(string Email, string Role, Guid? UserKey,
 /// <param name="Notes">May read the bishop's private notes.</param>
 /// <param name="Host">counselor1 or counselor2 when the person receives appointments.</param>
 /// <param name="OwnAppointments">Sees only their own appointments (a counselor).</param>
-public sealed record MeDto(string Email, string Role, bool Notes = false, string? Host = null, bool OwnAppointments = false);
+/// <param name="Mentorship">Sees the Mentoría tab: the bishopric (SuperAdmin) and the mission leader (YSA.AppUsers.CanSeeMentorship).</param>
+public sealed record MeDto(string Email, string Role, bool Notes = false, string? Host = null, bool OwnAppointments = false, bool Mentorship = false);
 
 /// <summary>An AppUsers lookup result. <paramref name="Listed"/>: the email has an active YSA.AppUsers row. <paramref name="Notes"/>: YSA.AppUsers.CanReadNotes.</summary>
 public sealed record AppUserAccess(string Role, Guid? UserKey, bool Listed = false, bool Notes = false, string? Host = null);

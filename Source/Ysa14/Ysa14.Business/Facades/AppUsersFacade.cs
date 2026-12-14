@@ -31,6 +31,11 @@ public sealed class AppUserDoc
     /// </summary>
     public string? Host { get; set; }
     /// <summary>
+    /// Sees the Mentoría tab, read only (YSA.AppUsers.CanSeeMentorship): the ward mission leader. Unchanged when null.
+    /// The bishopric (SuperAdmin) sees it anyway.
+    /// </summary>
+    public bool? Mentorship { get; set; }
+    /// <summary>
     /// Answer only: what happened to the sign-in invitation this save sent (NOAH identity server): sent, exists (they
     /// already had a password and can sign in), failed, or null when none was sent.
     /// </summary>
@@ -76,6 +81,7 @@ public sealed class AppUsersFacade(IUnitOfWork uow, ICurrentUser user, IMemoryCa
         LastSignIn = u.LastSignInDate?.ToUnixTimeMilliseconds(),
         Notes = u.CanReadNotes,
         Host = u.AppointmentHost ?? "",
+        Mentorship = u.CanSeeMentorship,
     };
 
     public Task<DSMEnvelope<List<AppUserDoc>>> ListAsync(CancellationToken cancellationToken = default) =>
@@ -142,6 +148,7 @@ public sealed class AppUsersFacade(IUnitOfWork uow, ICurrentUser user, IMemoryCa
             foreach (var other in others) other.AppointmentHost = null;
             if (others.Count > 0) await uow.SaveChangesAsync(cancellationToken);
             row.AppointmentHost = host;
+            if (doc.Mentorship is { } m) row.CanSeeMentorship = m;
             await uow.SaveChangesAsync(cancellationToken);
             cache.Remove("ysa14-access:" + email);
             foreach (var other in others) cache.Remove("ysa14-access:" + other.Email);

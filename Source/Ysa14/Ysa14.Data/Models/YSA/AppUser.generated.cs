@@ -53,6 +53,9 @@ public partial class AppUser : HistoricalEntity
 	[Column("AppointmentHost", TypeName="varchar")]
 	public virtual string? AppointmentHost { get; set; }
 
+	[Column("CanSeeMentorship", TypeName="bit"), Required]
+	public virtual bool CanSeeMentorship { get; set; }
+
 	#endregion Columns
 
 

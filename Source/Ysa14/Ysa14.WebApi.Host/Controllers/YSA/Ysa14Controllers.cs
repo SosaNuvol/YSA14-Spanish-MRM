@@ -394,6 +394,81 @@ public class CalendarController(ICalendarFacade facade, ILogger<CalendarControll
         RespondAsync(nameof(CalendarController), () => facade.DeleteSeriesAsync(series, from, ct));
 }
 
+/// <summary>
+/// The Missionary Mentorship Program (PMM): the PMM app (/pmm) and the Mentoría tab. Anyone signed in may call it,
+/// including people who are not on the access list (external managers from Llamados a Servir and potential missionaries
+/// who are not on it): the facade gives each person only their part of the program, and only the bishopric enrolls.
+/// </summary>
+[Authorize(Policy = Policies.Authenticated)]
+[Route("api/mentorship")]
+public class MentorshipController(IMentorshipFacade facade, ILogger<MentorshipController> logger) : BaseApiController(logger)
+{
+    /// <summary>Who is asking and everything they may see: people, goals with check-ins, and their groups' posts.</summary>
+    [HttpGet]
+    public Task<IActionResult> Get(CancellationToken ct) =>
+        RespondAsync(nameof(MentorshipController), () => facade.GetAsync(ct));
+
+    /// <summary>Enroll or change a person (bishopric).</summary>
+    [HttpPut("people/{id}")]
+    public Task<IActionResult> SavePerson(string id, [FromBody] MentorshipPersonDoc body, CancellationToken ct) =>
+        RespondAsync(nameof(MentorshipController), () => facade.SavePersonAsync(id, body, ct));
+
+    /// <summary>Take a person out of the program (bishopric).</summary>
+    [HttpDelete("people/{id}")]
+    public Task<IActionResult> RemovePerson(string id, CancellationToken ct) =>
+        RespondAsync(nameof(MentorshipController), () => facade.RemovePersonAsync(id, ct));
+
+    /// <summary>Send the sign-in invitation to the person's email (bishopric).</summary>
+    [HttpPost("people/{id}/invite")]
+    public Task<IActionResult> InvitePerson(string id, CancellationToken ct) =>
+        RespondAsync(nameof(MentorshipController), () => facade.InvitePersonAsync(id, ct));
+
+    [HttpPut("goals/{id}")]
+    public Task<IActionResult> SaveGoal(string id, [FromBody] MentorshipGoalDoc body, CancellationToken ct) =>
+        RespondAsync(nameof(MentorshipController), () => facade.SaveGoalAsync(id, body, ct));
+
+    [HttpDelete("goals/{id}")]
+    public Task<IActionResult> DeleteGoal(string id, CancellationToken ct) =>
+        RespondAsync(nameof(MentorshipController), () => facade.DeleteGoalAsync(id, ct));
+
+    /// <summary>A check-in on a goal (how it went), optionally marking it done.</summary>
+    [HttpPost("goals/{id}/checkins")]
+    public Task<IActionResult> CheckIn(string id, [FromBody] MentorshipCheckInDoc body, CancellationToken ct) =>
+        RespondAsync(nameof(MentorshipController), () => facade.CheckInAsync(id, body, ct));
+
+    [HttpPut("posts/{id}")]
+    public Task<IActionResult> SavePost(string id, [FromBody] MentorshipPostDoc body, CancellationToken ct) =>
+        RespondAsync(nameof(MentorshipController), () => facade.SavePostAsync(id, body, ct));
+
+    [HttpDelete("posts/{id}")]
+    public Task<IActionResult> DeletePost(string id, CancellationToken ct) =>
+        RespondAsync(nameof(MentorshipController), () => facade.DeletePostAsync(id, ct));
+
+    /// <summary>Upload a picture for a post: the raw image bytes as the body, with its image Content-Type.</summary>
+    [HttpPost("photos")]
+    [RequestSizeLimit(PhotosFacade.MaxBytes + 1024)]
+    public async Task<IActionResult> UploadPhoto(CancellationToken ct)
+    {
+        using var buffer = new MemoryStream();
+        await Request.Body.CopyToAsync(buffer, ct);
+        var bytes = buffer.ToArray();
+        return await RespondAsync(nameof(MentorshipController), () => facade.UploadPhotoAsync(bytes, Request.ContentType, ct));
+    }
+
+    /// <summary>A post's picture (not an envelope), for whoever sees the post.</summary>
+    [HttpGet("photos/{id}")]
+    [Produces("image/jpeg", "image/png", "image/webp", "image/gif")]
+    public async Task<IActionResult> GetPhoto(string id, CancellationToken ct)
+    {
+        var result = await facade.GetPhotoAsync(id, ct);
+        if (!result.IsSuccessful() || result.Value is null) return NotFound();
+        Response.Headers.CacheControl = "private, max-age=86400";
+        Response.Headers.ETag = "\"" + result.Value.Sha256 + "\"";
+        Response.Headers["X-Content-Type-Options"] = "nosniff";
+        return File(result.Value.Content, result.Value.ContentType);
+    }
+}
+
 /// <summary>Who may use the app and with which role (YSA.AppUsers). SuperAdmins (the bishopric) only.</summary>
 [Authorize(Policy = Policies.SuperAdmin)]
 [Route("api/app-users")]

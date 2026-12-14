@@ -46,6 +46,8 @@
       host: 'Recibe citas',
       hosts: { '': 'No recibe citas', counselor1: 'Primer consejero', counselor2: 'Segundo consejero' },
       hostHelp: 'Recibe citas: el primer y el segundo consejero. Los secretarios pueden asignarles citas, y cada consejero ve solo las suyas en la pestaña Citas.',
+      mentorship: 'Líder misional (ve Mentoría)',
+      mentorshipHelp: 'Líder misional (ve Mentoría): ve la pestaña Mentoría (el programa de mentoría misional) sin poder cambiarla. El obispado la ve siempre.',
       notesHelp: 'Notas del obispo: lee y escribe las notas privadas sobre los miembros y sus citas. Solo quien ya tiene este acceso puede darlo o quitarlo, y solo a alguien del obispado.',
       invite: 'Enviar invitación',
       inviteAll: 'Invitar a todos',
@@ -99,6 +101,8 @@
       host: 'Takes appointments',
       hosts: { '': 'No appointments', counselor1: 'First counselor', counselor2: 'Second counselor' },
       hostHelp: 'Takes appointments: the first and second counselors. The clerks can give them appointments, and each counselor sees only their own in the Citas tab.',
+      mentorship: 'Mission leader (sees Mentorship)',
+      mentorshipHelp: 'Mission leader (sees Mentorship): sees the Mentoría tab (the missionary mentorship program) without changing it. The bishopric always sees it.',
       notesHelp: "Bishop's notes: reads and writes the private notes about members and their appointments. Only someone who already has this access can give it or take it away, and only to someone in the bishopric.",
       invite: 'Send invitation',
       inviteAll: 'Invite everyone',
@@ -243,6 +247,11 @@
       u.active && HOST_ROLES.includes(u.role)
         ? `<select data-acc-host="${esc(u.email)}" aria-label="${esc(t.host)}">${HOSTS.map((k) => `<option value="${k}"${k === (u.host || '') ? ' selected' : ''}>${esc(t.hosts[k])}</option>`).join('')}</select>`
         : '';
+    // The ward mission leader: sees the Mentoría tab read only (the bishopric sees it anyway).
+    const mentorship =
+      u.active && u.role !== 'SuperAdmin'
+        ? `<label class="small"><input type="checkbox" data-acc-mentorship="${esc(u.email)}"${u.mentorship ? ' checked' : ''}> ${esc(t.mentorship)}</label>`
+        : '';
     let actions;
     if (!u.active) {
       actions = `${roleSelect(u.role || 'Member', `data-acc-role-new="${esc(u.email)}" aria-label="${esc(t.role)}"`)}
@@ -260,7 +269,7 @@
     }
     return `<div class="card acc-row">
       <div class="acc-who"><b>${esc(name)}</b>${u.displayName ? `<span class="mut small">${esc(u.email)}</span>` : ''}<span class="mut small">${seen}</span></div>
-      <div class="acc-acts">${host}${notes}${actions}</div>
+      <div class="acc-acts">${host}${notes}${mentorship}${actions}</div>
     </div>`;
   }
 
@@ -312,7 +321,7 @@
     </style>
     <div class="bar"><h2>${esc(t.title)}</h2></div>
     <p class="mut">${esc(t.help)}</p>
-    <ul class="small mut acc-role-help">${ROLES.map((k) => `<li><b>${esc(t.roles[k][0])}</b>: ${esc(t.roles[k][1])}</li>`).join('')}<li>${esc(t.hostHelp)}</li><li>${esc(t.notesHelp)}</li></ul>
+    <ul class="small mut acc-role-help">${ROLES.map((k) => `<li><b>${esc(t.roles[k][0])}</b>: ${esc(t.roles[k][1])}</li>`).join('')}<li>${esc(t.hostHelp)}</li><li>${esc(t.notesHelp)}</li><li>${esc(t.mentorshipHelp)}</li></ul>
     <form class="sheet" id="acc-form" style="margin:16px 0" autocomplete="off">
       <b>${esc(t.add)}</b>
       <div class="acc-add">
@@ -390,6 +399,11 @@
     if (el && el.contains(s) && s.dataset.accNotes !== undefined) {
       const n = (rows || []).find((x) => x.email === s.dataset.accNotes);
       if (n) save({ email: n.email, displayName: n.displayName || null, role: n.role, active: true, notes: s.checked });
+      return;
+    }
+    if (el && el.contains(s) && s.dataset.accMentorship !== undefined) {
+      const m = (rows || []).find((x) => x.email === s.dataset.accMentorship);
+      if (m) save({ email: m.email, displayName: m.displayName || null, role: m.role, active: true, mentorship: s.checked });
       return;
     }
     if (el && el.contains(s) && s.dataset.accHost !== undefined) {
