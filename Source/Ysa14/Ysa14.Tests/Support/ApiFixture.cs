@@ -185,6 +185,9 @@ public class ApiFixture : WebApplicationFactory<Program>
                 DELETE FROM YSA.Appointments WHERE Proxy IN (SELECT Proxy FROM @p)
                     OR MemberId IN (SELECT MemberID FROM YSA.Members WHERE Proxy IN (SELECT Proxy FROM @p));
                 DELETE FROM YSA.SacramentPrograms WHERE Proxy IN (SELECT Proxy FROM @p);
+                -- A series' other dates get their proxies from the API: they go with the tracked first one.
+                DELETE FROM YSA.CalendarEvents WHERE Proxy IN (SELECT Proxy FROM @p)
+                    OR SeriesKey IN (SELECT SeriesKey FROM YSA.CalendarEvents WHERE SeriesKey IS NOT NULL AND Proxy IN (SELECT Proxy FROM @p));
                 DELETE FROM YSA.MissionaryCandidates WHERE Proxy IN (SELECT Proxy FROM @p);
                 DELETE FROM YSA.NewConverts WHERE Proxy IN (SELECT Proxy FROM @p);
                 DELETE FROM YSA.Members WHERE Proxy IN (SELECT Proxy FROM @p);

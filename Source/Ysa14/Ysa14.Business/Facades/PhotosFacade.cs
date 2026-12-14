@@ -10,16 +10,16 @@ using Ysa14.DataAccess;
 
 namespace Ysa14.Business.Facades;
 
-/// <summary>Member photos, stored in YSA.Photos as bytes with a SHA-256 hash.</summary>
+/// <summary>Member photos and event flyers, stored in YSA.Photos as bytes with a SHA-256 hash.</summary>
 public interface IPhotosFacade
 {
     /// <summary>Store a photo (admins only). The browser resizes it to about 480px first.</summary>
     Task<DSMEnvelope<PhotoDto>> UploadAsync(byte[] content, string? contentType, CancellationToken cancellationToken = default);
 
-    /// <summary>A photo's bytes. Members can only fetch photos shown in the ward directory.</summary>
+    /// <summary>A photo's bytes. Members can only fetch photos shown in the ward directory and flyers of approved events.</summary>
     Task<DSMEnvelope<PhotoContent>> GetAsync(string id, CancellationToken cancellationToken = default);
 
-    /// <summary>Remove a photo (admins only): unlinks it from its member and deletes the bytes.</summary>
+    /// <summary>Remove a photo (admins only): unlinks it from its member (or the events it is the flyer of) and deletes the bytes.</summary>
     Task<DSMEnvelope<bool>> DeleteAsync(string id, CancellationToken cancellationToken = default);
 }
 
@@ -60,7 +60,10 @@ public sealed class PhotosFacade(IUnitOfWork uow, ICurrentUser user) : IPhotosFa
         FacadeKit.Run<PhotoContent>(nameof(PhotosFacade), async envelope =>
         {
             if (!ProxyIds.IsValid(id, ProxyIds.Photo)) return envelope.NotFound("Photo");
-            if (!user.IsAdmin && !await uow.Directory.AnyAsync(d => d.PhotoProxy == id, cancellationToken))
+            // Members get photos shown in the directory, and the flyers of approved events on the calendar.
+            if (!user.IsAdmin && !await uow.Directory.AnyAsync(d => d.PhotoProxy == id, cancellationToken)
+                && !await uow.Photos.Query().AnyAsync(p => p.Proxy == id && uow.CalendarEvents.Query()
+                    .Any(e => e.FlyerPhotoId == p.PhotoID && e.IsActive && e.Status == CalendarFacade.Approved), cancellationToken))
                 return envelope.NotFound("Photo");
 
             var photo = await uow.Photos.Query().Where(p => p.Proxy == id && p.IsActive)
@@ -78,6 +81,9 @@ public sealed class PhotosFacade(IUnitOfWork uow, ICurrentUser user) : IPhotosFa
             // Nothing else points at a photo, so once its member is unlinked the row (and its bytes) can go.
             var holders = await uow.Members.Query(asNoTracking: false).Where(m => m.PhotoId == photo.PhotoID).ToListAsync(cancellationToken);
             foreach (var m in holders) m.PhotoId = null;
+            // A flyer: the events that show it lose it.
+            var events = await uow.CalendarEvents.Query(asNoTracking: false).Where(e => e.FlyerPhotoId == photo.PhotoID).ToListAsync(cancellationToken);
+            foreach (var e in events) e.FlyerPhotoId = null;
             uow.Photos.Remove(photo);
             await uow.SaveChangesAsync(cancellationToken);
             return envelope.Succeed(true);
