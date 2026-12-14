@@ -21,6 +21,10 @@ deployed**.
 | `YSAP` | `YSA.Appointments` | `20261207_2300_AddYSA_Appointments` |
 | `YSMN` | `YSA.MemberNotes` | `20261208_1500_AddYSA_MemberNotes` |
 | `YSCE` | `YSA.CalendarEvents` | `20261213_2100_AddYSA_CalendarEvents` |
+| `YSMP` | `YSA.MentorshipPeople` | `20261214_1500_AddYSA_Mentorship` |
+| `YSMG` | `YSA.MentorshipGoals` | `20261214_1500_AddYSA_Mentorship` |
+| `YSMK` | `YSA.MentorshipCheckIns` | `20261214_1500_AddYSA_Mentorship` |
+| `YSMS` | `YSA.MentorshipPosts` | `20261214_1500_AddYSA_Mentorship` |
 
 No proxy: `YSA.AppUsers` (internal; looked up by email), `YSA.Organizations` (addressed by `Code`),
 `YSA.AgendaItems` and `YSA.AgendaActions` (children, addressed through their agenda),

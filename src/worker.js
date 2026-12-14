@@ -8,6 +8,9 @@
 //                 show the ward's image and tagline. A visitor who is already signed in goes straight to /app.
 //   /bienvenidos  the same welcome page.
 //   /app          the bishopric tool (public/index.html). Needs a sign-in (NOAH, or Cloudflare Access before it).
+//   /pmm          the Missionary Mentorship Program's own app (public/pmm.html) for mentors, potential missionaries and
+//                 the external managers from Llamados a Servir. Needs a sign-in, like /app; it is installable on its
+//                 own (pmm.webmanifest, scope /pmm). Its data comes only from /api/mentorship.
 //   /auth/*       NOAH sign-in: /auth/login, /auth/callback, and /auth/logout ("Salir": this browser only).
 //   /cita         the public page where members ask for an appointment with the bishop (public/cita.html), no sign-in.
 //   /cita/api/*   its few calls, which this Worker forwards to the API's /api/public/citas with the Access service
@@ -38,6 +41,7 @@ export default {
     if (url.pathname.startsWith('/_blob/')) return new Response('Not found', { status: 404 });
     if (url.pathname === '/') return welcome(req, url, env);
     if (url.pathname === '/app' || url.pathname === '/app/') return appPage(req, url, env);
+    if (url.pathname === '/pmm' || url.pathname === '/pmm/') return pmmPage(req, url, env);
     if (url.pathname.startsWith('/cita/api/') || url.pathname === '/cita/api') return citaApi(req, url, env);
     if (url.pathname === '/cita' || url.pathname === '/cita/') return citaPage(req, url, env);
     return env.ASSETS.fetch(req);
@@ -72,6 +76,24 @@ async function appPage(req, url, env) {
   const res = await env.ASSETS.fetch(new Request(new URL('/', url), req));
   const out = new Headers(res.headers);
   out.set('Cache-Control', 'no-store');
+  for (const c of setCookies) out.append('Set-Cookie', c);
+  return new Response(res.body, { status: res.status, headers: out });
+}
+
+// The PMM app: public/pmm.html, which the assets binding serves at /pmm. Like /app, it needs a session first.
+async function pmmPage(req, url, env) {
+  if (url.pathname === '/pmm/') return new Response(null, { status: 301, headers: { Location: '/pmm' } });
+  let setCookies = [];
+  if (noahEnabled(env)) {
+    const session = await currentSession(req, env);
+    if (session.error) return new Response('El servidor de identidad no responde. Inténtalo en un momento.', { status: 503, headers: { 'Cache-Control': 'no-store' } });
+    if (!session.accessToken) return redirectWith(loginUrl('/pmm'), session.setCookies);
+    setCookies = session.setCookies;
+  }
+  const res = await env.ASSETS.fetch(new Request(new URL('/pmm', url), req));
+  const out = new Headers(res.headers);
+  out.set('Cache-Control', 'no-store');
+  out.set('X-Robots-Tag', 'noindex');
   for (const c of setCookies) out.append('Set-Cookie', c);
   return new Response(res.body, { status: res.status, headers: out });
 }

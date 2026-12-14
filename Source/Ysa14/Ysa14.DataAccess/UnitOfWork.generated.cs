@@ -40,6 +40,10 @@ public partial class UnitOfWork : IUnitOfWork
     private ICalendarEventRepository? _calendarEvents;
     private ICallingNodeRepository? _callingNodes;
     private ICallingRepository? _callings;
+    private IMentorshipPersonRepository? _mentorshipPeople;
+    private IMentorshipGoalRepository? _mentorshipGoals;
+    private IMentorshipCheckInRepository? _mentorshipCheckIns;
+    private IMentorshipPostRepository? _mentorshipPosts;
     private IMemberRepository? _members;
     private IMemberNoteRepository? _memberNotes;
     private IMissionaryCandidateRepository? _missionaryCandidates;
@@ -91,6 +95,18 @@ public partial class UnitOfWork : IUnitOfWork
 
     /// <inheritdoc />
     public ICallingRepository Callings => _callings ??= new CallingRepository(_context);
+
+    /// <inheritdoc />
+    public IMentorshipPersonRepository MentorshipPeople => _mentorshipPeople ??= new MentorshipPersonRepository(_context);
+
+    /// <inheritdoc />
+    public IMentorshipGoalRepository MentorshipGoals => _mentorshipGoals ??= new MentorshipGoalRepository(_context);
+
+    /// <inheritdoc />
+    public IMentorshipCheckInRepository MentorshipCheckIns => _mentorshipCheckIns ??= new MentorshipCheckInRepository(_context);
+
+    /// <inheritdoc />
+    public IMentorshipPostRepository MentorshipPosts => _mentorshipPosts ??= new MentorshipPostRepository(_context);
 
     /// <inheritdoc />
     public IMemberRepository Members => _members ??= new MemberRepository(_context);

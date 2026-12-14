@@ -20,6 +20,10 @@ public static partial class ProxyIds
     public const string Appointment = "YSAP";
     public const string MemberNote = "YSMN";
     public const string CalendarEvent = "YSCE";
+    public const string MentorshipPerson = "YSMP";
+    public const string MentorshipGoal = "YSMG";
+    public const string MentorshipCheckIn = "YSMK";
+    public const string MentorshipPost = "YSMS";
 
     [GeneratedRegex(@"^(?<prefix>YS[A-Z]{2}):(?<part>P\d{3}):(?<guid>[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$")]
     private static partial Regex ProxyPattern();

@@ -49,6 +49,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ITalkTopicsFacade, TalkTopicsFacade>();
         services.AddScoped<IProgramsFacade, ProgramsFacade>();
         services.AddScoped<ICalendarFacade, CalendarFacade>();
+        services.AddScoped<IMentorshipFacade, MentorshipFacade>();
         services.AddScoped<ICatalogFacade, CatalogFacade>();
         services.AddScoped<IAppointmentsFacade, AppointmentsFacade>();
         services.AddScoped<IMemberNotesFacade, MemberNotesFacade>();

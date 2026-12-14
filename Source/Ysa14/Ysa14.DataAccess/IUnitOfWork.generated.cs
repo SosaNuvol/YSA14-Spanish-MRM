@@ -81,6 +81,26 @@ public partial interface IUnitOfWork : IDisposable
     ICallingRepository Callings { get; }
 
     /// <summary>
+    /// Gets the MentorshipPerson repository.
+    /// </summary>
+    IMentorshipPersonRepository MentorshipPeople { get; }
+
+    /// <summary>
+    /// Gets the MentorshipGoal repository.
+    /// </summary>
+    IMentorshipGoalRepository MentorshipGoals { get; }
+
+    /// <summary>
+    /// Gets the MentorshipCheckIn repository.
+    /// </summary>
+    IMentorshipCheckInRepository MentorshipCheckIns { get; }
+
+    /// <summary>
+    /// Gets the MentorshipPost repository.
+    /// </summary>
+    IMentorshipPostRepository MentorshipPosts { get; }
+
+    /// <summary>
     /// Gets the Member repository.
     /// </summary>
     IMemberRepository Members { get; }

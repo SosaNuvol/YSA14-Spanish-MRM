@@ -82,6 +82,26 @@ public partial class Ysa14DbContext
         public virtual DbSet<Calling> Callings { get; set; }
 
         /// <summary>
+        /// Gets or sets the MentorshipPeople DbSet.
+        /// </summary>
+        public virtual DbSet<MentorshipPerson> MentorshipPeople { get; set; }
+
+        /// <summary>
+        /// Gets or sets the MentorshipGoals DbSet.
+        /// </summary>
+        public virtual DbSet<MentorshipGoal> MentorshipGoals { get; set; }
+
+        /// <summary>
+        /// Gets or sets the MentorshipCheckIns DbSet.
+        /// </summary>
+        public virtual DbSet<MentorshipCheckIn> MentorshipCheckIns { get; set; }
+
+        /// <summary>
+        /// Gets or sets the MentorshipPosts DbSet.
+        /// </summary>
+        public virtual DbSet<MentorshipPost> MentorshipPosts { get; set; }
+
+        /// <summary>
         /// Gets or sets the Members DbSet.
         /// </summary>
         public virtual DbSet<Member> Members { get; set; }

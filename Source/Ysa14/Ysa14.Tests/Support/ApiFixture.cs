@@ -188,6 +188,20 @@ public class ApiFixture : WebApplicationFactory<Program>
                 -- A series' other dates get their proxies from the API: they go with the tracked first one.
                 DELETE FROM YSA.CalendarEvents WHERE Proxy IN (SELECT Proxy FROM @p)
                     OR SeriesKey IN (SELECT SeriesKey FROM YSA.CalendarEvents WHERE SeriesKey IS NOT NULL AND Proxy IN (SELECT Proxy FROM @p));
+                -- The mentorship program: what hangs off a tracked person, goal or post, then the people. The board rows the
+                -- API made for tracked PMs go with them.
+                DELETE c FROM YSA.MentorshipCheckIns c JOIN YSA.MentorshipGoals g ON g.MentorshipGoalID = c.GoalId
+                    JOIN YSA.MentorshipPeople mp ON mp.MentorshipPersonID = g.PersonId
+                    WHERE c.Proxy IN (SELECT Proxy FROM @p) OR g.Proxy IN (SELECT Proxy FROM @p) OR mp.Proxy IN (SELECT Proxy FROM @p);
+                DELETE g FROM YSA.MentorshipGoals g JOIN YSA.MentorshipPeople mp ON mp.MentorshipPersonID = g.PersonId
+                    WHERE g.Proxy IN (SELECT Proxy FROM @p) OR mp.Proxy IN (SELECT Proxy FROM @p);
+                DELETE x FROM YSA.MentorshipPosts x JOIN YSA.MentorshipPeople mp ON mp.MentorshipPersonID = x.GroupMentorId
+                    WHERE x.Proxy IN (SELECT Proxy FROM @p) OR mp.Proxy IN (SELECT Proxy FROM @p);
+                INSERT INTO @p SELECT c.Proxy FROM YSA.MissionaryCandidates c
+                    JOIN YSA.MentorshipPeople mp ON mp.MissionaryCandidateId = c.MissionaryCandidateID
+                    WHERE mp.Proxy IN (SELECT Proxy FROM @p) AND c.Proxy NOT IN (SELECT Proxy FROM @p);
+                UPDATE YSA.MentorshipPeople SET MentorId = NULL, ManagerId = NULL, MissionaryCandidateId = NULL WHERE Proxy IN (SELECT Proxy FROM @p);
+                DELETE FROM YSA.MentorshipPeople WHERE Proxy IN (SELECT Proxy FROM @p);
                 DELETE FROM YSA.MissionaryCandidates WHERE Proxy IN (SELECT Proxy FROM @p);
                 DELETE FROM YSA.NewConverts WHERE Proxy IN (SELECT Proxy FROM @p);
                 DELETE FROM YSA.Members WHERE Proxy IN (SELECT Proxy FROM @p);
