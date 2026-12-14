@@ -16,6 +16,11 @@ directory = "./public"
 binding = "ASSETS"
 run_worker_first = ["/api/*", "/_blob/*", "/", "/app", "/app/*", "/pmm", "/pmm/", "/cita", "/cita/*", "/auth/*"]
 
+# The weekly WhatsApp goal reminders of the mentorship program (PMM): Mondays at 15:00 UTC, which is 8 AM in Denver in
+# winter and 9 AM in summer. The Worker's scheduled() calls the API's /api/jobs/mentorship-reminders (secret JOB_KEY).
+[triggers]
+crons = ["0 15 * * MON"]
+
 [vars]
 # The API's public hostname (IIS on QUADITMAPP001 through a Cloudflare Tunnel, in the same Access application
 # as ysa14.nuvol9.com). Not secret. For local work, override it in .dev.vars (API_ORIGIN=http://localhost:5094).
@@ -32,6 +37,8 @@ NOAH_TENANT_ID = "YS14:31774:13FF7ED3-FF6D-4129-B793-5D3D446F17D6"
 #   ACCESS_CLIENT_ID      a Cloudflare Access service token allowed by the API hostname's Access application
 #   ACCESS_CLIENT_SECRET  (Service Auth policy), so the Worker reaches the API for visitors who do not sign in
 #                         (and, with NOAH sign-in, for everyone: the person's NOAH token goes along as Bearer)
+# Secret for the scheduled jobs (the weekly WhatsApp reminders):
+#   JOB_KEY               the same value as the API's Jobs__Key (without it the schedule does nothing)
 # Secrets for NOAH sign-in:
 #   NOAH_CLIENT_SECRET    the ysa14-web client's secret (the identity server migration asks for the same value)
 #   SESSION_SECRET        32+ random characters that encrypt the session cookies (changing it signs everyone out)

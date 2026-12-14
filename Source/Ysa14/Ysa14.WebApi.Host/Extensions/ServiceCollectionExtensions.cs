@@ -57,6 +57,14 @@ public static class ServiceCollectionExtensions
         services.Configure<BookingOptions>(configuration.GetSection(BookingOptions.Section));
         services.AddScoped(sp => sp.GetRequiredService<Microsoft.Extensions.Options.IOptionsSnapshot<BookingOptions>>().Value);
         services.AddScoped<IPublicBookingFacade, PublicBookingFacade>();
+        // Weekly WhatsApp goal reminders (section "WhatsApp"; off until its token and number id are set) and the
+        // scheduled jobs' key (section "Jobs").
+        services.Configure<WhatsAppOptions>(configuration.GetSection(WhatsAppOptions.Section));
+        services.AddScoped(sp => sp.GetRequiredService<Microsoft.Extensions.Options.IOptionsSnapshot<WhatsAppOptions>>().Value);
+        services.AddHttpClient(nameof(Ysa14.WebApi.Host.Services.WhatsAppCloudSender), c => c.Timeout = TimeSpan.FromSeconds(20));
+        services.AddScoped<IWhatsAppSender, Ysa14.WebApi.Host.Services.WhatsAppCloudSender>();
+        services.AddScoped<MentorshipReminders>();
+        services.Configure<Ysa14.WebApi.Host.Filters.JobsOptions>(configuration.GetSection(Ysa14.WebApi.Host.Filters.JobsOptions.Section));
         return services;
     }
 
