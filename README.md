@@ -81,16 +81,16 @@ Until the API's WhatsApp settings are set, the switch does not show in the PMM a
 9. **Citas reminders (two more templates).** The green **Recordatorio por WhatsApp** in an appointment sends from the same number once its templates are approved. Create both as category **Utility**, language **Spanish (es)**:
    - `cita_recordatorio`, body:
 
-     > Hola, {{1}}. Te recordamos tu cita {{2}} el {{3}}. Si no puedes llegar, avísanos por favor para darle el espacio a alguien más. ¡Gracias! Secretaría del Barrio YSA 14
+     > Hola, {{1}}.<br><br>Te recordamos tu cita {{2}} el {{3}}<br><br>Si no puedes llegar, avísanos por favor para darle el espacio a alguien más. ¡Gracias!<br><br>Secretaría del Barrio YSA 14
 
      Sample values: `Ana`, `con el obispo`, `martes 15 de diciembre a las 7:45 p. m.`
    - `cita_recordatorio_metas` (the bishop's, with the member's goals), body:
 
-     > Hola, {{1}}. Te recordamos tu cita {{2}} el {{3}}. Tus metas: {{4}}. Si no puedes llegar, avísanos por favor para darle el espacio a alguien más. ¡Gracias! Secretaría del Barrio YSA 14
+     > Hola, {{1}}.<br><br>Te recordamos tu cita {{2}} el {{3}}<br><br>Tus metas: {{4}}<br><br>Si no puedes llegar, avísanos por favor para darle el espacio a alguien más. ¡Gracias!<br><br>Secretaría del Barrio YSA 14
 
      Sample values as above and `Leer el Libro de Mormón; Ir al templo`.
 
-   Other names: `WhatsApp__AppointmentTemplate` / `WhatsApp__AppointmentGoalsTemplate`. Until they are approved, the button tells why WhatsApp refused and turns into **Abrir en WhatsApp**, which opens `wa.me` as before.
+   (Blank lines between paragraphs; no period after {{3}}, which already ends in "p. m.".) Both were submitted for review on Dec 15, 2026. Other names: `WhatsApp__AppointmentTemplate` / `WhatsApp__AppointmentGoalsTemplate`. Until they are approved, the button tells why WhatsApp refused and turns into **Abrir en WhatsApp**, which opens `wa.me` as before.
 
 ### Texts to memorize
 
