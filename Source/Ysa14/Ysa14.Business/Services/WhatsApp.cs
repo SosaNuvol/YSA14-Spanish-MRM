@@ -29,7 +29,8 @@ public sealed class WhatsAppOptions
 
     /// <summary>
     /// The approved utility template for the weekly goal reminder. Its body has three variables: {{1}} the person's
-    /// first name, {{2}} how many active goals they have, {{3}} the goals' titles (README, "WhatsApp reminders").
+    /// first name, {{2}} how many goals they have, {{3}} the goals: the ones the bishop keeps for them in Citas
+    /// (YSA.MemberNotes, Kind goals) and their active goals in the program (README, "WhatsApp reminders").
     /// </summary>
     public string ReminderTemplate { get; set; } = "pmm_recordatorio_semanal";
 
@@ -73,7 +74,9 @@ public sealed class ReminderRunDoc
 }
 
 /// <summary>
-/// The weekly WhatsApp reminder of a person's active goals in the mentorship program. Only people who agreed
+/// The weekly WhatsApp reminder of a person's goals: the goals the bishop keeps for them in Citas (the Goals box,
+/// YSA.MemberNotes Kind goals, when the person is a ward member) and their active goals in the mentorship program.
+/// Only people who agreed
 /// (YSA.MentorshipPeople.WhatsAppReminders) get it, and at most one a week. Each attempt is recorded on the person
 /// (LastReminderAt, LastReminderResult) so the bishopric sees whether it reached them.
 /// </summary>
@@ -82,8 +85,11 @@ public sealed class MentorshipReminders(IUnitOfWork uow, IWhatsAppSender sender,
     /// <summary>A person reminded less than this long ago is not reminded again by the weekly run.</summary>
     public static readonly TimeSpan MinGap = TimeSpan.FromDays(6);
 
-    /// <summary>Titles of at most this many goals go in the message.</summary>
-    public const int MaxTitles = 3;
+    /// <summary>At most this many goals go in the message; the rest are counted ("y 2 más").</summary>
+    public const int MaxTitles = 6;
+
+    /// <summary>The goals variable is cut to this many characters (WhatsApp allows 1024 in the whole message).</summary>
+    public const int GoalsMax = 600;
 
     public const string Sent = "sent", NoPhone = "no-phone", NoGoals = "no-goals", Off = "off", FailedPrefix = "failed: ";
 
@@ -100,8 +106,8 @@ public sealed class MentorshipReminders(IUnitOfWork uow, IWhatsAppSender sender,
     }
 
     /// <summary>
-    /// The template's three body variables: first name, how many active goals, and their titles ("Leer el Libro de
-    /// Mormón; Ir al templo; y 2 más").
+    /// The template's three body variables: first name, how many goals, and the goals ("Leer el Libro de Mormón; Ir al
+    /// templo; y 2 más").
     /// </summary>
     public static IReadOnlyList<string> Parameters(string name, IReadOnlyList<string> goalTitles)
     {
@@ -110,7 +116,20 @@ public sealed class MentorshipReminders(IUnitOfWork uow, IWhatsAppSender sender,
         var shown = goalTitles.Take(MaxTitles).Select(t => Clean(t, 80)).Where(t => t.Length > 0).ToList();
         var titles = string.Join("; ", shown);
         if (goalTitles.Count > shown.Count) titles += $"; y {goalTitles.Count - shown.Count} más";
-        return [first, goalTitles.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), Clean(titles, 400)];
+        return [first, goalTitles.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), Clean(titles, GoalsMax)];
+    }
+
+    /// <summary>
+    /// The goals for the message: first the ones in the member's Citas Goals box (Markdown, one goal a line), then the
+    /// program goals' titles, without repeating one that is in both.
+    /// </summary>
+    public static IReadOnlyList<string> Goals(string? citasGoals, IEnumerable<string> programGoals)
+    {
+        var all = new List<string>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var g in AppointmentWhatsApp.GoalLines(citasGoals).Concat(programGoals.Select(t => Clean(t, 200))))
+            if (g.Length > 0 && seen.Add(Clean(g, 200))) all.Add(g);
+        return all;
     }
 
     /// <summary>The number to send to: the program's phone, else the member's.</summary>
@@ -136,10 +155,15 @@ public sealed class MentorshipReminders(IUnitOfWork uow, IWhatsAppSender sender,
     {
         var phone = PhoneOf(person, member);
         if (phone is null) return NoPhone;
-        var titles = await uow.MentorshipGoals.Query()
+        var program = await uow.MentorshipGoals.Query()
             .Where(g => g.IsActive && g.PersonId == person.MentorshipPersonID && g.Status == "active")
             .OrderBy(g => g.TargetDate == null).ThenBy(g => g.TargetDate).ThenBy(g => g.Title)
             .Select(g => g.Title).ToListAsync(ct);
+        // The member's own goals from Citas (the bishop's Goals box), sent only to the member's own phone.
+        var citas = person.MemberId is not { } memberId ? null
+            : await uow.MemberNotes.Query().Where(n => n.IsActive && n.Kind == "goals" && n.MemberId == memberId)
+                .Select(n => n.Body).FirstOrDefaultAsync(ct);
+        var titles = Goals(citas, program);
         if (titles.Count == 0) return NoGoals;
 
         var name = !string.IsNullOrWhiteSpace(person.PersonName) ? person.PersonName!
