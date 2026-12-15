@@ -7,6 +7,7 @@ using Ysa14.Business.Dsm;
 using Ysa14.Business.Helpers;
 using Ysa14.Business.Models;
 using Ysa14.Business.Security;
+using Ysa14.Business.Services;
 using Ysa14.Data.Models.YSA;
 using Ysa14.DataAccess;
 
@@ -119,6 +120,11 @@ public interface IAppointmentsFacade
     Task<DSMEnvelope<List<AppointmentHostDto>>> HostsAsync(CancellationToken cancellationToken = default);
     Task<DSMEnvelope<SavedDto>> SaveAsync(string id, AppointmentDoc doc, CancellationToken cancellationToken = default);
     Task<DSMEnvelope<bool>> DeleteAsync(string id, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Send the appointment's reminder now from the ward's WhatsApp number, without opening WhatsApp. The bishop may
+    /// add the member's goals. Whoever may change the appointment may send it.
+    /// </summary>
+    Task<DSMEnvelope<AppointmentWhatsAppResult>> SendWhatsAppAsync(string id, AppointmentWhatsAppDoc doc, CancellationToken cancellationToken = default);
 
     Task<DSMEnvelope<List<AppointmentReasonDto>>> ReasonsAsync(CancellationToken cancellationToken = default);
     Task<DSMEnvelope<bool>> SaveReasonAsync(string code, AppointmentReasonDoc doc, CancellationToken cancellationToken = default);
@@ -132,7 +138,8 @@ public interface IAppointmentsFacade
 }
 
 /// <inheritdoc />
-public sealed partial class AppointmentsFacade(IUnitOfWork uow, ICurrentUser user) : IAppointmentsFacade
+public sealed partial class AppointmentsFacade(IUnitOfWork uow, ICurrentUser user, IWhatsAppSender whatsApp, WhatsAppOptions whatsAppOptions)
+    : IAppointmentsFacade
 {
     public static readonly string[] Statuses = ["requested", "proposed", "scheduled", "done", "noshow", "cancelled", "declined"];
     /// <summary>Statuses that do not take the bishop's time.</summary>
@@ -323,6 +330,38 @@ public sealed partial class AppointmentsFacade(IUnitOfWork uow, ICurrentUser use
             row.IsActive = false;
             await uow.SaveChangesAsync(cancellationToken);
             return envelope.Succeed(true);
+        });
+
+    public Task<DSMEnvelope<AppointmentWhatsAppResult>> SendWhatsAppAsync(string id, AppointmentWhatsAppDoc doc, CancellationToken cancellationToken = default) =>
+        FacadeKit.Run<AppointmentWhatsAppResult>(nameof(AppointmentsFacade), async envelope =>
+        {
+            if (!user.CanSeeAppointments) return envelope.Forbidden();
+            var row = await uow.Appointments.Query().Include(a => a.HostUser).Include(a => a.Member)
+                .FirstOrDefaultAsync(a => a.Proxy == id && a.IsActive, cancellationToken);
+            if (row is null) return envelope.NotFound("Appointment");
+            if (user.SeesOnlyOwnAppointments && row.HostUser?.UserKey != user.UserKey) return envelope.NotFound("Appointment");
+            if (!whatsApp.Enabled) return envelope.Succeed(new AppointmentWhatsAppResult(MentorshipReminders.Off, false, null));
+
+            var phone = AppointmentWhatsApp.PhoneOf(row, row.Member);
+            if (phone is null) return envelope.Succeed(new AppointmentWhatsAppResult(MentorshipReminders.NoPhone, false, null));
+
+            // The goals are the bishop's to share: only when the bishop sends, and only the member's own.
+            string? goals = null;
+            if (doc.Goals && user.CanReadNotes && row.MemberId is { } memberId)
+            {
+                var body = await uow.MemberNotes.Query()
+                    .Where(n => n.IsActive && n.Kind == "goals" && n.MemberId == memberId)
+                    .Select(n => n.Body).FirstOrDefaultAsync(cancellationToken);
+                goals = AppointmentWhatsApp.Goals(body);
+                if (goals.Length == 0) goals = null;
+            }
+
+            var host = row.HostUser is { } h ? UserName(h.DisplayName, h.Email) : null;
+            var (template, parameters) = AppointmentWhatsApp.Message(whatsAppOptions, AppointmentWhatsApp.FirstName(row.Member, row.PersonName),
+                AppointmentWhatsApp.WithWhom(host), AppointmentWhatsApp.When(row.AppointmentDate, row.StartTime), goals);
+            var sent = await whatsApp.SendTemplateAsync(phone, template, whatsAppOptions.TemplateLanguage, parameters, cancellationToken);
+            var result = sent.Sent ? MentorshipReminders.Sent : MentorshipReminders.FailedPrefix + (sent.Error ?? "unknown");
+            return envelope.Succeed(new AppointmentWhatsAppResult(result, sent.Sent && goals is not null, AppointmentWhatsApp.Masked(phone)));
         });
 
     /// <summary>A person's name for the page: the display name, or the start of the email.</summary>

@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using NVL9.DSM.Core;
 using Ysa14.Business.Dsm;
 using Ysa14.Business.Security;
+using Ysa14.Business.Services;
 using Ysa14.Data.Models.YSA;
 using Ysa14.DataAccess;
 
@@ -18,7 +19,7 @@ public interface IMeFacade
 }
 
 /// <inheritdoc />
-public sealed class MeFacade(IUnitOfWork uow, ICurrentUser user) : IMeFacade
+public sealed class MeFacade(IUnitOfWork uow, ICurrentUser user, IWhatsAppSender whatsApp) : IMeFacade
 {
     public Task<DSMEnvelope<MeDto>> GetAsync(CancellationToken cancellationToken = default) =>
         FacadeKit.Run<MeDto>(nameof(MeFacade), async envelope =>
@@ -52,6 +53,8 @@ public sealed class MeFacade(IUnitOfWork uow, ICurrentUser user) : IMeFacade
             // The mission leader sees the Mentoría tab (read only) while they are on the list.
             if (!mentorship && user.Role != Roles.None && !string.IsNullOrEmpty(user.Email))
                 mentorship = await uow.AppUsers.Query().AnyAsync(u => u.Email == user.Email && u.IsActive && u.CanSeeMentorship, cancellationToken);
-            return envelope.Succeed(new MeDto(user.Email, user.Role, user.CanReadNotes, user.AppointmentHost, user.SeesOnlyOwnAppointments, mentorship));
+            return envelope.Succeed(new MeDto(user.Email, user.Role, user.CanReadNotes, user.AppointmentHost, user.SeesOnlyOwnAppointments, mentorship,
+                // Citas sends reminders straight from the ward's number when WhatsApp is set up on the API.
+                WhatsApp: whatsApp.Enabled && user.CanSeeAppointments));
         });
 }

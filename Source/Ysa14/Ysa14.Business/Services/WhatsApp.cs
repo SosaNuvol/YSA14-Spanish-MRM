@@ -33,7 +33,16 @@ public sealed class WhatsAppOptions
     /// </summary>
     public string ReminderTemplate { get; set; } = "pmm_recordatorio_semanal";
 
-    /// <summary>The template's language code, as approved in WhatsApp Manager.</summary>
+    /// <summary>
+    /// The approved utility template for an appointment reminder sent from Citas. Body variables: {{1}} first name,
+    /// {{2}} with whom ("con el obispo"), {{3}} day and time (README, "WhatsApp reminders").
+    /// </summary>
+    public string AppointmentTemplate { get; set; } = "cita_recordatorio";
+
+    /// <summary>The same reminder with the member's goals, sent by the bishop: {{4}} the goals, separated by "; ".</summary>
+    public string AppointmentGoalsTemplate { get; set; } = "cita_recordatorio_metas";
+
+    /// <summary>The templates' language code, as approved in WhatsApp Manager.</summary>
     public string TemplateLanguage { get; set; } = "es";
 
     public bool Enabled => !string.IsNullOrWhiteSpace(AccessToken) && !string.IsNullOrWhiteSpace(PhoneNumberId);
