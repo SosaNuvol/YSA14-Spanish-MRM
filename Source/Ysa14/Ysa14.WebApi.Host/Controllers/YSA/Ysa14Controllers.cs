@@ -268,6 +268,11 @@ public class AppointmentsController(IAppointmentsFacade facade, ILogger<Appointm
     public Task<IActionResult> Save(string id, [FromBody] AppointmentDoc body, CancellationToken ct) =>
         RespondAsync(nameof(AppointmentsController), () => facade.SaveAsync(id, body, ct));
 
+    /// <summary>Send the appointment's reminder now from the ward's WhatsApp number (the bishop may add the goals).</summary>
+    [HttpPost("{id}/whatsapp")]
+    public Task<IActionResult> SendWhatsApp(string id, [FromBody] AppointmentWhatsAppDoc? body, CancellationToken ct) =>
+        RespondAsync(nameof(AppointmentsController), () => facade.SendWhatsAppAsync(id, body ?? new AppointmentWhatsAppDoc(), ct));
+
     [HttpDelete("{id}")]
     public Task<IActionResult> Delete(string id, CancellationToken ct) =>
         RespondAsync(nameof(AppointmentsController), () => facade.DeleteAsync(id, ct));

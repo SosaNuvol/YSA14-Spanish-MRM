@@ -70,6 +70,8 @@
             notes: role === 'superadmin' && !!p.notes,
             // Sees the Mentoría tab: the bishopric, and the mission leader (YSA.AppUsers.CanSeeMentorship), read only.
             mentorship: !!p.mentorship,
+            // WhatsApp is set up on the API: Citas sends reminders from the ward's number instead of opening wa.me.
+            whatsApp: !!p.whatsApp,
             // The role as the API names it (SuperAdmin, Admin, Leader, Member, None), for the header.
             apiRole: String(p.role || ''),
           }
@@ -307,6 +309,12 @@
     saveWeekly: (weekday, h) => call('PUT', '/api/appointment-schedule/weekly/' + Number(weekday), JSON.stringify(h)),
     saveDay: (date, d) => call('PUT', '/api/appointment-schedule/days/' + encodeURIComponent(date), JSON.stringify(d)),
     deleteDay: (date) => call('DELETE', '/api/appointment-schedule/days/' + encodeURIComponent(date), null, { 'X-Requested-With': 'ysa14' }),
+    // Send the reminder from the ward's WhatsApp number now (goals: the bishop adds the member's goals).
+    // {result: 'sent' | 'no-phone' | 'off' | 'failed: ...', goals, to}
+    sendWhatsApp: (id, goals) => call('POST', '/api/appointments/' + encodeURIComponent(id) + '/whatsapp', JSON.stringify({ goals: !!goals })),
+    get whatsApp() {
+      return !!(me && me.whatsApp);
+    },
   };
 
   // The ward calendar: one row per occurrence; a recurring event is a series of occurrences sharing `series`.

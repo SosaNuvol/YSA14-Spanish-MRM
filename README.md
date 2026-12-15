@@ -78,6 +78,19 @@ Until the API's WhatsApp settings are set, the switch does not show in the PMM a
 6. **The API (IIS app pool variables, never in appsettings):** `WhatsApp__AccessToken` (the token), `WhatsApp__PhoneNumberId`, and `Jobs__Key` (a long random string). Restart the app pool.
 7. **The Worker:** `npx wrangler secret put JOB_KEY` with the same value as `Jobs__Key`, then `npx wrangler deploy` (that also registers the Monday cron).
 8. **Check:** turn it on for yourself in the PMM app with a goal in progress, then **Enviar recordatorio ahora** on your row in Mentoría. If WhatsApp refuses, the reason shows there (for example `(132001) Template name does not exist in the translation` while the template is not approved yet).
+9. **Citas reminders (two more templates).** The green **Recordatorio por WhatsApp** in an appointment sends from the same number once its templates are approved. Create both as category **Utility**, language **Spanish (es)**:
+   - `cita_recordatorio`, body:
+
+     > Hola, {{1}}. Te recordamos tu cita {{2}} el {{3}}. Si no puedes llegar, avísanos por favor para darle el espacio a alguien más. ¡Gracias! Secretaría del Barrio YSA 14
+
+     Sample values: `Ana`, `con el obispo`, `martes 15 de diciembre a las 7:45 p. m.`
+   - `cita_recordatorio_metas` (the bishop's, with the member's goals), body:
+
+     > Hola, {{1}}. Te recordamos tu cita {{2}} el {{3}}. Tus metas: {{4}}. Si no puedes llegar, avísanos por favor para darle el espacio a alguien más. ¡Gracias! Secretaría del Barrio YSA 14
+
+     Sample values as above and `Leer el Libro de Mormón; Ir al templo`.
+
+   Other names: `WhatsApp__AppointmentTemplate` / `WhatsApp__AppointmentGoalsTemplate`. Until they are approved, the button tells why WhatsApp refused and turns into **Abrir en WhatsApp**, which opens `wa.me` as before.
 
 ### Texts to memorize
 
@@ -102,7 +115,7 @@ Once confirmed, the speaker goes into that Sunday's **Programa** by themselves: 
 
 The **Citas** tab is for SuperAdmins and Admins only (the bishopric, clerks and secretaries; not Leaders, since the list says who meets the bishop and why), and for a counselor who receives appointments (only their own; see below). API: `/api/appointments` (`YSA.Appointments`, proxy `YSAP`), `/api/appointment-reasons` (`YSA.AppointmentReasons`) and `/api/appointment-schedule` (`YSA.AppointmentHours` and `YSA.AppointmentDays`), behind the `Appointments` policy (`Roles.AppointmentEditors`).
 
-- **Próximas**: the next weeks' appointment days, each with who comes, at what time, for how long and why, and the free time left. **+ Cita** books someone (a member from Miembros or any name), proposes the first free time and the reason's usual length, and warns when the time is outside the day's hours or overlaps someone. **Recordatorio por WhatsApp** saves and opens `wa.me` with the day and time in Spanish (never the reason). **Imprimir** prints the list for the bishop.
+- **Próximas**: the next weeks' appointment days, each with who comes, at what time, for how long and why, and the free time left. **+ Cita** books someone (a member from Miembros or any name), proposes the first free time and the reason's usual length, and warns when the time is outside the day's hours or overlaps someone. **Recordatorio por WhatsApp** saves and sends the day and time in Spanish (never the reason) straight from the ward's WhatsApp number through the Cloud API (`POST /api/appointments/{id}/whatsapp`, template `cita_recordatorio`), to the phone typed on the appointment or else the member's phone in Miembros, without opening WhatsApp. The bishop also sees **Incluir sus metas** when the member has goals: then the member's goals go with it, one line joined by "; " (template `cita_recordatorio_metas`); secretaries and counselors never send goals. If WhatsApp is not set up on the API, the number is missing or WhatsApp refuses it, the dialog says why and the button becomes **Abrir en WhatsApp**, which opens `wa.me` with the same message, as before. **Imprimir** prints the list for the bishop.
 - **☎ Confirmó**: the secretaries call each person before the appointment; when the person says they are coming, this button (on the cita in Próximas, or the box in the Citas dialog) marks it confirmed (`YSA.Appointments.ConfirmedAt`, `ConfirmedByUserId`). The bishop sees a green **✓ Confirmó** tag on the cita, in the printed list and in his notes; holding the mouse on the tag says who marked it and when. Changing the date or time takes the mark off, since the person confirmed the old time.
 - **Hno. / Hna.**: a small badge before each person's name (blue **Hno.** for a brother, pink **Hna.** for a sister) in Próximas, Solicitudes, Historial and the printed list, so the bishop knows who is coming. It comes from the member's gender in `YSA.Members.Gender` (filled by the roster import; `M`/`F`, `Male`/`Female`, `Masculino`/`Femenino` and `Hombre`/`Mujer` are understood). A member without it, or a name that is not on the roster, shows no badge; set it in the member's dialog in Miembros (**Hermano o hermana**).
 - **Horario**: the usual weekly hours (seeded: Sunday 11:00-13:00, Tuesday and Thursday 19:30-21:30) and one-day changes: other hours (Sunday from 10:00), an extra day, or no appointments that day. "Horario de este día" on a day does the same.
