@@ -64,13 +64,14 @@ public static partial class AppointmentWhatsApp
     /// The goals (Markdown, one or more lines) as one template variable: one goal a line, list marks and ** taken off,
     /// joined with "; ", at most <see cref="GoalsMax"/> characters. Empty when there are none.
     /// </summary>
-    public static string Goals(string? markdown)
-    {
-        var lines = (markdown ?? "").Split('\n')
-            .Select(l => LineMark().Replace(l, "").Replace("**", "").Replace("__", "").Trim().TrimEnd(';'))
-            .Where(l => l.Length > 0);
-        return MentorshipReminders.Clean(string.Join("; ", lines), GoalsMax);
-    }
+    public static string Goals(string? markdown) => MentorshipReminders.Clean(string.Join("; ", GoalLines(markdown)), GoalsMax);
+
+    /// <summary>The goals (Markdown) one goal a line, with list marks and ** taken off and empty lines left out.</summary>
+    public static IReadOnlyList<string> GoalLines(string? markdown) =>
+        (markdown ?? "").Split('\n')
+            .Select(l => LineMark().Replace(l, "").Replace("**", "").Replace("__", "").Trim().TrimEnd(';').Trim())
+            .Where(l => l.Length > 0)
+            .ToList();
 
     /// <summary>The template and its body variables, in order.</summary>
     public static (string Template, IReadOnlyList<string> Parameters) Message(WhatsAppOptions options, string firstName,

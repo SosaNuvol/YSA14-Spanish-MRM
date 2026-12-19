@@ -9,10 +9,22 @@ namespace Ysa14.Tests.Unit;
 public class MentorshipRemindersTests
 {
     [Fact]
-    public void Parameters_FirstName_Count_AndAtMostThreeTitles()
+    public void Parameters_FirstName_Count_AndAtMostSixGoals()
     {
-        var p = MentorshipReminders.Parameters("  Ana  María López ", ["Leer\nAlma 32", "Orar\tcada día", "Ir al templo", "Servir"]);
-        Assert.Equal(["Ana", "4", "Leer Alma 32; Orar cada día; Ir al templo; y 1 más"], p);
+        var p = MentorshipReminders.Parameters("  Ana  María López ",
+            ["Leer\nAlma 32", "Orar\tcada día", "Ir al templo", "Servir", "Ayunar", "Diezmo", "Seminario"]);
+        Assert.Equal(["Ana", "7", "Leer Alma 32; Orar cada día; Ir al templo; Servir; Ayunar; Diezmo; y 1 más"], p);
+    }
+
+    [Fact]
+    public void Goals_CitasGoalsBoxFirst_ThenProgramGoals_WithoutRepeats()
+    {
+        var citas = "- **Leer el BOM 15 minutos** todos los días\n\n2. Ir al templo;\n";
+        var goals = MentorshipReminders.Goals(citas, ["Ir al templo", "Preparar papeles"]);
+        Assert.Equal(["Leer el BOM 15 minutos todos los días", "Ir al templo", "Preparar papeles"], goals);
+        Assert.Equal(["Preparar papeles"], MentorshipReminders.Goals(null, ["Preparar papeles"]));
+        Assert.Equal(["Orar"], MentorshipReminders.Goals("* Orar", []));
+        Assert.Empty(MentorshipReminders.Goals("  \n ", []));
     }
 
     [Fact]
