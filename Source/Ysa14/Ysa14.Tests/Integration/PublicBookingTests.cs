@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
+using Ysa14.Business.Helpers;
 using Ysa14.Tests.Support;
 using Xunit;
 
@@ -161,5 +162,65 @@ public class PublicBookingTests(ApiFixture api) : IClassFixture<ApiFixture>
             api.TrackToken((string)(await Payload(await visitor.PostAsJsonAsync("/api/public/citas", new { name = "Tres Veces", phone, channel = "sms", reason = "tithing", date, time })))["token"]!);
         var e = await Errors(await visitor.PostAsJsonAsync("/api/public/citas", new { name = "Tres Veces", phone = "+1 " + phone, channel = "sms", reason = "tithing", date, time = "15:40" }));
         Assert.True(e.ContainsKey("phone"));
+    }
+
+    [DbFact]
+    public async Task ThePersonSaysWhatTheAppointmentIsFor()
+    {
+        var date = await OpenWednesdayAsync();
+        var admin = api.ClientFor(api.AdminEmail);
+        var visitor = api.PublicClient();
+
+        // The secretaries book it without a reason; the page brings the link's token so it can send it right away.
+        var id = api.NewProxy(ProxyIds.Appointment);
+        var token = api.TrackToken(Guid.NewGuid().ToString("N"));
+        await Payload(await admin.PutAsJsonAsync($"/api/appointments/{id}", new { name = "Motivo Prueba", date, time = "15:00", token }));
+        var a = (await Payload(await admin.GetAsync("/api/appointments"))).AsArray().Single(x => (string?)x!["id"] == id)!;
+        Assert.Equal(token, (string?)a["token"]);
+        Assert.Null(a["reasonAnswered"]);
+        // The token never changes once set.
+        await Payload(await admin.PutAsJsonAsync($"/api/appointments/{id}", new { name = "Motivo Prueba", date, time = "15:00", token = Guid.NewGuid().ToString("N") }));
+        a = (await Payload(await admin.GetAsync("/api/appointments"))).AsArray().Single(x => (string?)x!["id"] == id)!;
+        Assert.Equal(token, (string?)a["token"]);
+
+        var status = await Payload(await visitor.GetAsync($"/api/public/citas/{token}"));
+        Assert.True((bool)status["canSetReason"]!);
+        Assert.False((bool)status["reasonAnswered"]!);
+        var reasons = status["reasons"]!.AsArray();
+        Assert.Contains(reasons, r => (string?)r!["code"] == "other");
+        Assert.DoesNotContain(reasons, r => (string?)r!["code"] == "calling");
+
+        // "Otro" needs their own words; a reason only the bishopric gives is refused.
+        var e = await Errors(await visitor.PostAsJsonAsync($"/api/public/citas/{token}/reason", new { reason = "other", detail = "  " }));
+        Assert.True(e.ContainsKey("detail"));
+        e = await Errors(await visitor.PostAsJsonAsync($"/api/public/citas/{token}/reason", new { reason = "calling" }));
+        Assert.True(e.ContainsKey("reason"));
+        e = await Errors(await visitor.PostAsJsonAsync($"/api/public/citas/{token}/reason", new { reason = "other", detail = new string('x', 501) }));
+        Assert.True(e.ContainsKey("detail"));
+
+        status = await Payload(await visitor.PostAsJsonAsync($"/api/public/citas/{token}/reason", new { reason = "other", detail = "Quiero hablar de mi misión" }));
+        Assert.Equal("other", (string?)status["reason"]);
+        Assert.Equal("Quiero hablar de mi misión", (string?)status["reasonDetail"]);
+        Assert.True((bool)status["reasonAnswered"]!);
+
+        // The secretaries see the answer; the length they booked stays.
+        a = (await Payload(await admin.GetAsync("/api/appointments"))).AsArray().Single(x => (string?)x!["id"] == id)!;
+        Assert.Equal("other", (string?)a["reason"]);
+        Assert.Equal("Quiero hablar de mi misión", (string?)a["reasonDetail"]);
+        Assert.NotNull(a["reasonAnswered"]);
+        Assert.Equal(15, (int?)a["minutes"]);
+
+        // A listed reason needs no words of their own.
+        status = await Payload(await visitor.PostAsJsonAsync($"/api/public/citas/{token}/reason", new { reason = "temple" }));
+        Assert.Equal("temple", (string?)status["reason"]);
+        Assert.Null(status["reasonDetail"]);
+
+        // A reason only the bishopric gives stays theirs: the person can no longer change it.
+        await Payload(await admin.PutAsJsonAsync($"/api/appointments/{id}", new { name = "Motivo Prueba", date, time = "15:00", reason = "calling" }));
+        status = await Payload(await visitor.GetAsync($"/api/public/citas/{token}"));
+        Assert.False((bool)status["canSetReason"]!);
+        Assert.Null(status["reason"]);
+        Assert.Null(status["reasons"]);
+        await Errors(await visitor.PostAsJsonAsync($"/api/public/citas/{token}/reason", new { reason = "temple" }));
     }
 }

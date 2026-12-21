@@ -195,12 +195,12 @@ async function citaPage(req, url, env) {
   return new Response(res.body, { status: res.status, headers: out });
 }
 
-// The public page's calls, and only these: GET slots, POST (a request), GET {token}, POST {token}/accept|cancel.
+// The public page's calls, and only these: GET slots, POST (a request), GET {token}, POST {token}/accept|cancel|reason.
 const CITA_ROUTES = [
   ['GET', /^\/cita\/api\/slots$/],
   ['POST', /^\/cita\/api$/],
   ['GET', /^\/cita\/api\/[0-9a-fA-F-]{32,36}$/],
-  ['POST', /^\/cita\/api\/[0-9a-fA-F-]{32,36}\/(accept|cancel)$/],
+  ['POST', /^\/cita\/api\/[0-9a-fA-F-]{32,36}\/(accept|cancel|reason)$/],
 ];
 
 async function citaApi(req, url, env) {

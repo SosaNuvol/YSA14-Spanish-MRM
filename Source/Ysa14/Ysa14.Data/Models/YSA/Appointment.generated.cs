@@ -96,6 +96,12 @@ public partial class Appointment : HistoricalEntity
 	[Column("ConfirmedByUserId", TypeName="int")]
 	public virtual int? ConfirmedByUserId { get; set; }
 
+	[Column("ReasonDetail", TypeName="nvarchar")]
+	public virtual string? ReasonDetail { get; set; }
+
+	[Column("ReasonAnsweredAt", TypeName="datetimeoffset")]
+	public virtual DateTimeOffset? ReasonAnsweredAt { get; set; }
+
 	#endregion Columns
 
 	#region Foreign Keys
