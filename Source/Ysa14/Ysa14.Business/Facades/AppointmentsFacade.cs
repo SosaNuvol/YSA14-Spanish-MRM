@@ -41,8 +41,14 @@ public sealed class AppointmentDoc
     public string? Message { get; set; }
     /// <summary>When it came from the public page (ms), or empty when the secretaries booked it. Read only.</summary>
     public long? Requested { get; set; }
-    /// <summary>The person's private status link token (/cita?t=...). Read only; made when there is a phone or an email.</summary>
+    /// <summary>The person's private status link token (/cita?t=...), where they also say what the appointment is for.
+    /// Every appointment gets one when saved: the page may send a new random one (32 hex digits) so it can open the
+    /// message with the link right away; after that it never changes.</summary>
     public string? Token { get; set; }
+    /// <summary>What the person wrote about the reason on their link (required when they pick "other"). Read only.</summary>
+    public string? ReasonDetail { get; set; }
+    /// <summary>When the person said what the appointment is for on their link (ms), or empty. Read only.</summary>
+    public long? ReasonAnswered { get; set; }
     /// <summary>The status the person was last told about (set by the page's "Avisar" button).</summary>
     public string? Notified { get; set; }
     /// <summary>Who receives the person: a counselor's key (<see cref="AppointmentHostDto.Key"/>), or empty for the bishop.</summary>
@@ -216,6 +222,8 @@ public sealed partial class AppointmentsFacade(IUnitOfWork uow, ICurrentUser use
                     Message = r.a.RequestMessage,
                     Requested = r.a.RequestedAt is { } at ? at.ToUnixTimeMilliseconds() : null,
                     Token = r.a.RequestToken?.ToString("N"),
+                    ReasonDetail = r.a.ReasonDetail,
+                    ReasonAnswered = r.a.ReasonAnsweredAt is { } ra ? ra.ToUnixTimeMilliseconds() : null,
                     Notified = r.a.NotifiedStatus,
                     Host = r.HostKey?.ToString(),
                     Confirmed = r.a.ConfirmedAt is not null,
@@ -313,8 +321,10 @@ public sealed partial class AppointmentsFacade(IUnitOfWork uow, ICurrentUser use
             row.ContactChannel = channel;
             row.NotifiedStatus = notified;
             row.HostUserId = hostId;
-            // Anyone the secretaries can reach gets a private status link.
-            if (row.RequestToken is null && (phone is not null || email is not null)) row.RequestToken = Guid.NewGuid();
+            // Every appointment gets a private status link, where the person also says what it is for. The page may
+            // bring its own new random token, so the message with the link opens on the same tap; it never changes after.
+            row.RequestToken ??= Guid.TryParseExact(doc.Token ?? "", "N", out var pageToken) && pageToken != Guid.Empty
+                ? pageToken : Guid.NewGuid();
 
             await uow.SaveChangesAsync(cancellationToken);
             return envelope.Succeed(new SavedDto(row.Proxy, FacadeKit.Ms(row.ModifiedDate)));

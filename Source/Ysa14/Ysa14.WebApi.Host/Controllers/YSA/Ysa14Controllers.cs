@@ -547,6 +547,11 @@ public class PublicCitasController(IPublicBookingFacade facade, ILogger<PublicCi
     [HttpPost("{token}/cancel")]
     public Task<IActionResult> Cancel(string token, CancellationToken ct) =>
         RespondAsync(nameof(PublicCitasController), () => facade.CancelAsync(token, ct));
+
+    /// <summary>The person says what the appointment is for: a reason members may pick, and their own words with "other".</summary>
+    [HttpPost("{token}/reason")]
+    public Task<IActionResult> Reason(string token, [FromBody] PublicReasonAnswerDoc body, CancellationToken ct) =>
+        RespondAsync(nameof(PublicCitasController), () => facade.SetReasonAsync(token, body ?? new(), ct));
 }
 
 /// <summary>

@@ -68,10 +68,27 @@ public sealed class PublicRequestDoc
 
 public sealed record PublicCreatedDto(string Token);
 
+/// <summary>What the person says the appointment is for, on their private link.</summary>
+public sealed class PublicReasonAnswerDoc
+{
+    /// <summary>A reason members may pick (<see cref="PublicReasonDto.Code"/>).</summary>
+    public string? Reason { get; set; }
+    /// <summary>In their own words; required with <see cref="PublicBookingFacade.OtherReason"/>, optional otherwise.</summary>
+    public string? Detail { get; set; }
+}
+
 /// <summary>What the private status link shows: only this person's own appointment.</summary>
+/// <param name="Reason">The reason's code, only when it is one members may pick.</param>
+/// <param name="ReasonDetail">What the person wrote about the reason on this link.</param>
+/// <param name="ReasonAnswered">The person already said what it is for: on this link, or when asking on the public page.</param>
+/// <param name="CanSetReason">The person may say (or change) what it is for: a coming appointment whose reason is
+/// empty or one members may pick (a reason only the bishopric gives, like a calling interview, stays theirs).</param>
+/// <param name="Reasons">The reasons to pick from, when <paramref name="CanSetReason"/>.</param>
 public sealed record PublicStatusDto(
     string Name, string Date, string Time, int Minutes, string? ReasonEs, string? ReasonEn, string Status,
-    bool CanAccept, bool CanCancel);
+    bool CanAccept, bool CanCancel,
+    string? Reason = null, string? ReasonDetail = null, bool ReasonAnswered = false, bool CanSetReason = false,
+    List<PublicReasonDto>? Reasons = null);
 
 /// <summary>
 /// The public request page (/cita), for anyone with the link or the QR code, without signing in. It shows only the
@@ -86,6 +103,8 @@ public interface IPublicBookingFacade
     /// <summary>The person takes the other time the secretaries proposed.</summary>
     Task<DSMEnvelope<PublicStatusDto>> AcceptAsync(string token, CancellationToken cancellationToken = default);
     Task<DSMEnvelope<PublicStatusDto>> CancelAsync(string token, CancellationToken cancellationToken = default);
+    /// <summary>The person says what the appointment is for (the link the secretaries send after booking it).</summary>
+    Task<DSMEnvelope<PublicStatusDto>> SetReasonAsync(string token, PublicReasonAnswerDoc doc, CancellationToken cancellationToken = default);
 }
 
 /// <inheritdoc />
@@ -93,6 +112,12 @@ public sealed partial class PublicBookingFacade(IUnitOfWork uow, BookingOptions 
 {
     private static readonly string[] Waiting = ["requested", "proposed"];
     private static readonly string[] Cancellable = ["requested", "proposed", "scheduled"];
+
+    /// <summary>The reason whose detail the person must write ("Otro").</summary>
+    public const string OtherReason = "other";
+
+    /// <summary>The longest detail the person may write about the reason (YSA.Appointments.ReasonDetail).</summary>
+    public const int MaxReasonDetail = 500;
 
     [GeneratedRegex(@"^[^@\s]+@[^@\s]+\.[^@\s]+$")]
     private static partial Regex EmailPattern();
@@ -178,10 +203,7 @@ public sealed partial class PublicBookingFacade(IUnitOfWork uow, BookingOptions 
             var last = first.AddDays(Math.Max(1, options.Weeks) * 7 - 1);
             if (last > lastAllowed) last = lastAllowed;
 
-            var reasons = await uow.AppointmentReasons.Query().Where(r => r.IsActive && r.IsPublic)
-                .OrderBy(r => r.SortOrder).ThenBy(r => r.NameEs)
-                .Select(r => new PublicReasonDto(r.Code, r.NameEs, r.NameEn, r.Minutes))
-                .ToListAsync(cancellationToken);
+            var reasons = await PublicReasonsAsync(cancellationToken);
             List<PublicDayDto> days = first > last ? [] : (await FreeAsync(first, last, cancellationToken))
                 .OrderBy(kv => kv.Key)
                 .Select(kv => new PublicDayDto(FacadeKit.Day(kv.Key)!, Hm(kv.Value.Start), Hm(kv.Value.End),
@@ -303,7 +325,30 @@ public sealed partial class PublicBookingFacade(IUnitOfWork uow, BookingOptions 
         var r = a.AppointmentReason is { IsPublic: true } reason ? reason : null;
         return new PublicStatusDto(name, FacadeKit.Day(a.AppointmentDate)!, Hm(a.StartTime), a.Minutes, r?.NameEs, r?.NameEn, a.Status,
             CanAccept: future && a.Status == "proposed",
-            CanCancel: future && Cancellable.Contains(a.Status));
+            CanCancel: future && Cancellable.Contains(a.Status),
+            Reason: r?.Code,
+            ReasonDetail: a.ReasonDetail,
+            // Asked for on the public page: the person picked the reason there.
+            ReasonAnswered: a.ReasonAnsweredAt is not null || (a.RequestedAt is not null && r is not null),
+            CanSetReason: CanSetReason(a));
+    }
+
+    /// <summary>A coming appointment, still on, whose reason is empty or one members may pick.</summary>
+    private static bool CanSetReason(Appointment a) =>
+        a.AppointmentDate >= DateTime.Today && Cancellable.Contains(a.Status)
+        && (a.AppointmentReasonId is null || a.AppointmentReason is { IsPublic: true });
+
+    private Task<List<PublicReasonDto>> PublicReasonsAsync(CancellationToken ct) =>
+        uow.AppointmentReasons.Query().Where(r => r.IsActive && r.IsPublic)
+            .OrderBy(r => r.SortOrder).ThenBy(r => r.NameEs)
+            .Select(r => new PublicReasonDto(r.Code, r.NameEs, r.NameEn, r.Minutes))
+            .ToListAsync(ct);
+
+    /// <summary>The status, with the reasons to pick from when the person may say what it is for.</summary>
+    private async Task<PublicStatusDto> FullStatusAsync(Appointment a, CancellationToken ct)
+    {
+        var dto = ToStatus(a);
+        return dto.CanSetReason ? dto with { Reasons = await PublicReasonsAsync(ct) } : dto;
     }
 
     public Task<DSMEnvelope<PublicStatusDto>> StatusAsync(string token, CancellationToken cancellationToken = default) =>
@@ -311,7 +356,7 @@ public sealed partial class PublicBookingFacade(IUnitOfWork uow, BookingOptions 
         {
             if (string.IsNullOrWhiteSpace(options.PublicKey)) return Off(envelope);
             var row = await ByTokenAsync(token, false, cancellationToken);
-            return row is null ? envelope.NotFound("Appointment") : envelope.Succeed(ToStatus(row));
+            return row is null ? envelope.NotFound("Appointment") : envelope.Succeed(await FullStatusAsync(row, cancellationToken));
         });
 
     public Task<DSMEnvelope<PublicStatusDto>> AcceptAsync(string token, CancellationToken cancellationToken = default) =>
@@ -325,7 +370,7 @@ public sealed partial class PublicBookingFacade(IUnitOfWork uow, BookingOptions 
             // The person already knows: nothing to tell them.
             row.NotifiedStatus = "scheduled";
             await uow.SaveChangesAsync(cancellationToken);
-            return envelope.Succeed(ToStatus(row));
+            return envelope.Succeed(await FullStatusAsync(row, cancellationToken));
         });
 
     public Task<DSMEnvelope<PublicStatusDto>> CancelAsync(string token, CancellationToken cancellationToken = default) =>
@@ -338,6 +383,31 @@ public sealed partial class PublicBookingFacade(IUnitOfWork uow, BookingOptions 
             row.Status = "cancelled";
             row.NotifiedStatus = "cancelled";
             await uow.SaveChangesAsync(cancellationToken);
-            return envelope.Succeed(ToStatus(row));
+            return envelope.Succeed(await FullStatusAsync(row, cancellationToken));
+        });
+
+    public Task<DSMEnvelope<PublicStatusDto>> SetReasonAsync(string token, PublicReasonAnswerDoc doc, CancellationToken cancellationToken = default) =>
+        FacadeKit.Run<PublicStatusDto>(nameof(PublicBookingFacade), async envelope =>
+        {
+            if (string.IsNullOrWhiteSpace(options.PublicKey)) return Off(envelope);
+            var row = await ByTokenAsync(token, true, cancellationToken);
+            if (row is null) return envelope.NotFound("Appointment");
+            if (!CanSetReason(row)) return envelope.Invalid("status", "The reason of this appointment can not be changed here.");
+
+            var errors = new ValidationErrorCollector();
+            var code = (doc.Reason ?? "").Trim();
+            var reason = code.Length == 0 ? null : await uow.AppointmentReasons.Query(asNoTracking: false)
+                .FirstOrDefaultAsync(r => r.Code == code && r.IsActive && r.IsPublic, cancellationToken);
+            if (reason is null) errors.AddError("reason", "Pick what the appointment is for.");
+            var detail = errors.Text(doc.Detail, "detail", MaxReasonDetail);
+            if (reason?.Code == OtherReason && detail is null) errors.AddError("detail", "Tell us what the appointment is for.");
+            if (errors.HasErrors()) return envelope.Invalid(errors);
+
+            row.AppointmentReasonId = reason!.AppointmentReasonID;
+            row.AppointmentReason = reason;
+            row.ReasonDetail = detail;
+            row.ReasonAnsweredAt = DateTimeOffset.Now;
+            await uow.SaveChangesAsync(cancellationToken);
+            return envelope.Succeed(await FullStatusAsync(row, cancellationToken));
         });
 }

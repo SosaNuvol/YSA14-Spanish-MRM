@@ -46,10 +46,10 @@ h2 .n{display:inline-grid;place-items:center;width:26px;height:26px;border-radiu
 .opt[aria-pressed=true]{border-color:var(--navy);background:var(--navy);color:#fff}
 .opt[aria-pressed=true] small{color:#cfd6e6}
 .opt:disabled{opacity:.45;cursor:default}
-.opt:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.opt:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .reasons .opt{flex:1 1 100%}
 label{display:block;font-weight:600;font-size:14px;margin:10px 0 4px}
-input,textarea{width:100%;font:16px Manrope,sans-serif;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;color:var(--ink)}
+input,textarea,select{width:100%;font:16px Manrope,sans-serif;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;color:var(--ink)}
 textarea{min-height:80px;resize:vertical}
 .hint{font-size:13px;color:var(--mut);margin:4px 0 0}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
@@ -100,7 +100,10 @@ const T={
   accept:'Sí, me sirve',cancel:'Cancelar mi cita',sure:'Toca otra vez para cancelar',another:'Pedir otra cita',
   notFound:'No encontramos esa cita. Revisa el enlace o pide una nueva.',
   mine:'Tus solicitudes en este teléfono',
-  e:{name:'Escribe tu nombre.',phone:'Escribe un teléfono válido.',phoneWait:'Ya tienes solicitudes pendientes. La secretaría te va a contactar.',email:'Escribe un correo válido.',channel:'Escoge cómo te avisamos.',reason:'Escoge para qué es la cita.',time:'Esa hora ya no está libre. Escoge otra.',date:'Ese día no se puede pedir aquí.',busy:'Hay muchas solicitudes pendientes. Intenta en unos días.',many:'Demasiados intentos. Intenta más tarde.',net:'No se pudo conectar. Revisa tu internet e intenta otra vez.',generic:'Algo salió mal. Intenta otra vez.'},
+  rTitle:'¿Para qué es tu cita?',rHelp:'Así el obispado puede prepararse. Solo el obispado y la secretaría lo ven.',rPick:'— Escoge una opción —',
+  rOther:'Cuéntanos para qué es',rOtherPh:'Por ejemplo: quiero hablar de mi llamamiento',rSave:'Enviar',rSaving:'Enviando…',
+  rThanks:'¡Gracias! Ya sabemos para qué es tu cita.',rChange:'Cambiar',
+  e:{detail:'Cuéntanos para qué es la cita.',status:'Ya no se puede cambiar el motivo de esta cita.',name:'Escribe tu nombre.',phone:'Escribe un teléfono válido.',phoneWait:'Ya tienes solicitudes pendientes. La secretaría te va a contactar.',email:'Escribe un correo válido.',channel:'Escoge cómo te avisamos.',reason:'Escoge para qué es la cita.',time:'Esa hora ya no está libre. Escoge otra.',date:'Ese día no se puede pedir aquí.',busy:'Hay muchas solicitudes pendientes. Intenta en unos días.',many:'Demasiados intentos. Intenta más tarde.',net:'No se pudo conectar. Revisa tu internet e intenta otra vez.',generic:'Algo salió mal. Intenta otra vez.'},
   foot:'Barrio YSA 14 de Orem'},
  en:{title:'Appointment with the bishop',sub:'Orem YSA 14th Ward',loading:'Loading…',
   s1:'What is it for?',s2:'Pick a day',s3:'Pick a time',s4:'Your details',
@@ -119,7 +122,10 @@ const T={
   accept:'Yes, that works',cancel:'Cancel my appointment',sure:'Tap again to cancel',another:'Ask for another appointment',
   notFound:'We could not find that appointment. Check the link or ask for a new one.',
   mine:'Your requests on this phone',
-  e:{name:'Type your name.',phone:'Type a valid phone number.',phoneWait:'You already have requests waiting. The secretaries will contact you.',email:'Type a valid email.',channel:'Pick how we should tell you.',reason:'Pick what the appointment is for.',time:'That time is no longer open. Pick another.',date:'That day cannot be asked for here.',busy:'Many requests are waiting. Try again in a few days.',many:'Too many tries. Try again later.',net:'Could not connect. Check your internet and try again.',generic:'Something went wrong. Try again.'},
+  rTitle:'What is your appointment for?',rHelp:'So the bishopric can prepare. Only the bishopric and the secretaries see it.',rPick:'— Pick one —',
+  rOther:'Tell us what it is for',rOtherPh:'For example: I want to talk about my calling',rSave:'Send',rSaving:'Sending…',
+  rThanks:'Thank you! We know what your appointment is for.',rChange:'Change',
+  e:{detail:'Tell us what the appointment is for.',status:'The reason of this appointment can no longer be changed.',name:'Type your name.',phone:'Type a valid phone number.',phoneWait:'You already have requests waiting. The secretaries will contact you.',email:'Type a valid email.',channel:'Pick how we should tell you.',reason:'Pick what the appointment is for.',time:'That time is no longer open. Pick another.',date:'That day cannot be asked for here.',busy:'Many requests are waiting. Try again in a few days.',many:'Too many tries. Try again later.',net:'Could not connect. Check your internet and try again.',generic:'Something went wrong. Try again.'},
   foot:'Orem YSA 14th Ward'}
 };
 let lang='es';try{lang=localStorage.getItem('bp-lang')||'es'}catch(_){}
@@ -235,13 +241,48 @@ document.addEventListener('click',e=>{
 
 /* ---------- the private status link ---------- */
 let cur=null,justSent=false;
+// What the appointment is for: the person picks a reason, and writes it in their own words with "other".
+const OTHER='other';
+let rs={edit:false,reason:'',detail:'',busy:false,err:''};
+function reasonSection(s){
+ if(!s.canSetReason||!s.reasons)return '';
+ const pick=s.reasons.find(x=>x.code===s.reason);
+ if(s.reasonAnswered&&!rs.edit)return `<section id="rsec"><h2>✅ ${esc(t('rThanks'))}</h2>
+  <div class="summary"><b>${esc(rName(pick))}</b>${s.reasonDetail?`<br>${esc(s.reasonDetail)}`:''}</div>
+  <button type="button" class="sec" id="r-edit">${esc(t('rChange'))}</button></section>`;
+ return `<section id="rsec"><h2>📝 ${esc(t('rTitle'))}</h2><p class="hint" style="margin:0 0 6px">${esc(t('rHelp'))}</p>
+  <form id="rf" novalidate>
+  <select id="r-sel" aria-label="${esc(t('rTitle'))}"><option value="">${esc(t('rPick'))}</option>${s.reasons.map(x=>`<option value="${esc(x.code)}" ${x.code===rs.reason?'selected':''}>${esc(rName(x))}</option>`).join('')}</select>
+  <div id="r-oth" ${rs.reason===OTHER?'':'hidden'}><label for="r-det">${esc(t('rOther'))}</label><textarea id="r-det" maxlength="500" placeholder="${esc(t('rOtherPh'))}">${esc(rs.detail)}</textarea></div>
+  ${rs.err?`<p class="err" role="alert">${esc(rs.err)}</p>`:''}
+  <button class="pri" type="submit" ${rs.busy?'disabled':''}>${esc(t(rs.busy?'rSaving':'rSave'))}</button></form></section>`;
+}
+function wireReason(token){
+ if($('r-edit'))$('r-edit').onclick=()=>{rs.edit=true;rStatus(token);$('r-sel').focus()};
+ if(!$('rf'))return;
+ $('r-sel').onchange=()=>{rs.reason=$('r-sel').value;rs.err='';$('r-oth').hidden=rs.reason!==OTHER;if(rs.reason===OTHER)$('r-det').focus()};
+ $('r-det').oninput=()=>{rs.detail=$('r-det').value};
+ $('rf').onsubmit=async e=>{
+  e.preventDefault();if(rs.busy)return;
+  rs.err=!rs.reason?t('e').reason:rs.reason===OTHER&&!rs.detail.trim()?t('e').detail:'';
+  if(rs.err){rStatus(token);return}
+  rs.busy=true;rStatus(token);
+  try{cur.s=await call('POST','/'+encodeURIComponent(token)+'/reason',{reason:rs.reason,detail:rs.reason===OTHER?rs.detail:''});rs.edit=false;justSent=false}
+  catch(err){rs.err=errText(err)}
+  rs.busy=false;rStatus(token);
+  const el=$('rsec');if(el)el.scrollIntoView({block:'nearest'});
+ };
+}
 async function rStatus(token,sent){
  shell();
  if(sent!==undefined)justSent=!!sent;
- if(!cur||cur.token!==token){$('app').innerHTML=`<p class="empty">${esc(t('loading'))}</p>`;try{cur={token,s:await call('GET','/'+encodeURIComponent(token))}}catch(e){cur=null;$('app').innerHTML=`<section><p class="err">${esc(errText(e))}</p><a class="sec" style="display:inline-block;text-decoration:none" href="/cita">${esc(t('another'))}</a></section>`;return}}
+ if(!cur||cur.token!==token){$('app').innerHTML=`<p class="empty">${esc(t('loading'))}</p>`;try{cur={token,s:await call('GET','/'+encodeURIComponent(token))};rs={edit:false,reason:cur.s.reason||'',detail:cur.s.reasonDetail||'',busy:false,err:''}}catch(e){cur=null;$('app').innerHTML=`<section><p class="err">${esc(errText(e))}</p><a class="sec" style="display:inline-block;text-decoration:none" href="/cita">${esc(t('another'))}</a></section>`;return}}
  const s=cur.s,link=location.origin+'/cita?t='+token;
+ // Not answered yet (the link the secretaries send for it): the question comes first.
+ const ask=s.canSetReason&&!s.reasonAnswered&&!justSent,rsec=reasonSection(s);
  const ch=st.form.channel?t('ch')[st.form.channel]:'';
  $('app').innerHTML=`
+ ${ask?rsec:''}
  ${justSent?`<section><h2>✅ ${esc(t('sent'))}</h2><p>${esc(t('sentBody').replace('{ch}',ch))}</p><p class="hint">${esc(t('keep'))}</p><div class="link">${esc(link)}</div><button type="button" class="sec" id="copy">${esc(t('copy'))}</button></section>`:''}
  <section><h2>${esc(t('yourCita'))}${s.name?' · '+esc(s.name):''}</h2>
  <div class="status st-${esc(s.status)}">${esc(t('st')[s.status]||s.status)}</div>
@@ -250,7 +291,9 @@ async function rStatus(token,sent){
  ${t('stBody')[s.status]?`<p>${esc(t('stBody')[s.status])}</p>`:''}
  <p class="err" id="st-err" role="alert"></p>
  <div class="row">${s.canAccept?`<button type="button" class="sec" id="acc" style="background:var(--navy);color:#fff">${esc(t('accept'))}</button>`:''}${s.canCancel?`<button type="button" class="sec danger" id="can">${esc(t('cancel'))}</button>`:''}</div>
- <div class="row"><a class="sec" style="text-decoration:none;display:inline-block" href="/cita">${esc(t('another'))}</a></div></section>`;
+ <div class="row"><a class="sec" style="text-decoration:none;display:inline-block" href="/cita">${esc(t('another'))}</a></div></section>
+ ${ask||justSent?'':rsec}`;
+ wireReason(token);
  if($('copy'))$('copy').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(link).then(()=>{$('copy').textContent=t('copied')},()=>{})};
  const act=async what=>{try{cur.s=await call('POST','/'+encodeURIComponent(token)+'/'+what);justSent=false;rStatus(token)}catch(e){$('st-err').textContent=errText(e)}};
  if($('acc'))$('acc').onclick=()=>act('accept');
