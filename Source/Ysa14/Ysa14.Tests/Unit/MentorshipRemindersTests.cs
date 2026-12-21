@@ -28,6 +28,13 @@ public class MentorshipRemindersTests
     }
 
     [Fact]
+    public void Parameters_DropAGoalsOwnFinalPeriod()
+    {
+        Assert.Equal("Leer el BOM 15 minutos todos los días; Orar",
+            MentorshipReminders.Parameters("Andres", ["Leer el BOM 15 minutos todos los días.", "Orar..."])[2]);
+    }
+
+    [Fact]
     public void Parameters_WithoutAName_StillGreets()
     {
         Assert.Equal("hola", MentorshipReminders.Parameters("", ["Meta"])[0]);

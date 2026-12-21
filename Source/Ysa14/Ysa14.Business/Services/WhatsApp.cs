@@ -113,7 +113,8 @@ public sealed class MentorshipReminders(IUnitOfWork uow, IWhatsAppSender sender,
     {
         var first = Clean(name, 60).Split(' ')[0];
         if (first.Length == 0) first = "hola";
-        var shown = goalTitles.Take(MaxTitles).Select(t => Clean(t, 80)).Where(t => t.Length > 0).ToList();
+        // A goal's own final period would double the template's (". ."), so it is dropped.
+        var shown = goalTitles.Take(MaxTitles).Select(t => Clean(t, 80).TrimEnd('.', ';', ' ')).Where(t => t.Length > 0).ToList();
         var titles = string.Join("; ", shown);
         if (goalTitles.Count > shown.Count) titles += $"; y {goalTitles.Count - shown.Count} más";
         return [first, goalTitles.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), Clean(titles, GoalsMax)];
