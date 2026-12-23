@@ -39,6 +39,16 @@ public sealed class MemberNoteDoc
     public string? ShareEmail { get; set; }
 }
 
+/// <summary>A member's goals, as the bishopric reads them (GET /api/member-goals): read only.</summary>
+public sealed class MemberGoalsDoc
+{
+    /// <summary>The member's proxy (YSME:...).</summary>
+    public string MemberId { get; set; } = "";
+    /// <summary>Markdown. The page escapes it; it is never HTML.</summary>
+    public string? Body { get; set; }
+    public long? Updated { get; set; }
+}
+
 /// <summary>A member's goals, as the member sees them (GET /api/my-goals).</summary>
 public sealed class MyGoalsDoc
 {
@@ -64,6 +74,12 @@ public interface IMemberNotesFacade
     /// Anyone signed in may ask; each person only ever gets their own. Empty when there are none.
     /// </summary>
     Task<DSMEnvelope<List<MyGoalsDoc>>> MineAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Every member's goals, read only, for the bishopric (every SuperAdmin: the bishop and his counselors), so the
+    /// counselors see them too. Never the other notes. Only the bishop (CanReadNotes) changes goals.
+    /// </summary>
+    Task<DSMEnvelope<List<MemberGoalsDoc>>> GoalsAsync(CancellationToken cancellationToken = default);
 }
 
 /// <inheritdoc />
@@ -202,6 +218,21 @@ public sealed class MemberNotesFacade(IUnitOfWork uow, ICurrentUser user) : IMem
                     Body = r.Body,
                     Updated = FacadeKit.Ms(r.ModifiedDate),
                 }).ToList());
+        });
+
+    public Task<DSMEnvelope<List<MemberGoalsDoc>>> GoalsAsync(CancellationToken cancellationToken = default) =>
+        FacadeKit.Run<List<MemberGoalsDoc>>(nameof(MemberNotesFacade), async envelope =>
+        {
+            if (!user.IsSuperAdmin)
+                return envelope.Fail(NVL9.DSM.Core.Codes.DSMEnvelopeCodeEnum.API_DATABASE_03022, "Only the bishopric can see members' goals.");
+            var rows = await uow.MemberNotes.Query()
+                .Where(n => n.IsActive && n.Kind == "goals" && n.Member != null && n.Member.IsActive)
+                .Select(n => new { n.Body, n.ModifiedDate, n.Member!.Proxy })
+                .ToListAsync(cancellationToken);
+            return envelope.Succeed(rows
+                .Where(r => !string.IsNullOrWhiteSpace(r.Body))
+                .Select(r => new MemberGoalsDoc { MemberId = r.Proxy, Body = r.Body, Updated = FacadeKit.Ms(r.ModifiedDate) })
+                .ToList());
         });
 
     public Task<DSMEnvelope<bool>> DeleteAsync(string id, CancellationToken cancellationToken = default) =>

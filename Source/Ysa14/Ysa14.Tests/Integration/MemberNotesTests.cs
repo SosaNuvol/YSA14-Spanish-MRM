@@ -130,7 +130,7 @@ public class MemberNotesTests(ApiFixture api) : IClassFixture<ApiFixture>
     }
 
     [DbFact]
-    public async Task Goals_OnePerMember_ReadByTheBishopAndTheMemberOnly()
+    public async Task Goals_OnePerMember_ReadByTheBishopAndTheMember()
     {
         var admin = api.ClientFor(api.AdminEmail);
         var bishop = api.ClientFor(api.BishopEmail);
@@ -167,5 +167,35 @@ public class MemberNotesTests(ApiFixture api) : IClassFixture<ApiFixture>
         // Deleted goals are gone for the member too.
         (await bishop.DeleteAsync($"/api/notes/{goals}")).EnsureSuccessStatusCode();
         Assert.Empty((await Payload(await memberClient.GetAsync("/api/my-goals"))).AsArray());
+    }
+
+    [DbFact]
+    public async Task Goals_TheCounselorsReadThem_ButNotTheOtherNotes()
+    {
+        var admin = api.ClientFor(api.AdminEmail);
+        var bishop = api.ClientFor(api.BishopEmail);
+        var counselor = api.ClientFor(api.SuperAdminEmail);   // SuperAdmin without CanReadNotes
+        var member = await NewMember(admin);
+        var goals = api.NewProxy(ProxyIds.MemberNote);
+        (await bishop.PutAsJsonAsync($"/api/notes/{goals}", new { kind = "goals", memberId = member, body = "- Servir una misión" })).EnsureSuccessStatusCode();
+        (await bishop.PutAsJsonAsync($"/api/notes/{api.NewProxy(ProxyIds.MemberNote)}", new { kind = "note", memberId = member, body = "privada" })).EnsureSuccessStatusCode();
+
+        // The counselor and the bishop read every member's goals, and only the goals.
+        foreach (var c in new[] { counselor, bishop })
+        {
+            var all = (await Payload(await c.GetAsync("/api/member-goals"))).AsArray();
+            var mine = all.Single(n => (string?)n!["memberId"] == member)!;
+            Assert.Equal("- Servir una misión", (string?)mine["body"]);
+            Assert.DoesNotContain(all, n => (string?)n!["body"] == "privada");
+        }
+        // The counselor still can not read or change the bishop's notes, goals included.
+        Assert.Equal(HttpStatusCode.Forbidden, (await counselor.GetAsync("/api/notes")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await counselor.PutAsJsonAsync($"/api/notes/{goals}",
+            new { kind = "goals", memberId = member, body = "otra" })).StatusCode);
+
+        // Secretaries, leaders and members: never.
+        foreach (var email in new[] { api.AdminEmail, api.MemberEmail })
+            Assert.Equal(HttpStatusCode.Forbidden, (await api.ClientFor(email).GetAsync("/api/member-goals")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await api.ClientFor(null).GetAsync("/api/member-goals")).StatusCode);
     }
 }

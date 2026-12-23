@@ -6,7 +6,8 @@
 //   catalog   the calling catalog tree (GET /api/catalog for everyone; PUT /api/catalog/{code} admins)
 //   speakers  talk and prayer suggestions (GET /api/talks/suggestions); admins only
 //   appts   the bishop's hours and appointment reasons (GET/PUT /api/appointment-schedule, /api/appointment-reasons); SuperAdmin and Admin only
-//   goals   the signed-in person's own goals, which the bishop shares with their email (GET /api/my-goals); anyone signed in
+//   goals   the signed-in person's own goals, which the bishop shares with their email (GET /api/my-goals); anyone signed in.
+//           And every member's goals for the bishopric (GET /api/member-goals), read only
 //   mentorship  the Missionary Mentorship Program (GET /api/mentorship, people, goals, posts); the bishopric and the
 //             mission leader in the Mentoría tab. The participants' own app is /pmm (pmm.js), which calls the API itself.
 //   calendar  the ward calendar (GET /api/calendar for everyone, Members get approved events only; PUT/DELETE
@@ -282,8 +283,10 @@
   };
 
   // The goals the bishop keeps with this person (YSA.MemberNotes, kind goals): [{name, body, updated}], read only.
+  // all: every member's goals for the bishopric (SuperAdmin: the bishop and his counselors), [{memberId, body, updated}], read only.
   const goals = {
     mine: async () => (await call('GET', '/api/my-goals')) || [],
+    all: async () => (await call('GET', '/api/member-goals')) || [],
   };
 
   const catalog = {

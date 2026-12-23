@@ -365,6 +365,19 @@ public class MyGoalsController(IMemberNotesFacade facade, ILogger<MyGoalsControl
 }
 
 /// <summary>
+/// Every member's goals, read only, for the bishopric: the bishop and his counselors (every SuperAdmin). The bishop
+/// keeps them in Citas (YSA.MemberNotes, Kind goals); nothing else from the bishop's notes is here.
+/// </summary>
+[Authorize(Policy = Policies.SuperAdmin)]
+[Route("api/member-goals")]
+public class MemberGoalsController(IMemberNotesFacade facade, ILogger<MemberGoalsController> logger) : BaseApiController(logger)
+{
+    [HttpGet]
+    public Task<IActionResult> List(CancellationToken ct) =>
+        RespondAsync(nameof(MemberGoalsController), () => facade.GoalsAsync(ct));
+}
+
+/// <summary>
 /// The ward calendar. Everyone signed in reads it (Members only the approved events); Leaders, Admins and SuperAdmins
 /// propose and edit events; only a SuperAdmin approves or declines them (one by one, or a whole series).
 /// </summary>
