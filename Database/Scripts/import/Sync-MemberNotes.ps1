@@ -154,6 +154,13 @@ function ConvertTo-NameKey([string]$text) {
     return (($sb.ToString() -split '\s+') | Where-Object { $_ }) -join ' '
 }
 
+# A name as written in a file name, with joined words split where a capital follows a small letter:
+# "IsaacAntonioCabeza" -> "Isaac Antonio Cabeza". Only names with no space at all; the others stay as they are.
+function ConvertTo-FileNameKey([string]$name) {
+    if ($name.Trim() -match '\s') { return ConvertTo-NameKey $name }   # McDonald in "Ana McDonald" stays whole
+    return ConvertTo-NameKey ([regex]::Replace($name, '(?<=\p{Ll})(?=\p{Lu})', ' '))
+}
+
 # SHA2_256 of the text as SQL Server's HASHBYTES('SHA2_256', <nvarchar>) computes it (UTF-16 little endian).
 $sha = [Security.Cryptography.SHA256]::Create()
 function Get-TextHash([string]$text) { return , $sha.ComputeHash([Text.Encoding]::Unicode.GetBytes($text)) }
@@ -262,7 +269,7 @@ foreach ($month in Get-ChildItem -LiteralPath $root -Directory | Where-Object { 
         foreach ($f in Get-ChildItem -LiteralPath $day.FullName -File -Filter '*.md' -Recurse) {   # subfolders of a day too
             $text = [IO.File]::ReadAllText($f.FullName, [Text.Encoding]::UTF8).Replace("`r`n", "`n").Trim()
             $files.Add([pscustomobject]@{ File = $f.FullName.Substring($root.Length + 1); Name = $f.BaseName;
-                                         Key = (ConvertTo-NameKey $f.BaseName); Date = $date; Text = $text })
+                                         Key = (ConvertTo-FileNameKey $f.BaseName); Date = $date; Text = $text })
         }
     }
 }
@@ -338,7 +345,7 @@ try {
             $target = if ($v -ieq 'SKIP') { 'SKIP' } elseif ($byProxy.ContainsKey($v)) { $byProxy[$v] } else { $null }
             if ($null -eq $target) { Write-Host "  An alias points to a member that is not active ($v); ignored." -ForegroundColor Yellow; continue }
             if ($name -match '\.md$') { $fileAliases[$name.Replace('/', '\').ToLowerInvariant()] = $target; continue }
-            $k = ConvertTo-NameKey $name
+            $k = ConvertTo-FileNameKey $name
             if ($k) { $aliases[$k] = $target }
         }
     }
