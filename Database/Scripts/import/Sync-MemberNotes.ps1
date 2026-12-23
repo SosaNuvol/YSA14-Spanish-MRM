@@ -29,7 +29,7 @@
         per member) unless it already has it: what the bishopric still has to do with the member, so the counselors
         can take the follow-up appointments. The bishop and the counselors see it; secretaries and the member never.
         Keep confessions and other details only the bishop should see out of it.
-      - every line under a Personal Information / Personal Info / Contact Info / Información personal heading is added
+      - every line under a Personal Information / Personal Info / Contact Info / Informacion personal heading is added
         to the member's Informacion personal (Kind 'profile', one per member, only the bishop) unless it already has it.
 
     The dated note remembers its file (SourceFile, relative to NotesRoot), the file's hash (SourceHash) and the hash
