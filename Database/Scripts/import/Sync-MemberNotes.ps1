@@ -122,10 +122,11 @@ if (-not $ServerInstance) {
 
 $BodyMax = 20000   # MemberNotesFacade.BodyMax: the app refuses to save a longer note.
 # A goals heading (## Goals, ## Metas, ## Mets, ## Tareas, ## Long Term Goals...), never one that starts with AR (the
-# bishop's own action items), and a line that is only "Goals:" / "Metas:" (bold or not) outside a heading.
+# bishop's own action items), and a line that is only "Goals:" / "Metas:" (bold or not, even as a list item "* Goals:")
+# outside a heading.
 $GoalWords = '(?:metas?|mets|goals?|objetivos?|tareas?|(?:long|short)[\s-]*term\s+goals?)'
 $GoalHeading = '^\s*#{1,6}\s*(?:\*\*|__)?\s*' + $GoalWords + '\b'
-$GoalLabel = '^\s*(?:\*\*|__)?\s*' + $GoalWords + '\s*:?\s*(?:\*\*|__)?\s*:?\s*$'
+$GoalLabel = '^\s*(?:(?:[-*+\u2022]|\d+[.)])\s+)?(?:\*\*|__)?\s*' + $GoalWords + '\s*:?\s*(?:\*\*|__)?\s*:?\s*$'
 $ListItem = '^\s*(?:[-*+\u2022]|\d+[.)])\s+\S'
 $ActionItem = '^\s*(?:[-*+\u2022]|\d+[.)])\s+(?:\[[ xX]\]\s+)?(?:\*\*|__)?AR\b'
 
