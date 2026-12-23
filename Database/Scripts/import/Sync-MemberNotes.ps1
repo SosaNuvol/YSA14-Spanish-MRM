@@ -29,6 +29,8 @@
         per member) unless it already has it: what the bishopric still has to do with the member, so the counselors
         can take the follow-up appointments. The bishop and the counselors see it; secretaries and the member never.
         Keep confessions and other details only the bishop should see out of it.
+      - every line under a Personal Information / Personal Info / Contact Info / Información personal heading is added
+        to the member's Informacion personal (Kind 'profile', one per member, only the bishop) unless it already has it.
 
     The dated note remembers its file (SourceFile, relative to NotesRoot), the file's hash (SourceHash) and the hash
     of what the sync wrote (SyncedBodyHash), so a later run:
@@ -133,6 +135,7 @@ $GoalWords = '(?:metas?|mets|goals?|objetivos?|tareas?|(?:long|short)[\s-]*term\
 $GoalHeading = '^\s*#{1,6}\s*(?:\*\*|__)?\s*' + $GoalWords + '\b'
 $GoalLabel = '^\s*(?:(?:[-*+\u2022]|\d+[.)])\s+)?(?:\*\*|__)?\s*' + $GoalWords + '\s*:?\s*(?:\*\*|__)?\s*:?\s*$'
 $FollowUpHeading = '^\s*#{1,6}\s*(?:\*\*|__)?\s*(?:follow[\s-]*ups?|seguimientos?)\b'
+$ProfileHeading = '^\s*#{1,6}\s*(?:\*\*|__)?\s*(?:personal\s+info(?:rmation)?|contact\s+info(?:rmation)?|informaci[o\u00f3]n\s+personal|datos\s+personales)\b'
 $ListItem = '^\s*(?:[-*+\u2022]|\d+[.)])\s+\S'
 $ActionItem = '^\s*(?:[-*+\u2022]|\d+[.)])\s+(?:\[[ xX]\]\s+)?(?:\*\*|__)?AR\b'
 
@@ -211,7 +214,7 @@ function Get-GoalLines([string]$text) {
 
 # The follow-up lines: every non-empty line under a Follow Up / Seguimiento heading, until the next heading of the
 # same or higher level (``` blocks left out).
-function Get-FollowUpLines([string]$text) {
+function Get-FollowUpLines([string]$text, [string]$heading = $FollowUpHeading) {
     $lines = New-Object System.Collections.Generic.List[string]
     $level = 0
     $fence = $false
@@ -221,7 +224,7 @@ function Get-FollowUpLines([string]$text) {
         if ($line -match '^\s*(#{1,6})\s') {
             $l = $Matches[1].Length
             if ($level -gt 0 -and $l -le $level) { $level = 0 }
-            if ($line -match $FollowUpHeading) { $level = $l }
+            if ($line -match $heading) { $level = $l }
             continue
         }
         if ($level -gt 0 -and $line.Trim() -ne '') { $lines.Add($line.TrimEnd()) }
@@ -382,7 +385,7 @@ try {
                                        Member = if ($match) { "$($match.Given) $($match.Surnames)" } else { '' };
                                        MemberProxy = if ($match) { $match.Proxy } else { '' };
                                        Candidates = ($candidates | ForEach-Object { "$($_.Given) $($_.Surnames) ($($_.Proxy))" }) -join '; ';
-                                       Result = ''; Goals = ''; FollowUp = '' })
+                                       Result = ''; Goals = ''; FollowUp = ''; Profile = '' })
     }
     $reportByFile = @{}
     foreach ($r in $report) { $reportByFile[$r.File] = $r }
@@ -402,13 +405,13 @@ FROM YSA.MemberNotes WHERE SourceFile IS NOT NULL AND IsActive = 1;
     # The one-per-member rows the sync adds lines to: goals, and follow ups once their migration is applied.
     $check = Read-Rows "SELECT CASE WHEN EXISTS (SELECT 1 FROM sys.indexes WHERE [object_id] = OBJECT_ID(N'YSA.MemberNotes') AND [name] = N'UX_MemberNotes_FollowUp') THEN 1 ELSE 0 END AS Ok;"
     $hasFollowUps = [int]$check.Rows[0].Ok -eq 1
-    $now = @{ goals = @{}; followup = @{} }
-    foreach ($r in (Read-Rows "SELECT Kind, MemberId, Proxy, Body FROM YSA.MemberNotes WHERE Kind IN ('goals', 'followup') AND IsActive = 1;").Rows) {
+    $now = @{ goals = @{}; followup = @{}; profile = @{} }
+    foreach ($r in (Read-Rows "SELECT Kind, MemberId, Proxy, Body FROM YSA.MemberNotes WHERE Kind IN ('goals', 'followup', 'profile') AND IsActive = 1;").Rows) {
         $now[[string]$r.Kind][[int]$r.MemberId] = [pscustomobject]@{ Proxy = [string]$r.Proxy; Body = if ($r.Body -is [DBNull]) { '' } else { [string]$r.Body } }
     }
 
     $notes = New-Object System.Collections.Generic.List[object]       # writes to the dated notes
-    $newLines = @{ goals = @{}; followup = @{} }                       # kind -> memberId -> lines to add, in date order
+    $newLines = @{ goals = @{}; followup = @{}; profile = @{} }                       # kind -> memberId -> lines to add, in date order
     $followUpSkipped = 0
     $tooLong = 0
     foreach ($f in ($files | Where-Object { $_.Member } | Sort-Object Date, File)) {
@@ -432,8 +435,8 @@ FROM YSA.MemberNotes WHERE SourceFile IS NOT NULL AND IsActive = 1;
                                    bodyHash = [Convert]::ToBase64String($bodyHash); proxy = $px.Proxy; partKey = $px.PartKey })
         }
         if ($result -in @('added', 'updated', 'conflict')) {
-            foreach ($kind in @('goals', 'followup')) {
-                $lines = if ($kind -eq 'goals') { Get-GoalLines $f.Text } else { Get-FollowUpLines $f.Text }
+            foreach ($kind in @('goals', 'followup', 'profile')) {
+                $lines = switch ($kind) { 'goals' { Get-GoalLines $f.Text } 'followup' { Get-FollowUpLines $f.Text } default { Get-FollowUpLines $f.Text $ProfileHeading } }
                 if ($lines.Count -eq 0) { continue }
                 if ($kind -eq 'followup' -and -not $hasFollowUps) { $followUpSkipped += $lines.Count; continue }
                 $byMember = $newLines[$kind]
@@ -445,10 +448,10 @@ FROM YSA.MemberNotes WHERE SourceFile IS NOT NULL AND IsActive = 1;
 
     # The member's Goals and Follow up: what they have, plus each new line they do not have yet.
     $goalWrites = New-Object System.Collections.Generic.List[object]
-    $added = @{ goals = 0; followup = 0 }
-    $memberCount = @{ goals = 0; followup = 0 }
-    foreach ($kind in @('goals', 'followup')) {
-        $col = if ($kind -eq 'goals') { 'Goals' } else { 'FollowUp' }
+    $added = @{ goals = 0; followup = 0; profile = 0 }
+    $memberCount = @{ goals = 0; followup = 0; profile = 0 }
+    foreach ($kind in @('goals', 'followup', 'profile')) {
+        $col = switch ($kind) { 'goals' { 'Goals' } 'followup' { 'FollowUp' } default { 'Profile' } }
         foreach ($mid in $newLines[$kind].Keys) {
             $cur = $now[$kind][$mid]
             $body = if ($cur) { $cur.Body.Replace("`r`n", "`n").TrimEnd() } else { '' }
@@ -550,7 +553,7 @@ foreach ($r in $report) { if (-not $r.Result) { $r.Result = if ($r.Match -eq 'sk
 foreach ($g in $gone) {
     if ($reportByFile.ContainsKey($g)) { $reportByFile[$g].Result = 'not matched now (note kept)' }
     else { $report.Add([pscustomobject]@{ File = $g; Date = ''; Name = ''; Match = ''; Member = ''; MemberProxy = ''; Candidates = '';
-                                          Result = 'file gone (note kept)'; Goals = ''; FollowUp = '' }) }
+                                          Result = 'file gone (note kept)'; Goals = ''; FollowUp = ''; Profile = '' }) }
 }
 $reportDir = Split-Path -Parent $reportFull
 if (-not (Test-Path -LiteralPath $reportDir)) { New-Item -ItemType Directory -Path $reportDir | Out-Null }
@@ -569,6 +572,7 @@ foreach ($k in @('added', 'updated', 'moved', 'unchanged', 'conflict')) {
 }
 Write-Host ("  {0,-30} {1} on {2} member(s)" -f "goal lines ${would}added", $added.goals, $memberCount.goals) -ForegroundColor Green
 Write-Host ("  {0,-30} {1} on {2} member(s)" -f "follow-up lines ${would}added", $added.followup, $memberCount.followup) -ForegroundColor Green
+Write-Host ("  {0,-30} {1} on {2} member(s)" -f "personal info lines ${would}added", $added.profile, $memberCount.profile) -ForegroundColor Green
 if ($followUpSkipped -gt 0) { Write-Host ("  {0} follow-up line(s) skipped: run Deploy_20261223_1500_YSA_MemberFollowUps.ps1 first." -f $followUpSkipped) -ForegroundColor Yellow }
 $notSynced = @($report | Where-Object { $_.Result -eq 'not synced' }).Count
 if ($notSynced -gt 0) { Write-Host ("  {0,-30} {1}  (ambiguous or no match: add them to {2})" -f 'not synced', $notSynced, $AliasFile) -ForegroundColor Yellow }
