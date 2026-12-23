@@ -305,7 +305,8 @@ try {
         if (-not $how) {
             foreach ($step in @(@($full, 'full name'), @($short, 'first name + first surname'))) {
                 if ($step[0].ContainsKey($f.Key)) {
-                    $c = @($step[0][$f.Key])
+                    # .ToArray(), not @(): Windows PowerShell 5.1 fails on @() around a List[object] here.
+                    $c = $step[0][$f.Key].ToArray()
                     if ($c.Count -eq 1) { $match = $c[0]; $how = $step[1] } else { $candidates = $c; $how = 'ambiguous' }
                     break
                 }
@@ -461,8 +462,8 @@ COMMIT TRANSACTION;
         $cmd = $cn.CreateCommand()
         $cmd.CommandText = $sql
         $cmd.CommandTimeout = 300
-        $notesJson = if ($notes.Count -eq 0) { '[]' } else { ConvertTo-Json -InputObject @($notes) -Depth 3 -Compress }
-        $goalsJson = if ($goalWrites.Count -eq 0) { '[]' } else { ConvertTo-Json -InputObject @($goalWrites) -Depth 3 -Compress }
+        $notesJson = if ($notes.Count -eq 0) { '[]' } else { ConvertTo-Json -InputObject $notes.ToArray() -Depth 3 -Compress }
+        $goalsJson = if ($goalWrites.Count -eq 0) { '[]' } else { ConvertTo-Json -InputObject $goalWrites.ToArray() -Depth 3 -Compress }
         [void]$cmd.Parameters.Add('@notes', [System.Data.SqlDbType]::NVarChar, -1); $cmd.Parameters['@notes'].Value = $notesJson
         [void]$cmd.Parameters.Add('@goals', [System.Data.SqlDbType]::NVarChar, -1); $cmd.Parameters['@goals'].Value = $goalsJson
         [void]$cmd.ExecuteNonQuery()
