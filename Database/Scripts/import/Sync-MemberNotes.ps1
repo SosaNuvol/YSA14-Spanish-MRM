@@ -6,7 +6,8 @@
 .DESCRIPTION
     The notes are member data: they live OUTSIDE this repository, in a folder laid out like this:
 
-        <NotesRoot>\YYYYMM\YYYYMMDD\<Member's full name>.md      (a month folder may start with _, e.g. _202612)
+        <NotesRoot>\YYYYMM\YYYYMMDD\<Member's full name>.md      (a month folder may start with _, e.g. _202612;
+                                                                 files in a subfolder of a day count for that day)
 
     A file looks like this (headings in English or Spanish):
 
@@ -18,8 +19,10 @@
     What each file becomes in YSA.MemberNotes:
       - one dated note (Kind 'note') on the member's timeline, dated by its day folder: the whole file without its
         first # heading (the name). Only the bishop (CanReadNotes) sees it, confessions included;
-      - every line under a Goals/Metas heading is added to the member's Goals (Kind 'goals', one per member) unless
-        the Goals already have that line. Goals are never removed or reworded by the sync. The member reads their
+      - every list item under a Goals/Metas heading (or a "Goals:" line) is added to the member's Goals (Kind 'goals',
+        one per member) unless the Goals already have it. Items that start with AR (your own action items), text that
+        is not a list item and ``` blocks stay only in the dated note. Anything private under Goals is shared, so keep
+        it in another section. Goals are never removed or reworded by the sync. The member reads their
         Goals when they sign in, and so do the counselors.
 
     The dated note remembers its file (SourceFile, relative to NotesRoot), the file's hash (SourceHash) and the hash
@@ -118,7 +121,13 @@ if (-not $ServerInstance) {
 }
 
 $BodyMax = 20000   # MemberNotesFacade.BodyMax: the app refuses to save a longer note.
-$GoalHeading = '^\s*#{2,6}\s*(metas?|goals?|objetivos?)\b'
+# A goals heading (## Goals, ## Metas, ## Mets, ## Tareas, ## Long Term Goals...), never one that starts with AR (the
+# bishop's own action items), and a line that is only "Goals:" / "Metas:" (bold or not) outside a heading.
+$GoalWords = '(?:metas?|mets|goals?|objetivos?|tareas?|(?:long|short)[\s-]*term\s+goals?)'
+$GoalHeading = '^\s*#{1,6}\s*(?:\*\*|__)?\s*' + $GoalWords + '\b'
+$GoalLabel = '^\s*(?:\*\*|__)?\s*' + $GoalWords + '\s*:?\s*(?:\*\*|__)?\s*:?\s*$'
+$ListItem = '^\s*(?:[-*+\u2022]|\d+[.)])\s+\S'
+$ActionItem = '^\s*(?:[-*+\u2022]|\d+[.)])\s+(?:\[[ xX]\]\s+)?(?:\*\*|__)?AR\b'
 
 # --- Helpers ----------------------------------------------------------------------------------------------------
 function Test-Inside([string]$path, [string]$folder) {
@@ -157,25 +166,38 @@ function Get-NoteBody([string]$text) {
     return ($lines -join "`n").Trim()
 }
 
-# The goal lines: every non-empty line under a Goals/Metas heading, until the next heading of the same or higher level.
+# The goal lines: the list items (- , * , 1. ...) under a goals heading, until the next heading of the same or higher
+# level, or under a "Goals:" line, until the next heading or the first line after the list that is not an item.
+# Lines that are not list items (a poem, a paragraph), list items that start with AR (the bishop's own action items)
+# and anything inside a ``` block are left out: only the dated note keeps them.
 function Get-GoalLines([string]$text) {
     $goals = New-Object System.Collections.Generic.List[string]
-    $level = 0
+    $level = 0          # > 0: inside a goals heading of that level; -1: under a "Goals:" line
+    $items = 0
+    $fence = $false
     foreach ($line in $text -split "`n") {
+        if ($line -match '^\s*(```|~~~)') { $fence = -not $fence; continue }
+        if ($fence) { continue }
         if ($line -match '^\s*(#{1,6})\s') {
             $l = $Matches[1].Length
-            if ($line -match $GoalHeading) { $level = $l; continue }
-            if ($level -gt 0 -and $l -le $level) { $level = 0 }
-            if ($level -eq 0) { continue }
+            if ($level -eq -1 -or ($level -gt 0 -and $l -le $level)) { $level = 0 }
+            if ($line -match $GoalHeading) { $level = $l; $items = 0 }
+            continue
         }
-        if ($level -gt 0 -and $line.Trim() -ne '') { $goals.Add($line.TrimEnd()) }
+        if ($line -match $GoalLabel) { $level = -1; $items = 0; continue }
+        if ($level -eq 0 -or $line.Trim() -eq '') { continue }
+        if ($line -match $ListItem) {
+            $items++
+            if ($line -cnotmatch $ActionItem) { $goals.Add($line.TrimEnd()) }
+        }
+        elseif ($level -eq -1 -and $items -gt 0) { $level = 0 }
     }
     return , $goals
 }
 
 # A goal line as the app compares them: no list mark, no bold, no final ; or ., accents and case ignored.
 function ConvertTo-GoalKey([string]$line) {
-    $l = $line -replace '^\s*(?:[-*+•]|\d+[.)])\s+(?:\[[ xX]\]\s+)?', ''
+    $l = $line -replace '^\s*(?:[-*+\u2022]|\d+[.)])\s+(?:\[[ xX]\]\s+)?', ''
     $l = $l.Replace('**', '').Replace('__', '').Trim().TrimEnd(';', '.').Trim()
     return ConvertTo-NameKey $l
 }
@@ -210,7 +232,7 @@ foreach ($month in Get-ChildItem -LiteralPath $root -Directory | Where-Object { 
             Write-Host "  Skipped folder $($month.Name)\$($day.Name): not a date in that month." -ForegroundColor Yellow
             continue
         }
-        foreach ($f in Get-ChildItem -LiteralPath $day.FullName -File -Filter '*.md') {
+        foreach ($f in Get-ChildItem -LiteralPath $day.FullName -File -Filter '*.md' -Recurse) {   # subfolders of a day too
             $text = [IO.File]::ReadAllText($f.FullName, [Text.Encoding]::UTF8).Replace("`r`n", "`n").Trim()
             $files.Add([pscustomobject]@{ File = $f.FullName.Substring($root.Length + 1); Name = $f.BaseName;
                                          Key = (ConvertTo-NameKey $f.BaseName); Date = $date; Text = $text })
