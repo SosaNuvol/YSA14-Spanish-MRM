@@ -14,6 +14,7 @@
         # Member's full name
         ## Notes / Notas            -> the bishop's private notes
         ## Goals / Metas            -> also added to the member's Goals
+        ## Follow Up / Seguimiento  -> also added to the member's Follow up (the bishop and the counselors)
         ## Confessions / ...        -> the bishop's private notes
 
     What each file becomes in YSA.MemberNotes:
@@ -24,6 +25,10 @@
         is not a list item and ``` blocks stay only in the dated note. Anything private under Goals is shared, so keep
         it in another section. Goals are never removed or reworded by the sync. The member reads their
         Goals when they sign in, and so do the counselors.
+      - every line under a Follow Up / Seguimiento heading is added to the member's Follow up (Kind 'followup', one
+        per member) unless it already has it: what the bishopric still has to do with the member, so the counselors
+        can take the follow-up appointments. The bishop and the counselors see it; secretaries and the member never.
+        Keep confessions and other details only the bishop should see out of it.
 
     The dated note remembers its file (SourceFile, relative to NotesRoot), the file's hash (SourceHash) and the hash
     of what the sync wrote (SyncedBodyHash), so a later run:
@@ -127,6 +132,7 @@ $BodyMax = 20000   # MemberNotesFacade.BodyMax: the app refuses to save a longer
 $GoalWords = '(?:metas?|mets|goals?|objetivos?|tareas?|(?:long|short)[\s-]*term\s+goals?)'
 $GoalHeading = '^\s*#{1,6}\s*(?:\*\*|__)?\s*' + $GoalWords + '\b'
 $GoalLabel = '^\s*(?:(?:[-*+\u2022]|\d+[.)])\s+)?(?:\*\*|__)?\s*' + $GoalWords + '\s*:?\s*(?:\*\*|__)?\s*:?\s*$'
+$FollowUpHeading = '^\s*#{1,6}\s*(?:\*\*|__)?\s*(?:follow[\s-]*ups?|seguimientos?)\b'
 $ListItem = '^\s*(?:[-*+\u2022]|\d+[.)])\s+\S'
 $ActionItem = '^\s*(?:[-*+\u2022]|\d+[.)])\s+(?:\[[ xX]\]\s+)?(?:\*\*|__)?AR\b'
 
@@ -194,6 +200,26 @@ function Get-GoalLines([string]$text) {
         elseif ($level -eq -1 -and $items -gt 0) { $level = 0 }
     }
     return , $goals
+}
+
+# The follow-up lines: every non-empty line under a Follow Up / Seguimiento heading, until the next heading of the
+# same or higher level (``` blocks left out).
+function Get-FollowUpLines([string]$text) {
+    $lines = New-Object System.Collections.Generic.List[string]
+    $level = 0
+    $fence = $false
+    foreach ($line in $text -split "`n") {
+        if ($line -match '^\s*(```|~~~)') { $fence = -not $fence; continue }
+        if ($fence) { continue }
+        if ($line -match '^\s*(#{1,6})\s') {
+            $l = $Matches[1].Length
+            if ($level -gt 0 -and $l -le $level) { $level = 0 }
+            if ($line -match $FollowUpHeading) { $level = $l }
+            continue
+        }
+        if ($level -gt 0 -and $line.Trim() -ne '') { $lines.Add($line.TrimEnd()) }
+    }
+    return , $lines
 }
 
 # A goal line as the app compares them: no list mark, no bold, no final ; or ., accents and case ignored.
@@ -349,7 +375,7 @@ try {
                                        Member = if ($match) { "$($match.Given) $($match.Surnames)" } else { '' };
                                        MemberProxy = if ($match) { $match.Proxy } else { '' };
                                        Candidates = ($candidates | ForEach-Object { "$($_.Given) $($_.Surnames) ($($_.Proxy))" }) -join '; ';
-                                       Result = ''; Goals = '' })
+                                       Result = ''; Goals = ''; FollowUp = '' })
     }
     $reportByFile = @{}
     foreach ($r in $report) { $reportByFile[$r.File] = $r }
@@ -366,13 +392,17 @@ FROM YSA.MemberNotes WHERE SourceFile IS NOT NULL AND IsActive = 1;
             SyncedBodyHash = if ($r.SyncedBodyHash -is [DBNull]) { $null } else { [byte[]]$r.SyncedBodyHash };
             BodyHash = if ($r.BodyHash -is [DBNull]) { $null } else { [byte[]]$r.BodyHash } }
     }
-    $goalsNow = @{}
-    foreach ($r in (Read-Rows "SELECT MemberId, Proxy, Body FROM YSA.MemberNotes WHERE Kind = 'goals' AND IsActive = 1;").Rows) {
-        $goalsNow[[int]$r.MemberId] = [pscustomobject]@{ Proxy = [string]$r.Proxy; Body = if ($r.Body -is [DBNull]) { '' } else { [string]$r.Body } }
+    # The one-per-member rows the sync adds lines to: goals, and follow ups once their migration is applied.
+    $check = Read-Rows "SELECT CASE WHEN EXISTS (SELECT 1 FROM sys.indexes WHERE [object_id] = OBJECT_ID(N'YSA.MemberNotes') AND [name] = N'UX_MemberNotes_FollowUp') THEN 1 ELSE 0 END AS Ok;"
+    $hasFollowUps = [int]$check.Rows[0].Ok -eq 1
+    $now = @{ goals = @{}; followup = @{} }
+    foreach ($r in (Read-Rows "SELECT Kind, MemberId, Proxy, Body FROM YSA.MemberNotes WHERE Kind IN ('goals', 'followup') AND IsActive = 1;").Rows) {
+        $now[[string]$r.Kind][[int]$r.MemberId] = [pscustomobject]@{ Proxy = [string]$r.Proxy; Body = if ($r.Body -is [DBNull]) { '' } else { [string]$r.Body } }
     }
 
     $notes = New-Object System.Collections.Generic.List[object]       # writes to the dated notes
-    $newGoals = @{}                                                     # memberId -> goal lines to add, in date order
+    $newLines = @{ goals = @{}; followup = @{} }                       # kind -> memberId -> lines to add, in date order
+    $followUpSkipped = 0
     $tooLong = 0
     foreach ($f in ($files | Where-Object { $_.Member } | Sort-Object Date, File)) {
         $body = Get-NoteBody $f.Text
@@ -395,41 +425,50 @@ FROM YSA.MemberNotes WHERE SourceFile IS NOT NULL AND IsActive = 1;
                                    bodyHash = [Convert]::ToBase64String($bodyHash); proxy = $px.Proxy; partKey = $px.PartKey })
         }
         if ($result -in @('added', 'updated', 'conflict')) {
-            $lines = Get-GoalLines $f.Text
-            if ($lines.Count -gt 0) {
-                if (-not $newGoals.ContainsKey($f.Member.Id)) { $newGoals[$f.Member.Id] = New-Object System.Collections.Generic.List[object] }
-                foreach ($l in $lines) { $newGoals[$f.Member.Id].Add([pscustomobject]@{ Line = $l; File = $f.File }) }
+            foreach ($kind in @('goals', 'followup')) {
+                $lines = if ($kind -eq 'goals') { Get-GoalLines $f.Text } else { Get-FollowUpLines $f.Text }
+                if ($lines.Count -eq 0) { continue }
+                if ($kind -eq 'followup' -and -not $hasFollowUps) { $followUpSkipped += $lines.Count; continue }
+                $byMember = $newLines[$kind]
+                if (-not $byMember.ContainsKey($f.Member.Id)) { $byMember[$f.Member.Id] = New-Object System.Collections.Generic.List[object] }
+                foreach ($l in $lines) { $byMember[$f.Member.Id].Add([pscustomobject]@{ Line = $l; File = $f.File }) }
             }
         }
     }
 
-    # The member's Goals: what they have, plus each new line they do not have yet.
+    # The member's Goals and Follow up: what they have, plus each new line they do not have yet.
     $goalWrites = New-Object System.Collections.Generic.List[object]
-    $goalsAdded = 0
-    foreach ($mid in $newGoals.Keys) {
-        $now = $goalsNow[$mid]
-        $body = if ($now) { $now.Body.Replace("`r`n", "`n").TrimEnd() } else { '' }
-        $have = @{}
-        foreach ($l in $body -split "`n") { $k = ConvertTo-GoalKey $l; if ($k) { $have[$k] = $true } }
-        $add = New-Object System.Collections.Generic.List[string]
-        foreach ($g in $newGoals[$mid]) {
-            $k = ConvertTo-GoalKey $g.Line
-            if (-not $k -or $have.ContainsKey($k)) { continue }
-            $have[$k] = $true
-            $add.Add($g.Line.Trim())
-            $reportByFile[$g.File].Goals = [string]([int]('0' + $reportByFile[$g.File].Goals) + 1)
+    $added = @{ goals = 0; followup = 0 }
+    $memberCount = @{ goals = 0; followup = 0 }
+    foreach ($kind in @('goals', 'followup')) {
+        $col = if ($kind -eq 'goals') { 'Goals' } else { 'FollowUp' }
+        foreach ($mid in $newLines[$kind].Keys) {
+            $cur = $now[$kind][$mid]
+            $body = if ($cur) { $cur.Body.Replace("`r`n", "`n").TrimEnd() } else { '' }
+            $have = @{}
+            foreach ($l in $body -split "`n") { $k = ConvertTo-GoalKey $l; if ($k) { $have[$k] = $true } }
+            $add = New-Object System.Collections.Generic.List[string]
+            foreach ($g in $newLines[$kind][$mid]) {
+                $k = ConvertTo-GoalKey $g.Line
+                if (-not $k -or $have.ContainsKey($k)) { continue }
+                $have[$k] = $true
+                $add.Add($g.Line.Trim())
+                $reportByFile[$g.File].$col = [string]([int]('0' + $reportByFile[$g.File].$col) + 1)
+            }
+            if ($add.Count -eq 0) { continue }
+            $newBody = (@($body) + $add | Where-Object { $_ -ne '' }) -join "`n"
+            if ($newBody.Length -gt $BodyMax) {
+                Write-Host "  A member's $kind would pass $BodyMax characters; their new lines were not added (see the report)." -ForegroundColor Yellow
+                foreach ($g in $newLines[$kind][$mid]) { $reportByFile[$g.File].$col = 'too long (not added)' }
+                continue
+            }
+            $added[$kind] += $add.Count
+            $memberCount[$kind]++
+            $px = New-NoteProxy
+            $goalWrites.Add([ordered]@{ kind = $kind; memberId = $mid; exists = [bool]$cur; body = $newBody;
+                                        shareEmail = if ($kind -eq 'goals') { $byId[$mid].Email } else { $null };
+                                        proxy = $px.Proxy; partKey = $px.PartKey; expected = if ($cur) { $cur.Body } else { $null } })
         }
-        if ($add.Count -eq 0) { continue }
-        $newBody = (@($body) + $add | Where-Object { $_ -ne '' }) -join "`n"
-        if ($newBody.Length -gt $BodyMax) {
-            Write-Host "  A member's goals would pass $BodyMax characters; their new goals were not added (see the report)." -ForegroundColor Yellow
-            foreach ($g in $newGoals[$mid]) { $reportByFile[$g.File].Goals = 'goals too long (not added)' }
-            continue
-        }
-        $goalsAdded += $add.Count
-        $px = New-NoteProxy
-        $goalWrites.Add([ordered]@{ memberId = $mid; exists = [bool]$now; body = $newBody; shareEmail = $byId[$mid].Email;
-                                    proxy = $px.Proxy; partKey = $px.PartKey; expected = if ($now) { $now.Body } else { $null } })
     }
 
     # --- Write ----------------------------------------------------------------------------------------------------
@@ -448,18 +487,18 @@ SELECT op, [file], memberId, noteDate, body, CAST(N'' AS xml).value('xs:base64Bi
 INTO #Notes
 FROM OPENJSON(@notes) WITH (op varchar(10), [file] nvarchar(400), memberId int, noteDate date, body nvarchar(max),
                             sourceHash varchar(60), bodyHash varchar(60), proxy varchar(100), partKey varchar(6));
-SELECT memberId, [exists], body, shareEmail, proxy, partKey, expected
+SELECT kind, memberId, [exists], body, shareEmail, proxy, partKey, expected
 INTO #Goals
-FROM OPENJSON(@goals) WITH (memberId int, [exists] bit, body nvarchar(max), shareEmail nvarchar(254), proxy varchar(100),
+FROM OPENJSON(@goals) WITH (kind varchar(12), memberId int, [exists] bit, body nvarchar(max), shareEmail nvarchar(254), proxy varchar(100),
                             partKey varchar(6), expected nvarchar(max));
 
 BEGIN TRANSACTION;
 
--- Goals changed in the app while this ran: stop, nothing is written.
-IF EXISTS (SELECT 1 FROM #Goals g LEFT JOIN YSA.MemberNotes n ON n.Kind = 'goals' AND n.IsActive = 1 AND n.MemberId = g.memberId
+-- Goals or a follow up changed in the app while this ran: stop, nothing is written.
+IF EXISTS (SELECT 1 FROM #Goals g LEFT JOIN YSA.MemberNotes n ON n.Kind = g.kind AND n.IsActive = 1 AND n.MemberId = g.memberId
            WHERE (g.[exists] = 1 AND (n.MemberNoteID IS NULL OR ISNULL(n.Body, N'') <> ISNULL(g.expected, N'')))
               OR (g.[exists] = 0 AND n.MemberNoteID IS NOT NULL))
-    THROW 50010, 'Goals changed in the app while the sync ran. Nothing was written; run it again.', 1;
+    THROW 50010, 'Goals or a follow up changed in the app while the sync ran. Nothing was written; run it again.', 1;
 
 INSERT INTO YSA.MemberNotes (MemberId, AppointmentId, Proxy, PartKey, Kind, NoteDate, Body, SourceFile, SourceHash, SyncedBodyHash)
 SELECT memberId, NULL, proxy, partKey, 'note', noteDate, body, [file], SourceHash, BodyHash FROM #Notes WHERE op = 'added';
@@ -475,10 +514,10 @@ UPDATE n SET n.MemberId = s.memberId, n.NoteDate = s.noteDate,
 FROM YSA.MemberNotes n JOIN #Notes s ON n.SourceFile = s.[file] AND n.IsActive = 1 AND s.op IN ('moved', 'conflict');
 
 UPDATE n SET n.Body = g.body, n.ShareEmail = g.shareEmail, n.ModifiedDate = SYSDATETIMEOFFSET()
-FROM YSA.MemberNotes n JOIN #Goals g ON n.Kind = 'goals' AND n.IsActive = 1 AND n.MemberId = g.memberId AND g.[exists] = 1;
+FROM YSA.MemberNotes n JOIN #Goals g ON n.Kind = g.kind AND n.IsActive = 1 AND n.MemberId = g.memberId AND g.[exists] = 1;
 
 INSERT INTO YSA.MemberNotes (MemberId, AppointmentId, Proxy, PartKey, Kind, NoteDate, Body, ShareEmail)
-SELECT memberId, NULL, proxy, partKey, 'goals', CAST(SYSDATETIME() AS date), body, shareEmail FROM #Goals WHERE [exists] = 0;
+SELECT memberId, NULL, proxy, partKey, kind, CAST(SYSDATETIME() AS date), body, shareEmail FROM #Goals WHERE [exists] = 0;
 
 COMMIT TRANSACTION;
 '@
@@ -504,7 +543,7 @@ foreach ($r in $report) { if (-not $r.Result) { $r.Result = if ($r.Match -eq 'sk
 foreach ($g in $gone) {
     if ($reportByFile.ContainsKey($g)) { $reportByFile[$g].Result = 'not matched now (note kept)' }
     else { $report.Add([pscustomobject]@{ File = $g; Date = ''; Name = ''; Match = ''; Member = ''; MemberProxy = ''; Candidates = '';
-                                          Result = 'file gone (note kept)'; Goals = '' }) }
+                                          Result = 'file gone (note kept)'; Goals = ''; FollowUp = '' }) }
 }
 $reportDir = Split-Path -Parent $reportFull
 if (-not (Test-Path -LiteralPath $reportDir)) { New-Item -ItemType Directory -Path $reportDir | Out-Null }
@@ -521,7 +560,9 @@ foreach ($k in @('added', 'updated', 'moved', 'unchanged', 'conflict')) {
     $color = if ($k -eq 'conflict' -and $n -gt 0) { 'Yellow' } else { 'Green' }
     Write-Host ("  {0,-30} {1}" -f $label, $n) -ForegroundColor $color
 }
-Write-Host ("  {0,-30} {1} on {2} member(s)" -f "goal lines ${would}added", $goalsAdded, $goalWrites.Count) -ForegroundColor Green
+Write-Host ("  {0,-30} {1} on {2} member(s)" -f "goal lines ${would}added", $added.goals, $memberCount.goals) -ForegroundColor Green
+Write-Host ("  {0,-30} {1} on {2} member(s)" -f "follow-up lines ${would}added", $added.followup, $memberCount.followup) -ForegroundColor Green
+if ($followUpSkipped -gt 0) { Write-Host ("  {0} follow-up line(s) skipped: run Deploy_20261223_1500_YSA_MemberFollowUps.ps1 first." -f $followUpSkipped) -ForegroundColor Yellow }
 $notSynced = @($report | Where-Object { $_.Result -eq 'not synced' }).Count
 if ($notSynced -gt 0) { Write-Host ("  {0,-30} {1}  (ambiguous or no match: add them to {2})" -f 'not synced', $notSynced, $AliasFile) -ForegroundColor Yellow }
 if ($tooLong -gt 0) { Write-Host ("  {0,-30} {1}" -f "longer than $BodyMax characters", $tooLong) -ForegroundColor Yellow }

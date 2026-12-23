@@ -287,6 +287,9 @@
   const goals = {
     mine: async () => (await call('GET', '/api/my-goals')) || [],
     all: async () => (await call('GET', '/api/member-goals')) || [],
+    // Each member's follow up, for the bishopric (the bishop and his counselors): [{memberId, body, updated}].
+    followUps: async () => (await call('GET', '/api/member-followups')) || [],
+    saveFollowUp: (memberId, body) => call('PUT', '/api/member-followups/' + encodeURIComponent(memberId), JSON.stringify({ body })),
   };
 
   const catalog = {

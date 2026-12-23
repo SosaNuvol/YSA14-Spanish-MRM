@@ -10,6 +10,7 @@ Author: Andres Sosa (with Claude)
 Created: 2026-12-08 (20261208_1500_AddYSA_MemberNotes)
 Modified: 2026-12-11 (20261211_0900_AddYSA_MemberGoals: Kind goals, ShareEmail)
           2026-12-23 (20261223_0300_AddYSA_MemberNotesSource: SourceFile, SourceHash, SyncedBodyHash)
+          2026-12-23 (20261223_1500_AddYSA_MemberFollowUps: Kind followup)
 */
 
 CREATE TABLE [YSA].[MemberNotes]
@@ -23,6 +24,7 @@ CREATE TABLE [YSA].[MemberNotes]
     [PartKey] [varchar](6) NOT NULL,
     -- profile: personal information (one per member); note: a dated note; appointment: notes from an appointment (one per appointment);
     -- goals: the member's goals (one per member), which the member reads too.
+    -- followup: what the bishopric still has to do with the member (one per member); the bishop and the counselors.
     [Kind] [varchar](12) NOT NULL CONSTRAINT [DF_MemberNotes_Kind] DEFAULT ('note'),
     [NoteDate] [date] NOT NULL,
     -- Markdown. Never rendered as HTML.
@@ -49,7 +51,7 @@ CREATE TABLE [YSA].[MemberNotes]
     CONSTRAINT [FK_MemberNotes_Members] FOREIGN KEY ([MemberId]) REFERENCES [YSA].[Members] ([MemberID]),
     CONSTRAINT [FK_MemberNotes_Appointments] FOREIGN KEY ([AppointmentId]) REFERENCES [YSA].[Appointments] ([AppointmentID]),
     CONSTRAINT [UQ_MemberNotes_Proxy] UNIQUE ([Proxy]),
-    CONSTRAINT [CK_MemberNotes_Kind] CHECK (([Kind] IN ('profile', 'note', 'goals') AND [MemberId] IS NOT NULL AND [AppointmentId] IS NULL)
+    CONSTRAINT [CK_MemberNotes_Kind] CHECK (([Kind] IN ('profile', 'note', 'goals', 'followup') AND [MemberId] IS NOT NULL AND [AppointmentId] IS NULL)
         OR ([Kind] = 'appointment' AND [MemberId] IS NULL AND [AppointmentId] IS NOT NULL))
 );
 GO
@@ -58,6 +60,8 @@ GO
 CREATE UNIQUE NONCLUSTERED INDEX [UX_MemberNotes_Appointment] ON [YSA].[MemberNotes] ([AppointmentId]) WHERE [Kind] = 'appointment' AND [IsActive] = 1;
 GO
 CREATE UNIQUE NONCLUSTERED INDEX [UX_MemberNotes_Goals] ON [YSA].[MemberNotes] ([MemberId]) WHERE [Kind] = 'goals' AND [IsActive] = 1;
+GO
+CREATE UNIQUE NONCLUSTERED INDEX [UX_MemberNotes_FollowUp] ON [YSA].[MemberNotes] ([MemberId]) WHERE [Kind] = 'followup' AND [IsActive] = 1;
 GO
 CREATE NONCLUSTERED INDEX [IX_MemberNotes_ShareEmail] ON [YSA].[MemberNotes] ([ShareEmail]) WHERE [Kind] = 'goals' AND [IsActive] = 1 AND [ShareEmail] IS NOT NULL;
 GO

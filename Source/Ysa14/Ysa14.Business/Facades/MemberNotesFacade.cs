@@ -39,6 +39,20 @@ public sealed class MemberNoteDoc
     public string? ShareEmail { get; set; }
 }
 
+/// <summary>
+/// A member's follow up (YSA.MemberNotes, Kind followup, one per member): what the bishopric still has to do with them,
+/// so the counselors can take the follow-up appointments. The bishop and the counselors (every SuperAdmin) read and
+/// change it (GET/PUT /api/member-followups); never secretaries, Leaders or the member.
+/// </summary>
+public sealed class MemberFollowUpDoc
+{
+    /// <summary>The member's proxy (YSME:...).</summary>
+    public string MemberId { get; set; } = "";
+    /// <summary>Markdown. The page escapes it; it is never HTML.</summary>
+    public string? Body { get; set; }
+    public long? Updated { get; set; }
+}
+
 /// <summary>A member's goals, as the bishopric reads them (GET /api/member-goals): read only.</summary>
 public sealed class MemberGoalsDoc
 {
@@ -80,14 +94,20 @@ public interface IMemberNotesFacade
     /// counselors see them too. Never the other notes. Only the bishop (CanReadNotes) changes goals.
     /// </summary>
     Task<DSMEnvelope<List<MemberGoalsDoc>>> GoalsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Every member's follow up, for the bishopric (every SuperAdmin).</summary>
+    Task<DSMEnvelope<List<MemberFollowUpDoc>>> FollowUpsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Set one member's follow up (the bishopric). An empty body keeps the row, empty.</summary>
+    Task<DSMEnvelope<SavedDto>> SaveFollowUpAsync(string memberId, MemberFollowUpDoc doc, CancellationToken cancellationToken = default);
 }
 
 /// <inheritdoc />
 public sealed class MemberNotesFacade(IUnitOfWork uow, ICurrentUser user) : IMemberNotesFacade
 {
-    public static readonly string[] Kinds = ["profile", "note", "appointment", "goals"];
+    public static readonly string[] Kinds = ["profile", "note", "appointment", "goals", "followup"];
     /// <summary>Kinds that are one per member.</summary>
-    public static readonly string[] OnePerMember = ["profile", "goals"];
+    public static readonly string[] OnePerMember = ["profile", "goals", "followup"];
     public const int BodyMax = 20000;
 
     private static DSMEnvelope<T> NotAllowed<T>(DSMEnvelope<T> envelope) =>
@@ -166,9 +186,12 @@ public sealed class MemberNotesFacade(IUnitOfWork uow, ICurrentUser user) : IMem
                     errors.AddError("memberId", "A note can not move to another member.");
                 if (OnePerMember.Contains(kind) && row is null && memberId is not null &&
                     await uow.MemberNotes.Query().AnyAsync(n => n.IsActive && n.Kind == kind && n.MemberId == memberId, cancellationToken))
-                    errors.AddError("memberId", kind == "goals"
-                        ? "That member already has goals; change them instead."
-                        : "That member already has personal information; change it instead.");
+                    errors.AddError("memberId", kind switch
+                    {
+                        "goals" => "That member already has goals; change them instead.",
+                        "followup" => "That member already has a follow up; change it instead.",
+                        _ => "That member already has personal information; change it instead.",
+                    });
             }
             if (errors.HasErrors()) return envelope.Invalid(errors);
 
@@ -233,6 +256,45 @@ public sealed class MemberNotesFacade(IUnitOfWork uow, ICurrentUser user) : IMem
                 .Where(r => !string.IsNullOrWhiteSpace(r.Body))
                 .Select(r => new MemberGoalsDoc { MemberId = r.Proxy, Body = r.Body, Updated = FacadeKit.Ms(r.ModifiedDate) })
                 .ToList());
+        });
+
+    private static DSMEnvelope<T> NotBishopric<T>(DSMEnvelope<T> envelope) =>
+        envelope.Fail(NVL9.DSM.Core.Codes.DSMEnvelopeCodeEnum.API_DATABASE_03022, "Only the bishopric can see or change a member's follow up.");
+
+    public Task<DSMEnvelope<List<MemberFollowUpDoc>>> FollowUpsAsync(CancellationToken cancellationToken = default) =>
+        FacadeKit.Run<List<MemberFollowUpDoc>>(nameof(MemberNotesFacade), async envelope =>
+        {
+            if (!user.IsSuperAdmin) return NotBishopric(envelope);
+            var rows = await uow.MemberNotes.Query()
+                .Where(n => n.IsActive && n.Kind == "followup" && n.Member != null && n.Member.IsActive)
+                .Select(n => new { n.Body, n.ModifiedDate, n.Member!.Proxy })
+                .ToListAsync(cancellationToken);
+            return envelope.Succeed(rows
+                .Select(r => new MemberFollowUpDoc { MemberId = r.Proxy, Body = r.Body, Updated = FacadeKit.Ms(r.ModifiedDate) })
+                .ToList());
+        });
+
+    public Task<DSMEnvelope<SavedDto>> SaveFollowUpAsync(string memberId, MemberFollowUpDoc doc, CancellationToken cancellationToken = default) =>
+        FacadeKit.Run<SavedDto>(nameof(MemberNotesFacade), async envelope =>
+        {
+            if (!user.IsSuperAdmin) return NotBishopric(envelope);
+            var errors = new ValidationErrorCollector();
+            var body = errors.Text(doc.Body?.Replace("\r\n", "\n"), "body", BodyMax);
+            var mid = await Lookups.MemberIdAsync(uow, errors, memberId, cancellationToken);
+            if (mid is null && !errors.GetErrors().ContainsKey("memberId")) errors.AddError("memberId", "memberId is required.");
+            if (errors.HasErrors()) return envelope.Invalid(errors);
+
+            var row = await uow.MemberNotes.Query(asNoTracking: false)
+                .FirstOrDefaultAsync(n => n.IsActive && n.Kind == "followup" && n.MemberId == mid, cancellationToken);
+            if (row is null)
+            {
+                var id = ProxyIds.New(ProxyIds.MemberNote);
+                row = new MemberNote { Proxy = id, PartKey = ProxyIds.PartKeyOf(id), Kind = "followup", MemberId = mid, NoteDate = DateTime.Today };
+                await uow.MemberNotes.AddAsync(row, cancellationToken);
+            }
+            row.Body = body;
+            await uow.SaveChangesAsync(cancellationToken);
+            return envelope.Succeed(new SavedDto(row.Proxy, FacadeKit.Ms(row.ModifiedDate)));
         });
 
     public Task<DSMEnvelope<bool>> DeleteAsync(string id, CancellationToken cancellationToken = default) =>
