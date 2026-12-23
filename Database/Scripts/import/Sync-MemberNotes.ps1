@@ -29,6 +29,7 @@
         per member) unless it already has it: what the bishopric still has to do with the member, so the counselors
         can take the follow-up appointments. The bishop and the counselors see it; secretaries and the member never.
         Keep confessions and other details only the bishop should see out of it.
+      - -BackfillProfile (one time) also reads that section from files that are already synced and unchanged.
       - every line under a Personal Information / Personal Info / Contact Info / Informacion personal heading is added
         to the member's Informacion personal (Kind 'profile', one per member, only the bishop) unless it already has it.
 
@@ -116,6 +117,8 @@ param(
 
     [string]$ConfirmTarget,
 
+    # One time: also read Personal Information from files already synced and unchanged (adds only).
+    [switch]$BackfillProfile,
     [switch]$WhatIf
 )
 
@@ -434,8 +437,10 @@ FROM YSA.MemberNotes WHERE SourceFile IS NOT NULL AND IsActive = 1;
                                    body = $body; sourceHash = [Convert]::ToBase64String($fileHash);
                                    bodyHash = [Convert]::ToBase64String($bodyHash); proxy = $px.Proxy; partKey = $px.PartKey })
         }
-        if ($result -in @('added', 'updated', 'conflict')) {
-            foreach ($kind in @('goals', 'followup', 'profile')) {
+        $kinds = if ($result -in @('added', 'updated', 'conflict')) { @('goals', 'followup', 'profile') }
+                 elseif ($BackfillProfile) { @('profile') } else { @() }
+        if ($kinds.Count -gt 0) {
+            foreach ($kind in $kinds) {
                 $lines = switch ($kind) { 'goals' { Get-GoalLines $f.Text } 'followup' { Get-FollowUpLines $f.Text } default { Get-FollowUpLines $f.Text $ProfileHeading } }
                 if ($lines.Count -eq 0) { continue }
                 if ($kind -eq 'followup' -and -not $hasFollowUps) { $followUpSkipped += $lines.Count; continue }
