@@ -437,8 +437,9 @@ FROM YSA.MemberNotes WHERE SourceFile IS NOT NULL AND IsActive = 1;
                                    body = $body; sourceHash = [Convert]::ToBase64String($fileHash);
                                    bodyHash = [Convert]::ToBase64String($bodyHash); proxy = $px.Proxy; partKey = $px.PartKey })
         }
-        $kinds = if ($result -in @('added', 'updated', 'conflict')) { @('goals', 'followup', 'profile') }
-                 elseif ($BackfillProfile) { @('profile') } else { @() }
+        # @(...): an if expression unrolls a one-item array to a string and an empty one to $null.
+        $kinds = @(if ($result -in @('added', 'updated', 'conflict')) { 'goals', 'followup', 'profile' }
+                   elseif ($BackfillProfile) { 'profile' })
         if ($kinds.Count -gt 0) {
             foreach ($kind in $kinds) {
                 $lines = switch ($kind) { 'goals' { Get-GoalLines $f.Text } 'followup' { Get-FollowUpLines $f.Text } default { Get-FollowUpLines $f.Text $ProfileHeading } }
