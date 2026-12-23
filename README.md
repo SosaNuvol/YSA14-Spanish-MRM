@@ -152,9 +152,26 @@ The **Notas** tab, and the private box in the Citas dialog, show only for a Supe
 - **Información personal** (`Kind = 'profile'`): one per member, not tied to an appointment. It saves itself as he types.
 - **Notas** (`Kind = 'note'`): dated notes on a member, outside appointments.
 - **Notas del obispo (privadas)** (`Kind = 'appointment'`): one per appointment, written in the Citas dialog during the appointment. The API ties it to the appointment's member, so the member's page in Notas shows it with the appointment's date, time and reason. The Citas dialog's other box is now "Notas para la secretaría", which everyone with Citas sees.
-- **Metas** (`Kind = 'goals'`): one per member, the member's personal goals. The bishop keeps them in the Citas dialog (under the private notes, following the member picked in "Persona") and on the member's page in Notas (it saves itself), so they carry across all of that member's appointments. Besides the bishop, **only the member** reads them: in a read-only **Mis metas** tab (`GET /api/my-goals`) that appears for whoever signs in with the email the goals are shared with. That email (`YSA.MemberNotes.ShareEmail`) is taken from the member's email in Miembros each time the bishop saves the goals, and shown under the box; the page never sends it. So a secretary who changes a member's email in Miembros can not read that member's goals with it: the bishop sees the new email and the goals follow it only when the bishop saves them again. A member without an email in Miembros does not see them yet. Secretaries, counselors and Leaders never get them.
+- **Metas** (`Kind = 'goals'`): one per member, the member's personal goals. The bishop keeps them in the Citas dialog (under the private notes, following the member picked in "Persona") and on the member's page in Notas (it saves itself), so they carry across all of that member's appointments. Besides the bishop, **only the member** reads them: in a read-only **Mis metas** tab (`GET /api/my-goals`) that appears for whoever signs in with the email the goals are shared with. That email (`YSA.MemberNotes.ShareEmail`) is taken from the member's email in Miembros each time the bishop saves the goals, and shown under the box; the page never sends it. So a secretary who changes a member's email in Miembros can not read that member's goals with it: the bishop sees the new email and the goals follow it only when the bishop saves them again. A member without an email in Miembros does not see them yet. The **counselors** (every SuperAdmin) read every member's goals too, never the other notes: `GET /api/member-goals` (read only), shown in the Citas dialog under the member picked in "Persona". Only the bishop changes them. Secretaries and Leaders never get them.
 - Members has a **Notas del obispo** button on each member, for the bishop only. On a phone he can dictate with the keyboard microphone.
+- **Notes kept in Markdown files** are synced into the app with `Database/Scripts/import/Sync-MemberNotes.ps1`, one way, as often as the bishop likes (see [Syncing the bishop's Markdown notes](#syncing-the-bishops-markdown-notes)).
 - **Who may grant it**: only someone who already has it, and only to a SuperAdmin (the Accesos tab shows the checkbox to him alone). Nobody without it can change the role of, or remove, someone who has it. The first grant is a script: `Database/Scripts/admin/Set-NotesAccess.ps1 -Email <email> -Environment Dev|Prod`.
+
+### Syncing the bishop's Markdown notes
+
+The bishop also keeps notes in Markdown files outside this repository (member data: never commit them here), one per member per interview day: `D:\CodeBaseYSA14\YYYYMM\YYYYMMDD\<Full name>.md` (a month folder may start with `_`). Each file has a `#` heading with the name, then sections such as `## Notes`, `## Goals` / `## Metas`, `## Confession`. `Sync-MemberNotes.ps1` (migration `20261223_0300_AddYSA_MemberNotesSource`: `YSA.MemberNotes.SourceFile`, `SourceHash`, `SyncedBodyHash`) loads them, and can run again whenever files are added or changed:
+
+- Each file becomes one **dated note** (`Kind = 'note'`, the day of its folder) on the member's page in Notas: the whole file without the name heading, confessions included. Only the bishop sees it.
+- The lines under **Goals / Metas** are added to the member's **Metas** when they are not there yet. The sync never removes or rewords a goal; a goal taken out in the app only comes back if that file is edited again.
+- Running it again adds new files, updates notes whose file changed, and leaves the rest. A synced note that was **edited in the app** is never overwritten: it is reported as a conflict. Notes written in the app are never touched, and nothing is written back to the files.
+- The file name decides the member: the full name, the first name and first surname, or all its words in one member's names, accents and case ignored. Names that fit several members or none are skipped and listed in the report; `_mapping\member-aliases.csv` next to the notes (`Name,Member`: a name, or one file's path ending in `.md`, and the member's `YSME:` proxy or `SKIP`) settles them. The report (`_mapping\sync-report-<Environment>.csv`, next to the notes) has names, so it never goes into this repository.
+
+```powershell
+cd Database\Scripts\import
+.\Sync-MemberNotes.ps1 -Environment Dev -WhatIf
+.\Sync-MemberNotes.ps1 -Environment Dev
+.\Sync-MemberNotes.ps1 -Environment Prod -ServerInstance SOLITMDB001 -CredentialName Prod -WhatIf
+```
 
 ### Where roles live
 

@@ -9,6 +9,7 @@ Dependencies: YSA.Members, YSA.Appointments
 Author: Andres Sosa (with Claude)
 Created: 2026-12-08 (20261208_1500_AddYSA_MemberNotes)
 Modified: 2026-12-11 (20261211_0900_AddYSA_MemberGoals: Kind goals, ShareEmail)
+          2026-12-23 (20261223_0300_AddYSA_MemberNotesSource: SourceFile, SourceHash, SyncedBodyHash)
 */
 
 CREATE TABLE [YSA].[MemberNotes]
@@ -29,6 +30,14 @@ CREATE TABLE [YSA].[MemberNotes]
     -- Kind goals: the member's email when the bishop last saved them (from YSA.Members.Email). Only that signed-in email
     -- reads them, besides the bishop. Added by 20261211_0900_AddYSA_MemberGoals.
     [ShareEmail] [nvarchar](254) NULL,
+    -- A note synced from a Markdown file by Database/Scripts/import/Sync-MemberNotes.ps1: the file's path relative to
+    -- the notes folder (YYYYMM\YYYYMMDD\Name.md). NULL for notes written in the app, which the sync never touches.
+    -- Added by 20261223_0300_AddYSA_MemberNotesSource.
+    [SourceFile] [nvarchar](400) NULL,
+    -- SHA2_256 of the file's text when the sync last read it (did the file change?).
+    [SourceHash] [varbinary](32) NULL,
+    -- SHA2_256 of Body as the sync last wrote it: an app edit since then (HASHBYTES(Body) differs) is never overwritten.
+    [SyncedBodyHash] [varbinary](32) NULL,
     [IsActive]     [bit]               NOT NULL CONSTRAINT [DF_MemberNotes_IsActive]     DEFAULT ((1)),
     [IsDeleted]    [bit]               NOT NULL CONSTRAINT [DF_MemberNotes_IsDeleted]    DEFAULT ((0)),
     [ModifiedDate] [datetimeoffset](7) NOT NULL CONSTRAINT [DF_MemberNotes_ModifiedDate] DEFAULT (SYSDATETIMEOFFSET()),
@@ -53,4 +62,6 @@ GO
 CREATE NONCLUSTERED INDEX [IX_MemberNotes_ShareEmail] ON [YSA].[MemberNotes] ([ShareEmail]) WHERE [Kind] = 'goals' AND [IsActive] = 1 AND [ShareEmail] IS NOT NULL;
 GO
 CREATE NONCLUSTERED INDEX [IX_MemberNotes_MemberId] ON [YSA].[MemberNotes] ([MemberId], [NoteDate]) WHERE [IsActive] = 1 AND [MemberId] IS NOT NULL;
+GO
+CREATE UNIQUE NONCLUSTERED INDEX [UX_MemberNotes_SourceFile] ON [YSA].[MemberNotes] ([SourceFile]) WHERE [SourceFile] IS NOT NULL AND [IsActive] = 1;
 GO
