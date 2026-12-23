@@ -198,4 +198,31 @@ public class MemberNotesTests(ApiFixture api) : IClassFixture<ApiFixture>
             Assert.Equal(HttpStatusCode.Forbidden, (await api.ClientFor(email).GetAsync("/api/member-goals")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await api.ClientFor(null).GetAsync("/api/member-goals")).StatusCode);
     }
+
+    [DbFact]
+    public async Task FollowUp_OnePerMember_TheBishopricOnly()
+    {
+        var admin = api.ClientFor(api.AdminEmail);
+        var bishop = api.ClientFor(api.BishopEmail);
+        var counselor = api.ClientFor(api.SuperAdminEmail);   // SuperAdmin without CanReadNotes
+        var member = await NewMember(admin);
+
+        // The bishop writes it; the counselor reads it and changes it too (one row per member).
+        (await bishop.PutAsJsonAsync($"/api/member-followups/{Uri.EscapeDataString(member)}", new { body = "- Cita de seguimiento" })).EnsureSuccessStatusCode();
+        var all = (await Payload(await counselor.GetAsync("/api/member-followups"))).AsArray();
+        Assert.Equal("- Cita de seguimiento", (string?)all.Single(n => (string?)n!["memberId"] == member)!["body"]);
+        (await counselor.PutAsJsonAsync($"/api/member-followups/{Uri.EscapeDataString(member)}", new { body = "- Hecha" })).EnsureSuccessStatusCode();
+        all = (await Payload(await bishop.GetAsync("/api/member-followups"))).AsArray();
+        Assert.Equal("- Hecha", (string?)all.Single(n => (string?)n!["memberId"] == member)!["body"]);
+        Assert.Single((await Payload(await bishop.GetAsync("/api/notes"))).AsArray(), n => (string?)n!["kind"] == "followup" && (string?)n!["memberId"] == member);
+
+        // Secretaries and members: never. Nor does the member get it through my-goals.
+        foreach (var email in new[] { api.AdminEmail, api.MemberEmail })
+        {
+            var c = api.ClientFor(email);
+            Assert.Equal(HttpStatusCode.Forbidden, (await c.GetAsync("/api/member-followups")).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await c.PutAsJsonAsync($"/api/member-followups/{Uri.EscapeDataString(member)}", new { body = "x" })).StatusCode);
+        }
+        Assert.Equal(HttpStatusCode.Unauthorized, (await api.ClientFor(null).GetAsync("/api/member-followups")).StatusCode);
+    }
 }

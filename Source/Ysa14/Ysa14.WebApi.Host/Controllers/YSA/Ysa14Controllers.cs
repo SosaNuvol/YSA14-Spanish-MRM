@@ -378,6 +378,24 @@ public class MemberGoalsController(IMemberNotesFacade facade, ILogger<MemberGoal
 }
 
 /// <summary>
+/// Each member's follow up (YSA.MemberNotes, Kind followup): what the bishopric still has to do with them, so the
+/// counselors can take the follow-up appointments. The bishop and the counselors (every SuperAdmin) read and change it.
+/// </summary>
+[Authorize(Policy = Policies.SuperAdmin)]
+[Route("api/member-followups")]
+public class MemberFollowUpsController(IMemberNotesFacade facade, ILogger<MemberFollowUpsController> logger) : BaseApiController(logger)
+{
+    [HttpGet]
+    public Task<IActionResult> List(CancellationToken ct) =>
+        RespondAsync(nameof(MemberFollowUpsController), () => facade.FollowUpsAsync(ct));
+
+    /// <summary>{memberId}: the member's proxy. Body {body}.</summary>
+    [HttpPut("{memberId}")]
+    public Task<IActionResult> Save(string memberId, [FromBody] MemberFollowUpDoc body, CancellationToken ct) =>
+        RespondAsync(nameof(MemberFollowUpsController), () => facade.SaveFollowUpAsync(memberId, body, ct));
+}
+
+/// <summary>
 /// The ward calendar. Everyone signed in reads it (Members only the approved events); Leaders, Admins and SuperAdmins
 /// propose and edit events; only a SuperAdmin approves or declines them (one by one, or a whole series).
 /// </summary>
