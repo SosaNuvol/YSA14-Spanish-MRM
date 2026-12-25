@@ -67,6 +67,11 @@ public partial class Ysa14DbContext
         public virtual DbSet<AppUser> AppUsers { get; set; }
 
         /// <summary>
+        /// Gets or sets the BishopricMessages DbSet.
+        /// </summary>
+        public virtual DbSet<BishopricMessage> BishopricMessages { get; set; }
+
+        /// <summary>
         /// Gets or sets the CalendarEvents DbSet.
         /// </summary>
         public virtual DbSet<CalendarEvent> CalendarEvents { get; set; }

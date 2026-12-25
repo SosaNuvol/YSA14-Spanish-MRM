@@ -10,6 +10,8 @@
 //           And every member's goals for the bishopric (GET /api/member-goals), read only
 //   mentorship  the Missionary Mentorship Program (GET /api/mentorship, people, goals, posts); the bishopric and the
 //             mission leader in the Mentoría tab. The participants' own app is /pmm (pmm.js), which calls the API itself.
+//   messages  bishopric messages (GET /api/bishopric-messages for everyone, published only for all but the bishopric;
+//             writes, /sent, /new-link and /recipients for SuperAdmin)
 //   calendar  the ward calendar (GET /api/calendar for everyone, Members get approved events only; PUT/DELETE
 //             /api/calendar/{id} and series changes for SuperAdmin, Admin and Leader; only a SuperAdmin approves)
 //   access  the access list (GET/PUT /api/app-users, DELETE /api/app-users/{email}, POST .../invite); SuperAdmins (the bishopric) only
@@ -344,6 +346,22 @@
     },
   };
 
+  // Bishopric messages (Mensajes tab): everyone reads the published ones; only the bishopric (SuperAdmin) writes them.
+  const messages = {
+    list: async () => ((await call('GET', '/api/bishopric-messages')) || []).map(clean),
+    save: (doc) => call('PUT', '/api/bishopric-messages/' + encodeURIComponent(doc.id), JSON.stringify(doc)),
+    remove: (id) => call('DELETE', '/api/bishopric-messages/' + encodeURIComponent(id), null, { 'X-Requested-With': 'ysa14' }),
+    // The bishopric sent it from their own app (whatsapp, sms, email): the message as it is now (a draft gets published).
+    sent: async (id, via) => clean(await call('POST', '/api/bishopric-messages/' + encodeURIComponent(id) + '/sent', JSON.stringify({ via }))),
+    // A new public link; the old one stops working.
+    newLink: async (id) => clean(await call('POST', '/api/bishopric-messages/' + encodeURIComponent(id) + '/new-link', null, { 'X-Requested-With': 'ysa14' })),
+    // {emails, phones}: the active members', to send by email (BCC) or text message.
+    recipients: async () => (await call('GET', '/api/bishopric-messages/recipients')) || { emails: [], phones: [] },
+    get canWrite() {
+      return !!(me && me.superAdmin);
+    },
+  };
+
   // The Missionary Mentorship Program, as the Mentoría tab uses it. The API gives each person only their part.
   const mentorship = {
     // {me: {role, personId, name, canManage, canPost}, people, goals (with checkIns), posts}
@@ -370,6 +388,7 @@
       if (name === 'catalog') return catalog;
       if (name === 'goals') return goals;
       if (name === 'calendar') return calendar;
+      if (name === 'messages') return messages;
       if (name === 'mentorship') return me.mentorship ? mentorship : null;
       if (name === 'appts') return me.appointments ? appts : null;
       return null;

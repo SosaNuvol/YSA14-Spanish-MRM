@@ -16,6 +16,10 @@
 //   /cita/api/*   its few calls, which this Worker forwards to the API's /api/public/citas with the Access service
 //                 token (ACCESS_CLIENT_ID, ACCESS_CLIENT_SECRET) and the key the API expects (PUBLIC_KEY). Only free
 //                 times go out, never who comes or why; each person sees only their own appointment by its link.
+//   /mensaje/{key} a bishopric message by its link, no sign-in (public/mensaje.html). This Worker reads the published
+//                 message from the API's /api/public/mensajes/{key} (with PUBLIC_KEY, like /cita) and writes its title
+//                 into the page's preview tags, so WhatsApp and text messages show a card with the crest, the title and
+//                 "Mensaje del obispado". Drafts, deleted messages and old links answer "no longer available".
 //   (schedule)    the weekly cron (wrangler.toml [triggers]) calls the API's /api/jobs/mentorship-reminders with the job
 //                 key (JOB_KEY) and the Access service token; the API sends the PMM's WhatsApp goal reminders. /api/jobs
 //                 is never forwarded from a browser.
@@ -48,6 +52,7 @@ export default {
     if (url.pathname === '/pmm' || url.pathname === '/pmm/') return pmmPage(req, url, env);
     if (url.pathname.startsWith('/cita/api/') || url.pathname === '/cita/api') return citaApi(req, url, env);
     if (url.pathname === '/cita' || url.pathname === '/cita/') return citaPage(req, url, env);
+    if (url.pathname === '/mensaje' || url.pathname.startsWith('/mensaje/')) return mensajePage(req, url, env);
     return env.ASSETS.fetch(req);
   },
 
@@ -214,19 +219,8 @@ async function citaApi(req, url, env) {
   }
   const path = '/api/public/citas' + url.pathname.slice('/cita/api'.length);
   const target = new URL(path + (url.pathname.endsWith('/slots') ? url.search : ''), env.API_ORIGIN);
-  // A fresh set of headers: nothing of the visitor's (cookies, tokens) goes on.
-  const headers = new Headers({
-    Accept: 'application/json',
-    'X-Requested-With': 'ysa14',
-    'X-Ysa14-Public-Key': env.PUBLIC_KEY,
-    'X-Ysa14-Client-IP': req.headers.get('CF-Connecting-IP') || '',
-    'X-Forwarded-Host': url.host,
-  });
+  const headers = publicHeaders(req, url, env);
   if (body !== undefined) headers.set('Content-Type', 'application/json');
-  if (env.ACCESS_CLIENT_ID && env.ACCESS_CLIENT_SECRET) {
-    headers.set('CF-Access-Client-Id', env.ACCESS_CLIENT_ID);
-    headers.set('CF-Access-Client-Secret', env.ACCESS_CLIENT_SECRET);
-  }
 
   let res;
   try {
@@ -239,6 +233,123 @@ async function citaApi(req, url, env) {
     status: res.status,
     headers: { 'Content-Type': res.headers.get('Content-Type') || 'application/json', 'Cache-Control': 'no-store' },
   });
+}
+
+// Headers for the API's public endpoints (/cita, /mensaje): a fresh set, so nothing of the visitor's (cookies, tokens)
+// goes on; the key the API expects, the visitor's address for its rate limits, and the Access service token if set.
+function publicHeaders(req, url, env) {
+  const headers = new Headers({
+    Accept: 'application/json',
+    'X-Requested-With': 'ysa14',
+    'X-Ysa14-Public-Key': env.PUBLIC_KEY,
+    'X-Ysa14-Client-IP': req.headers.get('CF-Connecting-IP') || '',
+    'X-Forwarded-Host': url.host,
+  });
+  if (env.ACCESS_CLIENT_ID && env.ACCESS_CLIENT_SECRET) {
+    headers.set('CF-Access-Client-Id', env.ACCESS_CLIENT_ID);
+    headers.set('CF-Access-Client-Secret', env.ACCESS_CLIENT_SECRET);
+  }
+  return headers;
+}
+
+// A bishopric message's public page: /mensaje/{key}. The page template is public/mensaje.html (served by the assets
+// binding at /mensaje); this fills in its preview tags and the message. A link preview crawler (WhatsApp, iMessage)
+// only reads the tags. Only published messages come back from the API; anything else shows "no longer available".
+const MENSAJE_PATH = /^\/mensaje\/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\/?$/;
+
+async function mensajePage(req, url, env) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('Method not allowed', { status: 405 });
+  const m = url.pathname.match(MENSAJE_PATH);
+  let msg = null;
+  let status = 404;
+  if (m && env.API_ORIGIN && env.PUBLIC_KEY) {
+    try {
+      const res = await fetch(new URL('/api/public/mensajes/' + m[1].toLowerCase(), env.API_ORIGIN), {
+        headers: publicHeaders(req, url, env),
+        redirect: 'manual',
+      });
+      if (res.ok) {
+        const env2 = await res.json();
+        const p = env2 && env2.payload;
+        if (p && p.title) {
+          msg = { title: String(p.title), body: String(p.body || ''), signature: p.signature ? String(p.signature) : null, published: p.published || null };
+          status = 200;
+        }
+      } else if (res.status !== 404) {
+        status = 502;
+      }
+    } catch (_) {
+      status = 502;
+    }
+  }
+
+  const page = await env.ASSETS.fetch(new Request(new URL('/mensaje', url), { method: 'GET' }));
+  let html = await page.text();
+  const link = msg ? url.origin + '/mensaje/' + m[1].toLowerCase() : url.origin + '/';
+  html = html
+    .replace('<title>Mensaje del obispado · Barrio YSA 14</title>', () => `<title>${escHtml(msg ? msg.title + ' · Mensaje del obispado' : 'Mensaje del obispado · Barrio YSA 14')}</title>`)
+    .replace('<!--OG-->', () => ogTags(msg, link, url.origin))
+    // (Functions as replacements, so a "$" in the message is never read as a replacement pattern.)
+    // The message as JSON inside <script type="application/json">: "<" is escaped so the text can never end the tag.
+    .replace('<script id="msg-data" type="application/json">null</script>', () => `<script id="msg-data" type="application/json">${JSON.stringify(msg).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029')}</script>`);
+
+  return new Response(req.method === 'HEAD' ? null : html, {
+    status,
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      // Short, so a change or a new link shows up soon (WhatsApp keeps its own copy of the preview for a while).
+      'Cache-Control': status === 200 ? 'public, max-age=60' : 'no-store',
+      'Referrer-Policy': 'no-referrer', // the address is the message's key
+      'X-Robots-Tag': 'noindex',
+    },
+  });
+}
+
+// The link preview tags (Open Graph and Twitter): the message's title, "Mensaje del obispado" and the opening words,
+// and the bishopric's preview image with the ward's crest.
+function ogTags(msg, link, origin) {
+  const image = origin + '/brand/mensaje-obispado-og.jpg';
+  const title = msg ? msg.title : 'Mensaje del obispado';
+  const excerpt = msg ? plainExcerpt(msg.body, 140) : '';
+  const description = 'Mensaje del obispado del Barrio YSA 14' + (excerpt ? ' · ' + excerpt : '');
+  const t = [
+    ['property', 'og:type', 'article'],
+    ['property', 'og:site_name', 'Obispado · Barrio YSA 14 de Orem'],
+    ['property', 'og:title', title],
+    ['property', 'og:description', description],
+    ['property', 'og:url', link],
+    ['property', 'og:image', image],
+    ['property', 'og:image:secure_url', image],
+    ['property', 'og:image:type', 'image/jpeg'],
+    ['property', 'og:image:width', '1200'],
+    ['property', 'og:image:height', '630'],
+    ['property', 'og:image:alt', 'Escudo del Barrio YSA 14: Mensaje del obispado'],
+    ['property', 'og:locale', 'es_LA'],
+    ['name', 'description', description],
+    ['name', 'twitter:card', 'summary_large_image'],
+    ['name', 'twitter:title', title],
+    ['name', 'twitter:description', description],
+    ['name', 'twitter:image', image],
+  ];
+  return t.map(([a, k, v]) => `<meta ${a}="${k}" content="${escHtml(v)}">`).join('\n');
+}
+
+// The first words of the message without Markdown symbols, cut at a word.
+function plainExcerpt(md, max) {
+  const t = String(md || '')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/^\s*(#{1,6}|>|[-*+•]|\d+[.)])\s+/gm, '')
+    .replace(/^\s*([-*_])(\s*\1)+\s*$/gm, '')
+    .replace(/(\*\*|__|~~|`|\*|_)/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max);
+  return cut.slice(0, Math.max(cut.lastIndexOf(' '), max - 20)).replace(/[\s,.;:]+$/, '') + '…';
+}
+
+function escHtml(v) {
+  return String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 }
 
 function json(body, status, extra) {

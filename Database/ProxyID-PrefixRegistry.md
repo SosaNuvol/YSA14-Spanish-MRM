@@ -25,6 +25,7 @@ deployed**.
 | `YSMG` | `YSA.MentorshipGoals` | `20261214_1500_AddYSA_Mentorship` |
 | `YSMK` | `YSA.MentorshipCheckIns` | `20261214_1500_AddYSA_Mentorship` |
 | `YSMS` | `YSA.MentorshipPosts` | `20261214_1500_AddYSA_Mentorship` |
+| `YSBM` | `YSA.BishopricMessages` | `20261225_1600_AddYSA_BishopricMessages` |
 
 No proxy: `YSA.AppUsers` (internal; looked up by email), `YSA.Organizations` (addressed by `Code`),
 `YSA.AgendaItems` and `YSA.AgendaActions` (children, addressed through their agenda),

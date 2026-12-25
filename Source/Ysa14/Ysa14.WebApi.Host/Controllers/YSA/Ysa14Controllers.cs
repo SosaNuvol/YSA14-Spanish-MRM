@@ -432,6 +432,47 @@ public class CalendarController(ICalendarFacade facade, ILogger<CalendarControll
 }
 
 /// <summary>
+/// Bishopric messages to the ward (Mensajes tab). Everyone signed in reads the published ones; only the bishopric
+/// (SuperAdmin) sees drafts, writes, publishes, records how it sent them and deletes them. Nothing is sent from here.
+/// </summary>
+[Authorize(Policy = Policies.SignedIn)]
+[Route("api/bishopric-messages")]
+public class BishopricMessagesController(IBishopricMessagesFacade facade, ILogger<BishopricMessagesController> logger) : BaseApiController(logger)
+{
+    [HttpGet]
+    public Task<IActionResult> List(CancellationToken ct) =>
+        RespondAsync(nameof(BishopricMessagesController), () => facade.ListAsync(ct));
+
+    /// <summary>The active members' emails and phones, to send a message by email (BCC) or text message.</summary>
+    [Authorize(Policy = Policies.SuperAdmin)]
+    [HttpGet("recipients")]
+    public Task<IActionResult> Recipients(CancellationToken ct) =>
+        RespondAsync(nameof(BishopricMessagesController), () => facade.RecipientsAsync(ct));
+
+    [Authorize(Policy = Policies.SuperAdmin)]
+    [HttpPut("{id}")]
+    public Task<IActionResult> Save(string id, [FromBody] BishopricMessageDoc body, CancellationToken ct) =>
+        RespondAsync(nameof(BishopricMessagesController), () => facade.SaveAsync(id, body, ct));
+
+    [Authorize(Policy = Policies.SuperAdmin)]
+    [HttpDelete("{id}")]
+    public Task<IActionResult> Delete(string id, CancellationToken ct) =>
+        RespondAsync(nameof(BishopricMessagesController), () => facade.DeleteAsync(id, ct));
+
+    /// <summary>The bishopric sent it from their own WhatsApp, Messages or mail app. Publishes a draft.</summary>
+    [Authorize(Policy = Policies.SuperAdmin)]
+    [HttpPost("{id}/sent")]
+    public Task<IActionResult> Sent(string id, [FromBody] BishopricMessageSentDoc body, CancellationToken ct) =>
+        RespondAsync(nameof(BishopricMessagesController), () => facade.MarkSentAsync(id, body ?? new(), ct));
+
+    /// <summary>A new public link for the message; the old one stops working.</summary>
+    [Authorize(Policy = Policies.SuperAdmin)]
+    [HttpPost("{id}/new-link")]
+    public Task<IActionResult> NewLink(string id, CancellationToken ct) =>
+        RespondAsync(nameof(BishopricMessagesController), () => facade.NewLinkAsync(id, ct));
+}
+
+/// <summary>
 /// The Missionary Mentorship Program (PMM): the PMM app (/pmm) and the Mentoría tab. Anyone signed in may call it,
 /// including people who are not on the access list (external managers from Llamados a Servir and potential missionaries
 /// who are not on it): the facade gives each person only their part of the program, and only the bishopric enrolls.
@@ -583,6 +624,21 @@ public class PublicCitasController(IPublicBookingFacade facade, ILogger<PublicCi
     [HttpPost("{token}/reason")]
     public Task<IActionResult> Reason(string token, [FromBody] PublicReasonAnswerDoc body, CancellationToken ct) =>
         RespondAsync(nameof(PublicCitasController), () => facade.SetReasonAsync(token, body ?? new(), ct));
+}
+
+/// <summary>
+/// A published bishopric message by its link (/mensaje/{key}), with no sign-in: what WhatsApp and text messages show as
+/// the preview card, and what a member reads after tapping it. Only the Worker reaches it (X-Ysa14-Public-Key).
+/// </summary>
+[AllowAnonymous]
+[Route("api/public/mensajes")]
+[TypeFilter(typeof(RequirePublicKeyFilter))]
+[EnableRateLimiting(RateLimits.Public)]
+public class PublicMensajesController(IBishopricMessagesFacade facade, ILogger<PublicMensajesController> logger) : BaseApiController(logger)
+{
+    [HttpGet("{key}")]
+    public Task<IActionResult> Get(string key, CancellationToken ct) =>
+        RespondAsync(nameof(PublicMensajesController), () => facade.GetPublicAsync(key, ct));
 }
 
 /// <summary>
