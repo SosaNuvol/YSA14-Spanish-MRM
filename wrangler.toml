@@ -14,7 +14,7 @@ routes = [
 [assets]
 directory = "./public"
 binding = "ASSETS"
-run_worker_first = ["/api/*", "/_blob/*", "/", "/app", "/app/*", "/pmm", "/pmm/", "/cita", "/cita/*", "/auth/*"]
+run_worker_first = ["/api/*", "/_blob/*", "/", "/app", "/app/*", "/pmm", "/pmm/", "/cita", "/cita/*", "/mensaje", "/mensaje/*", "/auth/*"]
 
 # The weekly WhatsApp goal reminders of the mentorship program (PMM): Mondays at 15:00 UTC, which is 8 AM in Denver in
 # winter and 9 AM in summer. The Worker's scheduled() calls the API's /api/jobs/mentorship-reminders (secret JOB_KEY).
@@ -32,7 +32,7 @@ NOAH_AUTHORITY = "https://identity.nuvol9.com"
 NOAH_CLIENT_ID = "ysa14-web"
 NOAH_TENANT_ID = "YS14:31774:13FF7ED3-FF6D-4129-B793-5D3D446F17D6"
 
-# Secrets for the public request page (/cita), set with `npx wrangler secret put <NAME>`, never here:
+# Secrets for the public pages (/cita, and /mensaje for the bishopric messages), set with `npx wrangler secret put <NAME>`, never here:
 #   PUBLIC_KEY            the same value as the API's Booking__PublicKey (without it /cita/api answers 404)
 #   ACCESS_CLIENT_ID      a Cloudflare Access service token allowed by the API hostname's Access application
 #   ACCESS_CLIENT_SECRET  (Service Auth policy), so the Worker reaches the API for visitors who do not sign in

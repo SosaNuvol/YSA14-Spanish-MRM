@@ -199,6 +199,7 @@ public class ApiFixture : WebApplicationFactory<Program>
                     OR MemberId IN (SELECT MemberID FROM YSA.Members WHERE Proxy IN (SELECT Proxy FROM @p))
                     OR TalkTopicId IN (SELECT TalkTopicID FROM YSA.TalkTopics WHERE Proxy IN (SELECT Proxy FROM @p));
                 DELETE FROM YSA.TalkTopics WHERE Proxy IN (SELECT Proxy FROM @p);
+                DELETE FROM YSA.BishopricMessages WHERE Proxy IN (SELECT Proxy FROM @p);
                 -- Requests from the public page in the tests: their proxies are made by the API, so they go by token.
                 INSERT INTO @p SELECT Proxy FROM YSA.Appointments WHERE RequestToken IN (SELECT TRY_CONVERT(uniqueidentifier, value) FROM OPENJSON(@tokens))
                     AND Proxy NOT IN (SELECT Proxy FROM @p);

@@ -3,7 +3,7 @@
 // What it never touches (the browser handles these exactly as without a service worker):
 //   /api/*, /cita/api/*, /auth/*, /cdn-cgi/*  sign-in, the session cookie and every member's data
 //   anything that is not a GET, and anything on another host (fonts, the identity server)
-// It never stores a page: /app, / and /cita always come from the network, so nobody's data stays on the phone and a
+// It never stores a page: /app, /, /cita and /mensaje always come from the network, so nobody's data stays on the phone and a
 // sign-out takes effect at once. Only the static files (icons, page code) are kept, to open faster, and an offline page.
 //
 // To ship new static files to installed apps, change VERSION: the old cache is dropped when the new worker starts.

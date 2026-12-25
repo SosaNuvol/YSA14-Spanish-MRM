@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- A bishopric message by its link (/mensaje/{key}), no sign-in. The Worker (src/worker.js, mensajePage) fills in
+     the title and the preview tags that WhatsApp, iMessage and others read, and puts the message itself in #msg-data.
+     The message's Markdown is rendered by markdown.js, which escapes everything. -->
+<title>Mensaje del obispado · Barrio YSA 14</title>
+<!--OG-->
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#16264A">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Cormorant+Garamond:ital,wght@0,600;1,600&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#16264A;--gold:#C9A23A;--cream:#F3EBD8;--ink:#1b2130;--mut:#5b626d;--line:#e3e6ea;--paper:#fffdf8}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% 0%,#22386a 0%,var(--navy) 45%,#0f1b36 100%) fixed;color:var(--ink);font:17px/1.65 Manrope,system-ui,sans-serif;padding:24px 14px 40px}
+.wrap{max-width:720px;margin:0 auto}
+.top{display:flex;gap:14px;align-items:center;justify-content:center;color:var(--cream);margin-bottom:18px;text-align:left}
+.top img{width:58px;height:auto;filter:drop-shadow(0 4px 10px rgba(0,0,0,.4))}
+.top b{display:block;font-family:Cinzel,Georgia,serif;letter-spacing:.06em;color:var(--gold);font-size:18px;line-height:1.2}
+.top span{font-size:13px;color:#cfd6e6}
+article{background:var(--paper);border-radius:14px;border:2px solid var(--gold);outline:1px solid rgba(201,162,58,.45);outline-offset:-9px;padding:clamp(22px,5vw,48px);box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.kick{font-family:Cinzel,Georgia,serif;color:var(--gold);font-size:13px;letter-spacing:.1em;text-transform:uppercase;text-align:center}
+h1{font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:clamp(32px,7vw,46px);line-height:1.1;color:var(--navy);margin:6px 0 4px;text-align:center}
+.when{color:var(--mut);font-size:14px;text-align:center;margin-bottom:8px}
+.rule{width:64px;height:2px;background:var(--gold);margin:14px auto 26px}
+.md{overflow-wrap:anywhere}
+.md>:first-child{margin-top:0}.md p{margin:0 0 16px}
+.md h2{font-family:'Cormorant Garamond',Georgia,serif;font-size:31px;line-height:1.15;color:var(--navy);margin:28px 0 8px}
+.md h3{font-family:'Cormorant Garamond',Georgia,serif;font-size:25px;line-height:1.2;color:var(--navy);margin:22px 0 6px}
+.md h4{font-size:18px;margin:18px 0 4px}
+.md ul,.md ol{margin:0 0 16px;padding-left:24px}.md li{margin:4px 0}
+.md blockquote{margin:0 0 16px;padding:8px 18px;border-left:4px solid var(--gold);background:#f6efdf;border-radius:0 8px 8px 0;font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:21px;line-height:1.4}
+.md blockquote p{margin:6px 0}
+.md hr{border:0;border-top:1px solid var(--line);margin:24px 0}
+.md a{color:#1d4f91}
+.md code{background:#f1ede4;padding:1px 5px;border-radius:4px;font-size:.9em}
+.sig{margin-top:26px;font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:21px;color:var(--navy);text-align:right}
+.acts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:22px}
+.acts a,.acts button{display:inline-flex;align-items:center;min-height:44px;padding:10px 20px;border-radius:8px;font:700 15px Manrope,system-ui,sans-serif;text-decoration:none;cursor:pointer;border:1px solid rgba(255,255,255,.35);background:transparent;color:var(--cream)}
+.acts .wa{background:#25D366;border-color:#25D366;color:#0b3d1f}
+.acts .app{background:var(--gold);border-color:var(--gold);color:var(--navy)}
+.acts a:focus-visible,.acts button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.gone{text-align:center}
+.gone p{color:var(--mut)}
+noscript p{color:var(--cream);text-align:center}
+@media print{body{background:#fff;padding:0}.top,.acts{display:none}article{border:0;outline:0;box-shadow:none;padding:0}}
+</style>
+<script src="/markdown.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><img src="/brand/escudo_barrio14_ES_360.png" alt=""><div><b>Barrio YSA 14</b><span>Orem, Utah · Obispado</span></div></div>
+  <article id="msg" aria-live="polite"></article>
+  <div class="acts" id="acts"></div>
+  <noscript><p>Activa JavaScript para leer el mensaje.</p></noscript>
+</div>
+<script id="msg-data" type="application/json">null</script>
+<script>
+(function () {
+  var md = window.ysaMd;
+  var data = null;
+  try { data = JSON.parse(document.getElementById('msg-data').textContent); } catch (e) { data = null; }
+  var art = document.getElementById('msg');
+  var acts = document.getElementById('acts');
+  if (!data || !data.title) {
+    art.className = 'gone';
+    art.innerHTML = '<div class="kick">Mensaje del obispado</div><h1>Este mensaje ya no está disponible</h1><p>El enlace cambió o el obispado lo retiró. Pídele el enlace nuevo a quien te lo envió.</p>';
+    acts.innerHTML = '<a class="app" href="/app#messages">Ver los mensajes en la app</a>';
+    return;
+  }
+  var when = data.published ? new Date(data.published).toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+  var sign = (data.signature || '').trim() || 'El obispado del Barrio YSA 14';
+  art.innerHTML =
+    '<div class="kick">Mensaje del obispado</div>' +
+    '<h1>' + md.esc(data.title) + '</h1>' +
+    (when ? '<div class="when">' + md.esc(when) + '</div>' : '') +
+    '<div class="rule"></div>' +
+    '<div class="md">' + md.html(data.body, 2) + '</div>' +
+    '<div class="sig">— ' + md.esc(sign) + '</div>';
+  var link = location.origin + location.pathname;
+  var key = location.pathname.split('/').pop();
+  var share = 'https://wa.me/?text=' + encodeURIComponent(data.title + ': mensaje del obispado del Barrio YSA 14 ' + link);
+  acts.innerHTML =
+    '<a class="wa" id="share" href="' + md.esc(share) + '" target="_blank" rel="noopener">Compartir</a>' +
+    '<a class="app" href="/app#messages/' + encodeURIComponent(key) + '">Abrir en la app</a>' +
+    '<button type="button" id="print">Imprimir</button>';
+  document.getElementById('print').addEventListener('click', function () { window.print(); });
+  document.getElementById('share').addEventListener('click', function (e) {
+    if (navigator.share) {
+      e.preventDefault();
+      navigator.share({ title: data.title, url: link }).catch(function () {});
+    }
+  });
+})();
+</script>
+</body>
+</html>

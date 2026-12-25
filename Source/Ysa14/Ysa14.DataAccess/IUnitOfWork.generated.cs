@@ -66,6 +66,11 @@ public partial interface IUnitOfWork : IDisposable
     IAppUserRepository AppUsers { get; }
 
     /// <summary>
+    /// Gets the BishopricMessage repository.
+    /// </summary>
+    IBishopricMessageRepository BishopricMessages { get; }
+
+    /// <summary>
     /// Gets the CalendarEvent repository.
     /// </summary>
     ICalendarEventRepository CalendarEvents { get; }
