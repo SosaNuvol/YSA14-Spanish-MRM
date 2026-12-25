@@ -31,6 +31,8 @@ button.danger{color:#c0392b}
 button:disabled{opacity:.6;cursor:default}
 input,select,textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:9px 10px;background:var(--bg)}
 textarea{resize:vertical}
+/* iPad/iPhone Safari: native date/time inputs ignore width:100%, grow taller than selects and centre their value. Drop the native look so they fit their column, match the select height and align left like every other field. */
+@supports (-webkit-touch-callout:none){input[type=date],input[type=time],input[type=datetime-local],input[type=month]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;height:calc(1.45em + 20px);line-height:1.45;text-align:left}input::-webkit-date-and-time-value{text-align:left;margin:0;min-height:1.45em}}
 input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--blue2);outline-offset:1px}
 header{background:var(--blue);color:#fff;padding:12px max(4vw,16px) 0;padding-top:max(12px,env(safe-area-inset-top));border-bottom:3px solid var(--gold)}
 .top{display:flex;align-items:center;gap:10px}
