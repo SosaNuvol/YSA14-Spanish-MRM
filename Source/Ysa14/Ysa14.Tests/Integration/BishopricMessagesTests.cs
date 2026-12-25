@@ -109,6 +109,34 @@ public class BishopricMessagesTests(ApiFixture api) : IClassFixture<ApiFixture>
     }
 
     [DbFact]
+    public async Task EnglishVersion_IsOptionalButWhole()
+    {
+        var bishopric = api.ClientFor(api.SuperAdminEmail);
+        var id = await NewMessage(bishopric, new
+        {
+            title = "¿Hay lugar en el mesón?", body = "## Un regalo\nTexto", titleEn = " Is There Room in the Inn? ", bodyEn = "## A Gift\nText", status = "published",
+        });
+        var m = (await Find(api.ClientFor(api.MemberEmail), id))!;
+        Assert.Equal("Is There Room in the Inn?", (string?)m["titleEn"]);
+        Assert.Equal("## A Gift\nText", (string?)m["bodyEn"]);
+
+        var p = await Payload(await api.PublicClient().GetAsync($"/api/public/mensajes/{(string)m["shareKey"]!}"));
+        Assert.Equal("¿Hay lugar en el mesón?", (string?)p["title"]);
+        Assert.Equal("Is There Room in the Inn?", (string?)p["titleEn"]);
+
+        // Spanish only again: both English fields cleared.
+        (await bishopric.PutAsJsonAsync($"/api/bishopric-messages/{id}", new { title = "¿Hay lugar en el mesón?", body = "Texto", status = "published" })).EnsureSuccessStatusCode();
+        m = (await Find(bishopric, id))!;
+        Assert.Null(m["titleEn"]);
+        Assert.Null(m["bodyEn"]);
+
+        // Half an English version is refused.
+        var r = await bishopric.PutAsJsonAsync($"/api/bishopric-messages/{id}", new { title = "x", body = "y", titleEn = "Only a title" });
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.True(JsonNode.Parse(await r.Content.ReadAsStringAsync())!["validationErrors"]!.AsObject().ContainsKey("bodyEn"));
+    }
+
+    [DbFact]
     public async Task Validation()
     {
         var bishopric = api.ClientFor(api.SuperAdminEmail);

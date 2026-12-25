@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- A bishopric message by its link (/mensaje/{key}), no sign-in. The Worker (src/worker.js, mensajePage) fills in
      the title and the preview tags that WhatsApp, iMessage and others read, and puts the message itself in #msg-data.
-     The message's Markdown is rendered by markdown.js, which escapes everything. -->
+     The message's Markdown is rendered by markdown.js, which escapes everything. A message with an English version
+     shows a language switch; ?lang=en opens it in English. -->
 <title>Mensaje del obispado · Barrio YSA 14</title>
 <!--OG-->
 <meta name="robots" content="noindex">
@@ -46,6 +47,10 @@ h1{font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:clam
 .acts .wa{background:#25D366;border-color:#25D366;color:#0b3d1f}
 .acts .app{background:var(--gold);border-color:var(--gold);color:var(--navy)}
 .acts a:focus-visible,.acts button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.langs{display:flex;justify-content:center;margin:0 0 14px}
+.langs span{display:inline-flex;border:1px solid rgba(255,255,255,.35);border-radius:99px;overflow:hidden}
+.langs button{border:0;background:transparent;color:var(--cream);font:700 14px Manrope,system-ui,sans-serif;padding:8px 18px;min-height:40px;cursor:pointer}
+.langs button.on{background:var(--gold);color:var(--navy)}
 .gone{text-align:center}
 .gone p{color:var(--mut)}
 noscript p{color:var(--cream);text-align:center}
@@ -56,6 +61,7 @@ noscript p{color:var(--cream);text-align:center}
 <body>
 <div class="wrap">
   <div class="top"><img src="/brand/escudo_barrio14_ES_360.png" alt=""><div><b>Barrio YSA 14</b><span>Orem, Utah · Obispado</span></div></div>
+  <div class="langs" id="langs" hidden></div>
   <article id="msg" aria-live="polite"></article>
   <div class="acts" id="acts"></div>
   <noscript><p>Activa JavaScript para leer el mensaje.</p></noscript>
@@ -74,29 +80,59 @@ noscript p{color:var(--cream);text-align:center}
     acts.innerHTML = '<a class="app" href="/app#messages">Ver los mensajes en la app</a>';
     return;
   }
-  var when = data.published ? new Date(data.published).toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
-  var sign = (data.signature || '').trim() || 'El obispado del Barrio YSA 14';
-  art.innerHTML =
-    '<div class="kick">Mensaje del obispado</div>' +
-    '<h1>' + md.esc(data.title) + '</h1>' +
-    (when ? '<div class="when">' + md.esc(when) + '</div>' : '') +
-    '<div class="rule"></div>' +
-    '<div class="md">' + md.html(data.body, 2) + '</div>' +
-    '<div class="sig">— ' + md.esc(sign) + '</div>';
-  var link = location.origin + location.pathname;
+  var T = {
+    es: { kick: 'Mensaje del obispado', kickBishop: 'Mensaje del obispo', lineBishop: ': mensaje del obispo del Barrio YSA 14 ', sign: 'El obispado del Barrio YSA 14', share: 'Compartir', app: 'Abrir en la app', print: 'Imprimir', line: ': mensaje del obispado del Barrio YSA 14 ' },
+    en: { kick: 'Message from the bishopric', kickBishop: 'Message from the bishop', lineBishop: ': a message from the YSA 14th Ward bishop ', sign: 'The YSA 14th Ward bishopric', share: 'Share', app: 'Open in the app', print: 'Print', line: ': a message from the YSA 14th Ward bishopric ' }
+  };
+  var hasEn = !!(data.titleEn && data.bodyEn);
+  // Signed by the bishop: "Mensaje del obispo" (the same rule as the app and the Worker).
+  var sig = (data.signature || '').trim();
+  var bishop = /\b(obispo|bishop)\b/i.test(sig) && !/obispado|bishopric/i.test(sig);
   var key = location.pathname.split('/').pop();
-  var share = 'https://wa.me/?text=' + encodeURIComponent(data.title + ': mensaje del obispado del Barrio YSA 14 ' + link);
-  acts.innerHTML =
-    '<a class="wa" id="share" href="' + md.esc(share) + '" target="_blank" rel="noopener">Compartir</a>' +
-    '<a class="app" href="/app#messages/' + encodeURIComponent(key) + '">Abrir en la app</a>' +
-    '<button type="button" id="print">Imprimir</button>';
-  document.getElementById('print').addEventListener('click', function () { window.print(); });
-  document.getElementById('share').addEventListener('click', function (e) {
-    if (navigator.share) {
-      e.preventDefault();
-      navigator.share({ title: data.title, url: link }).catch(function () {});
+  var langs = document.getElementById('langs');
+
+  function show(l) {
+    var t = T[l];
+    var title = l === 'en' ? data.titleEn : data.title;
+    var body = l === 'en' ? data.bodyEn : data.body;
+    document.documentElement.lang = l;
+    var k = bishop ? t.kickBishop : t.kick;
+    document.title = title + ' · ' + k;
+    var when = data.published ? new Date(data.published).toLocaleDateString(l === 'en' ? 'en-US' : 'es', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+    var sign = (data.signature || '').trim() || t.sign;
+    art.innerHTML =
+      '<div class="kick">' + md.esc(k) + '</div>' +
+      '<h1>' + md.esc(title) + '</h1>' +
+      (when ? '<div class="when">' + md.esc(when) + '</div>' : '') +
+      '<div class="rule"></div>' +
+      '<div class="md">' + md.html(body, 2) + '</div>' +
+      '<div class="sig">— ' + md.esc(sign) + '</div>';
+    var link = location.origin + location.pathname + (l === 'en' ? '?lang=en' : '');
+    var share = 'https://wa.me/?text=' + encodeURIComponent(title + (bishop ? t.lineBishop : t.line) + link);
+    acts.innerHTML =
+      '<a class="wa" id="share" href="' + md.esc(share) + '" target="_blank" rel="noopener">' + md.esc(t.share) + '</a>' +
+      '<a class="app" href="/app#messages/' + encodeURIComponent(key) + '">' + md.esc(t.app) + '</a>' +
+      '<button type="button" id="print">' + md.esc(t.print) + '</button>';
+    document.getElementById('print').addEventListener('click', function () { window.print(); });
+    document.getElementById('share').addEventListener('click', function (e) {
+      if (navigator.share) {
+        e.preventDefault();
+        navigator.share({ title: title, url: link }).catch(function () {});
+      }
+    });
+    if (hasEn) {
+      langs.hidden = false;
+      langs.innerHTML = '<span><button type="button" data-l="es" lang="es" class="' + (l === 'es' ? 'on' : '') + '">Español</button><button type="button" data-l="en" lang="en" class="' + (l === 'en' ? 'on' : '') + '">English</button></span>';
+      // The address follows the language, so a copied link opens in it.
+      history.replaceState(null, '', location.pathname + (l === 'en' ? '?lang=en' : ''));
     }
+  }
+
+  langs.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-l]');
+    if (b) show(b.getAttribute('data-l'));
   });
+  show(hasEn && new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'es');
 })();
 </script>
 </body>

@@ -10,7 +10,7 @@ Description: Messages the bishopric writes to the whole ward (Mensajes tab). A t
 Dependencies: none
 Author: Andres Sosa (with Claude)
 Created: 2026-12-25 (20261225_1600_AddYSA_BishopricMessages)
-Modified: 2026-12-25
+Modified: 2026-12-25 (20261225_1800_AlterYSA_BishopricMessagesEnglish: TitleEn, BodyEn)
 */
 
 CREATE TABLE [YSA].[BishopricMessages]
@@ -22,6 +22,9 @@ CREATE TABLE [YSA].[BishopricMessages]
     [Title] [nvarchar](200) NOT NULL,
     [Body] [nvarchar](max) NOT NULL,
     [Signature] [nvarchar](150) NULL,
+    -- The optional English version (both or neither). Title and Body are the Spanish one.
+    [TitleEn] [nvarchar](200) NULL,
+    [BodyEn] [nvarchar](max) NULL,
     [Status] [varchar](10) NOT NULL CONSTRAINT [DF_BishopricMessages_Status] DEFAULT ('draft'),
     [PublishedDate] [datetimeoffset](7) NULL,
     [PublishedBy] [nvarchar](254) NULL,
@@ -38,6 +41,7 @@ CREATE TABLE [YSA].[BishopricMessages]
     CONSTRAINT [UQ_BishopricMessages_Proxy] UNIQUE ([Proxy]),
     CONSTRAINT [UQ_BishopricMessages_ShareKey] UNIQUE ([ShareKey]),
     CONSTRAINT [CK_BishopricMessages_Status] CHECK ([Status] IN ('draft', 'published')),
-    CONSTRAINT [CK_BishopricMessages_Published] CHECK ([Status] = 'draft' OR [PublishedDate] IS NOT NULL)
+    CONSTRAINT [CK_BishopricMessages_Published] CHECK ([Status] = 'draft' OR [PublishedDate] IS NOT NULL),
+    CONSTRAINT [CK_BishopricMessages_English] CHECK (([TitleEn] IS NULL AND [BodyEn] IS NULL) OR ([TitleEn] IS NOT NULL AND [BodyEn] IS NOT NULL))
 );
 GO
