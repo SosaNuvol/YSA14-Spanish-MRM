@@ -273,6 +273,11 @@ async function mensajePage(req, url, env) {
         const p = env2 && env2.payload;
         if (p && p.title) {
           msg = { title: String(p.title), body: String(p.body || ''), signature: p.signature ? String(p.signature) : null, published: p.published || null };
+          // The optional English version (both or neither).
+          if (p.titleEn && p.bodyEn) {
+            msg.titleEn = String(p.titleEn);
+            msg.bodyEn = String(p.bodyEn);
+          }
           status = 200;
         }
       } else if (res.status !== 404) {
@@ -285,10 +290,12 @@ async function mensajePage(req, url, env) {
 
   const page = await env.ASSETS.fetch(new Request(new URL('/mensaje', url), { method: 'GET' }));
   let html = await page.text();
-  const link = msg ? url.origin + '/mensaje/' + m[1].toLowerCase() : url.origin + '/';
+  // ?lang=en: the English version (its preview card too), when the message has one.
+  const en = !!(msg && msg.titleEn && url.searchParams.get('lang') === 'en');
+  const link = msg ? url.origin + '/mensaje/' + m[1].toLowerCase() + (en ? '?lang=en' : '') : url.origin + '/';
   html = html
-    .replace('<title>Mensaje del obispado · Barrio YSA 14</title>', () => `<title>${escHtml(msg ? msg.title + ' · Mensaje del obispado' : 'Mensaje del obispado · Barrio YSA 14')}</title>`)
-    .replace('<!--OG-->', () => ogTags(msg, link, url.origin))
+    .replace('<title>Mensaje del obispado · Barrio YSA 14</title>', () => `<title>${escHtml(msg ? (en ? msg.titleEn : msg.title) + ' · ' + kickOf(msg, en) : 'Mensaje del obispado · Barrio YSA 14')}</title>`)
+    .replace('<!--OG-->', () => ogTags(msg, link, url.origin, en))
     // (Functions as replacements, so a "$" in the message is never read as a replacement pattern.)
     // The message as JSON inside <script type="application/json">: "<" is escaped so the text can never end the tag.
     .replace('<script id="msg-data" type="application/json">null</script>', () => `<script id="msg-data" type="application/json">${JSON.stringify(msg).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029')}</script>`);
@@ -306,12 +313,15 @@ async function mensajePage(req, url, env) {
 }
 
 // The link preview tags (Open Graph and Twitter): the message's title, "Mensaje del obispado" and the opening words,
-// and the bishopric's preview image with the ward's crest.
-function ogTags(msg, link, origin) {
-  const image = origin + '/brand/mensaje-obispado-og.jpg';
-  const title = msg ? msg.title : 'Mensaje del obispado';
-  const excerpt = msg ? plainExcerpt(msg.body, 140) : '';
-  const description = 'Mensaje del obispado del Barrio YSA 14' + (excerpt ? ' · ' + excerpt : '');
+// and the bishopric's preview image with the ward's crest. en: the English version's title and words.
+function ogTags(msg, link, origin, en) {
+  const bishop = !!msg && fromBishop(msg.signature);
+  const image = origin + (bishop ? '/brand/mensaje-obispo-og.jpg' : '/brand/mensaje-obispado-og.jpg');
+  const title = msg ? (en ? msg.titleEn : msg.title) : 'Mensaje del obispado';
+  const excerpt = msg ? plainExcerpt(en ? msg.bodyEn : msg.body, 140) : '';
+  const description =
+    (bishop ? (en ? 'A message from the YSA 14th Ward bishop' : 'Mensaje del obispo del Barrio YSA 14') : en ? 'A message from the YSA 14th Ward bishopric' : 'Mensaje del obispado del Barrio YSA 14') +
+    (excerpt ? ' · ' + excerpt : '');
   const t = [
     ['property', 'og:type', 'article'],
     ['property', 'og:site_name', 'Obispado · Barrio YSA 14 de Orem'],
@@ -323,8 +333,8 @@ function ogTags(msg, link, origin) {
     ['property', 'og:image:type', 'image/jpeg'],
     ['property', 'og:image:width', '1200'],
     ['property', 'og:image:height', '630'],
-    ['property', 'og:image:alt', 'Escudo del Barrio YSA 14: Mensaje del obispado'],
-    ['property', 'og:locale', 'es_LA'],
+    ['property', 'og:image:alt', 'Escudo del Barrio YSA 14: ' + (bishop ? 'Mensaje del obispo' : 'Mensaje del obispado')],
+    ['property', 'og:locale', en ? 'en_US' : 'es_LA'],
     ['name', 'description', description],
     ['name', 'twitter:card', 'summary_large_image'],
     ['name', 'twitter:title', title],
@@ -332,6 +342,18 @@ function ogTags(msg, link, origin) {
     ['name', 'twitter:image', image],
   ];
   return t.map(([a, k, v]) => `<meta ${a}="${k}" content="${escHtml(v)}">`).join('\n');
+}
+
+// Signed by the bishop ("El Obispo", "Bishop Sosa") and not by the bishopric: the page, its title and its preview card
+// say "Mensaje del obispo" (public/messages.js and public/mensaje.html use the same rule).
+function fromBishop(signature) {
+  const sig = String(signature || '').trim();
+  return /\b(obispo|bishop)\b/i.test(sig) && !/obispado|bishopric/i.test(sig);
+}
+
+function kickOf(msg, en) {
+  if (fromBishop(msg.signature)) return en ? 'Message from the bishop' : 'Mensaje del obispo';
+  return en ? 'Message from the bishopric' : 'Mensaje del obispado';
 }
 
 // The first words of the message without Markdown symbols, cut at a word.

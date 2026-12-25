@@ -107,6 +107,15 @@
       smsLine: (title) => `${title}: mensaje del obispado del Barrio YSA 14`,
       emoji: 'Emoji',
       emojiHelp: 'También puedes usar los emoji del teclado de tu teléfono.',
+      kick: 'Mensaje del obispado',
+      kickBishop: 'Mensaje del obispo',
+      langEs: 'Español',
+      langEn: 'English',
+      langBoth: 'Los dos',
+      enHelp: 'El español es obligatorio. El inglés es opcional: si lo escribes, quien usa la app en inglés lo lee en inglés, y la página del enlace tiene un botón para cambiar de idioma.',
+      needEn: 'La versión en inglés necesita un título y un texto, o déjala vacía.',
+      sendLang: 'Idioma',
+      sendLangHelp: 'WhatsApp y el correo llevan el mensaje en el idioma que elijas; con «Los dos» va primero en español y después en inglés.',
     },
     en: {
       tab: 'Messages',
@@ -199,9 +208,18 @@
       newLinkSure: 'Make a new link? The old link will stop working.',
       newLinkDone: 'New link ready',
       readIt: 'Read it here',
-      smsLine: (title) => `${title}: mensaje del obispado del Barrio YSA 14`,
+      smsLine: (title) => `${title}: a message from the YSA 14th Ward bishopric`,
       emoji: 'Emoji',
       emojiHelp: 'You can also use your phone keyboard\'s emoji.',
+      kick: 'Message from the bishopric',
+      kickBishop: 'Message from the bishop',
+      langEs: 'Español',
+      langEn: 'English',
+      langBoth: 'Both',
+      enHelp: 'Spanish is required. English is optional: if you write it, members who use the app in English read it in English, and the link\'s page has a button to switch languages.',
+      needEn: 'The English version needs a title and some text, or leave it empty.',
+      sendLang: 'Language',
+      sendLangHelp: 'WhatsApp and email carry the message in the language you pick; with "Both" it goes in Spanish first, then in English.',
     },
   };
 
@@ -221,7 +239,12 @@
   const tx = () => L[lang()] || L.es;
   const esc = (v) => window.ysaMd.esc(v);
   const md = () => window.ysaMd;
-  const linkOf = (m) => (m && m.shareKey ? `${location.origin}/mensaje/${m.shareKey}` : '');
+  // The link; the English one opens the public page in English.
+  const linkOf = (m, l) => (m && m.shareKey ? `${location.origin}/mensaje/${m.shareKey}${l === 'en' ? '?lang=en' : ''}` : '');
+  // A message can have an English version (titleEn, bodyEn, both or neither); title and body are the Spanish one.
+  const hasEn = (m) => !!(m && m.titleEn && m.bodyEn);
+  // One language's version: English only when the message has it.
+  const ver = (m, l) => (l === 'en' && hasEn(m) ? { l: 'en', title: m.titleEn, body: m.bodyEn } : { l: 'es', title: m.title, body: m.body });
   const byId = (id) => (list || []).find((m) => m.id === id || m.shareKey === id);
   const canWrite = () => !!(api && api.canWrite);
 
@@ -237,25 +260,57 @@
 
   // ------------------------------------------------------------------------------------------------- the texts
 
-  const signature = (m) => (m.signature || '').trim() || L.es.sign;
+  const signature = (m, l) => (m.signature || '').trim() || (l === 'en' ? L.en.sign : L.es.sign);
+  // The heading above the title follows the signature: signed by the bishop ("El Obispo", "Bishop Sosa"), it reads
+  // "Mensaje del obispo"; otherwise "Mensaje del obispado". The link's page and preview card do the same (src/worker.js).
+  const fromBishop = (m) => {
+    const sig = (m.signature || '').trim();
+    return /\b(obispo|bishop)\b/i.test(sig) && !/obispado|bishopric/i.test(sig);
+  };
+  const kick = (m, l) => L[l][fromBishop(m) ? 'kickBishop' : 'kick'];
+
+  // The texts that are sent, in l: 'es', 'en' or 'both' (Spanish first, then English, with one link at the end).
+  // Without an English version every choice is the Spanish one.
+  const sendLang = (m, l) => (hasEn(m) && (l === 'en' || l === 'both') ? l : 'es');
+  const readLine = (l) => (l === 'both' ? `${L.es.readIt} / ${L.en.readIt}` : L[l].readIt);
+  const SPLIT = '— — —';
 
   // WhatsApp: the whole message in WhatsApp's formatting, signed, with the link (which shows the preview card).
-  function waText(m) {
-    const parts = [`*${m.title}*`, '', md().whatsapp(m.body).trim(), '', `— ${signature(m)}`];
-    const link = linkOf(m);
-    if (link) parts.push('', `${L.es.readIt}: ${link}`);
+  function waOne(m, l) {
+    const v = ver(m, l);
+    return [`*${v.title}*`, '', md().whatsapp(v.body).trim(), '', `— ${signature(m, v.l)}`].join('\n');
+  }
+  function waText(m, lang0) {
+    const l = sendLang(m, lang0);
+    const parts = l === 'both' ? [waOne(m, 'es'), '', SPLIT, '', waOne(m, 'en')] : [waOne(m, l)];
+    const link = linkOf(m, l === 'en' ? 'en' : 'es');
+    if (link) parts.push('', `${readLine(l)}: ${link}`);
     return parts.join('\n');
   }
 
   // A text message: one short line and the link.
-  const smsText = (m) => `${L.es.smsLine(m.title)} ${linkOf(m)}`.trim();
+  function smsText(m, lang0) {
+    const l = sendLang(m, lang0);
+    const line = l === 'both' ? `${m.title} / ${m.titleEn}: mensaje del obispado · a message from the bishopric` : L[l].smsLine(ver(m, l).title);
+    const who = fromBishop(m) ? line.replace(/obispado/g, 'obispo').replace(/bishopric/g, 'bishop') : line;
+    return `${who} ${linkOf(m, l === 'en' ? 'en' : 'es')}`.trim();
+  }
 
   // Email: readable plain text (mail apps take plain text from a mailto: link), signed, with the link.
-  function emailText(m) {
-    const parts = [md().text(m.body).trim(), '', `— ${signature(m)}`];
-    const link = linkOf(m);
-    if (link) parts.push('', `${L.es.readIt}: ${link}`);
+  function emailOne(m, l) {
+    const v = ver(m, l);
+    return [md().text(v.body).trim(), '', `— ${signature(m, v.l)}`].join('\n');
+  }
+  function emailText(m, lang0) {
+    const l = sendLang(m, lang0);
+    const parts = l === 'both' ? [emailOne(m, 'es'), '', SPLIT, '', m.titleEn.toUpperCase(), '', emailOne(m, 'en')] : [emailOne(m, l)];
+    const link = linkOf(m, l === 'en' ? 'en' : 'es');
+    if (link) parts.push('', `${readLine(l)}: ${link}`);
     return parts.join('\n');
+  }
+  function emailSubject(m, lang0) {
+    const l = sendLang(m, lang0);
+    return l === 'both' ? `${m.title} / ${m.titleEn}` : ver(m, l).title;
   }
 
   // ------------------------------------------------------------------------------------------------- styles
@@ -273,7 +328,9 @@
 .bmcard .pv{color:var(--mut);font-size:14px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .bmmeta{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--mut)}
 .bmtag{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:99px}
-.bmtag.draft{background:#fde7c7;color:#7a4b00}.bmtag.published{background:#d8f0e0;color:#1d5c36}
+.bmtag.draft{background:#fde7c7;color:#7a4b00}.bmtag.published{background:#d8f0e0;color:#1d5c36}.bmtag.langs{background:var(--col);color:var(--mut)}
+.bmlangs{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px}
+.bmlangs .bmhelp{flex:1;min-width:220px;margin:0}
 .bmread{max-width:760px;margin:0 auto}
 .bmpaper{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:clamp(18px,4vw,40px)}
 .bmpaper .kick{font-family:Cinzel,serif;color:var(--acc);font-size:13px;letter-spacing:.08em;text-transform:uppercase}
@@ -380,11 +437,14 @@ a.bmbtn.pri{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
     else
       body = `<div class="bmlist">${rows
         .map(
-          (m) => `<button class="bmcard" data-bm="open" data-id="${esc(m.id)}">
-  <span class="bmmeta">${canWrite() ? `<span class="bmtag ${m.status === 'published' ? 'published' : 'draft'}">${esc(m.status === 'published' ? k.published : k.draft)}</span>` : ''}<span>${esc(fmtDate(m.published || m.updated))}</span>${canWrite() ? sentLine(m) : ''}</span>
-  <b>${esc(m.title)}</b>
-  <span class="pv">${esc(md().plain(m.body).slice(0, 300))}</span>
-</button>`,
+          (m) => {
+            const v = ver(m, lang());
+            return `<button class="bmcard" data-bm="open" data-id="${esc(m.id)}">
+  <span class="bmmeta">${canWrite() ? `<span class="bmtag ${m.status === 'published' ? 'published' : 'draft'}">${esc(m.status === 'published' ? k.published : k.draft)}</span>` : ''}${hasEn(m) ? '<span class="bmtag langs">ES · EN</span>' : ''}<span>${esc(fmtDate(m.published || m.updated))}</span>${canWrite() ? sentLine(m) : ''}</span>
+  <b>${esc(v.title)}</b>
+  <span class="pv">${esc(md().plain(v.body).slice(0, 300))}</span>
+</button>`;
+          },
         )
         .join('')}</div>`;
     el.innerHTML = `<div class="bar"><h2>${esc(k.heading)}</h2>${canWrite() ? `<button class="pri" data-bm="new">${esc(k.add)}</button>` : ''}</div>
@@ -392,21 +452,33 @@ a.bmbtn.pri{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
 ${body}`;
   }
 
+  // The language a message is read in: the one picked on its switch, else the app's (English only if it has it).
+  const readLang = (m) => (hasEn(m) ? state.readLang || (lang() === 'en' ? 'en' : 'es') : 'es');
+
+  function langSwitch(action, cur, both) {
+    const k = tx();
+    const opts = [['es', k.langEs], ['en', k.langEn]].concat(both ? [['both', k.langBoth]] : []);
+    return `<span class="bmseg">${opts.map(([v, t]) => `<button type="button" data-bm="${action}" data-v="${v}" class="${cur === v ? 'on' : ''}">${esc(t)}</button>`).join('')}</span>`;
+  }
+
   function drawRead(m) {
     const k = tx();
-    const link = linkOf(m);
+    const rl = readLang(m);
+    const v = ver(m, rl);
+    const link = linkOf(m, rl);
     const bishopric = canWrite();
     el.innerHTML = `<div class="bmread">
 <div class="bmacts"><button class="sm" data-bm="back">${esc(k.back)}</button><span class="sp"></span>
 ${bishopric ? `<button class="sm" data-bm="edit">${esc(k.edit)}</button><button class="sm pri" data-bm="send">${esc(k.send)}</button>` : ''}
 ${!bishopric && link ? `<button class="sm" data-bm="share">${esc(k.shareLink)}</button>` : ''}</div>
 ${bishopric ? `<div class="bmmeta" style="margin-bottom:8px"><span class="bmtag ${m.status === 'published' ? 'published' : 'draft'}">${esc(m.status === 'published' ? k.published : k.draft)}</span>${sentLine(m)}</div>` : ''}
-<article class="bmpaper">
-  <div class="kick">${esc(lang() === 'es' ? 'Mensaje del obispado' : 'Message from the bishopric')}</div>
-  <h1>${esc(m.title)}</h1>
+${hasEn(m) ? `<div class="bmlangs">${langSwitch('readlang', rl)}</div>` : ''}
+<article class="bmpaper" lang="${rl}">
+  <div class="kick">${esc(kick(m, rl))}</div>
+  <h1>${esc(v.title)}</h1>
   <div class="when">${esc(fmtDate(m.published || m.updated))}</div>
-  <div class="bmmd">${md().html(m.body, 2)}</div>
-  <div class="bmsig">— ${esc(signature(m))}</div>
+  <div class="bmmd">${md().html(v.body, 2)}</div>
+  <div class="bmsig">— ${esc(signature(m, rl))}</div>
 </article>
 ${bishopric && link ? `<div class="bmlink"><b>${esc(k.link)}</b><code>${esc(link)}</code><button class="sm" data-bm="copylink">${esc(k.copyLink)}</button><a class="bmbtn" href="${esc(link)}" target="_blank" rel="noopener">${esc(k.openLink)}</a><button class="sm ghost" data-bm="newlink">${esc(k.newLink)}</button></div><div class="bmhelp" style="margin-top:-6px">${esc(k.linkHelp)}</div>` : ''}
 ${bishopric ? `<div class="bmacts"><span class="sp"></span><button class="sm danger" data-bm="delete">${esc(k.del)}</button></div>` : ''}
@@ -418,7 +490,10 @@ ${bishopric ? `<div class="bmacts"><span class="sp"></span><button class="sm dan
   function startEdit(m) {
     state = {
       mode: 'edit',
-      doc: m ? { id: m.id, title: m.title || '', body: m.body || '', signature: m.signature || '', status: m.status || 'draft' } : { id: newId(), title: '', body: '', signature: '', status: 'draft' },
+      doc: m
+        ? { id: m.id, title: m.title || '', body: m.body || '', titleEn: m.titleEn || '', bodyEn: m.bodyEn || '', signature: m.signature || '', status: m.status || 'draft' }
+        : { id: newId(), title: '', body: '', titleEn: '', bodyEn: '', signature: '', status: 'draft' },
+      edLang: 'es',
       isNew: !m,
       dirty: false,
       pane: 'write',
@@ -430,21 +505,27 @@ ${bishopric ? `<div class="bmacts"><span class="sp"></span><button class="sm dan
     if (t) t.focus();
   }
 
+  // The editor's fields for the language being written: Spanish (title, body) or English (titleEn, bodyEn).
+  const titleKey = () => (state.edLang === 'en' ? 'titleEn' : 'title');
+  const bodyKey = () => (state.edLang === 'en' ? 'bodyEn' : 'body');
+
   function drawEditor() {
     const k = tx();
     const d = state.doc;
+    const el2 = state.edLang;
     const tools = ['h1', 'h2', 'h3', 'b', 'i', 'ul', 'ol', 'q', 'link', 'hr', 'emoji'];
     el.innerHTML = `<div class="bar"><h2>${esc(state.isNew ? k.newTitle : k.editTitle)}</h2></div>
 <div class="bmpane"><span class="bmseg"><button data-bm="pane" data-v="write" class="${state.pane === 'write' ? 'on' : ''}">${esc(k.write)}</button><button data-bm="pane" data-v="preview" class="${state.pane === 'preview' ? 'on' : ''}">${esc(k.preview)}</button></span></div>
 <div class="bmed" data-pane="${state.pane}">
   <div class="bmwritecol">
-    <label class="f">${esc(k.title)}<input id="bm-title" maxlength="200" value="${esc(d.title)}" placeholder="${esc(k.titlePh)}"></label>
+    <div class="bmlangs">${langSwitch('edlang', el2)}<span class="bmhelp">${esc(k.enHelp)}</span></div>
+    <label class="f">${esc(k.title)} (${esc(el2 === 'en' ? k.langEn : k.langEs)})<input id="bm-title" lang="${el2}" maxlength="200" value="${esc(d[titleKey()])}" placeholder="${esc(L[el2].titlePh)}"></label>
     <div class="bmhelp">${esc(k.titleHelp)}</div>
     <div style="margin-top:12px"><label class="f" for="bm-body">${esc(k.body)}</label>
     <div class="bmtools" role="toolbar">${tools
       .map((t) => `<button type="button" class="${t}" data-bm="tool" data-v="${t}" title="${esc(k.tools[t][1])}" aria-label="${esc(k.tools[t][1])}">${esc(k.tools[t][0])}</button>`)
       .join('')}${state.emoji ? emojiPanel() : ''}</div>
-    <textarea id="bm-body" maxlength="20000">${esc(d.body)}</textarea>
+    <textarea id="bm-body" lang="${el2}" maxlength="20000">${esc(d[bodyKey()])}</textarea>
     <div class="bmhelp">${esc(k.bodyHelp)}</div></div>
     <label class="f" style="margin-top:12px">${esc(k.signature)}<input id="bm-sig" maxlength="150" value="${esc(d.signature)}" placeholder="${esc(k.signaturePh)}"></label>
   </div>
@@ -468,12 +549,15 @@ ${bishopric ? `<div class="bmacts"><span class="sp"></span><button class="sm dan
   }
 
   function previewHtml() {
-    const d = state.doc;
-    const k = tx();
+    const l = state.edLang;
+    const d0 = state.doc;
+    // The language being written, as a Spanish-only message, so the preview shows what is typed.
+    const d = { ...d0, title: d0[titleKey()], body: d0[bodyKey()], titleEn: null, bodyEn: null };
+    const k = L[l];
     if (state.look === 'wa') {
       // WhatsApp's own formatting, shown roughly as WhatsApp shows it.
       const m = { ...d, shareKey: (byId(d.id) || {}).shareKey || 'xxxxxxxx' };
-      const t = waText({ ...m, title: d.title || k.titlePh });
+      const t = [waOne({ ...m, title: d.title || k.titlePh }, 'es').replace(/— [^\n]*$/, `— ${signature(d, l)}`), '', `${k.readIt}: ${linkOf(m, l)}`].join('\n');
       const h = esc(t)
         .replace(/(^|[\s(])\*(?=\S)([^*\n]+?)\*(?=$|[\s.,;:!?)])/gm, '$1<b>$2</b>')
         .replace(/(^|[\s(])_(?=\S)([^_\n]+?)_(?=$|[\s.,;:!?)])/gm, '$1<i>$2</i>')
@@ -481,7 +565,7 @@ ${bishopric ? `<div class="bmacts"><span class="sp"></span><button class="sm dan
         .replace(/^&gt; (.*)$/gm, '<blockquote>$1</blockquote>');
       return `<div class="bmwa"><div class="bub">${h}</div></div>`;
     }
-    return `<div class="bmprev"><div class="bmpaper" style="border:0;padding:0"><div class="kick">${esc(lang() === 'es' ? 'Mensaje del obispado' : 'Message from the bishopric')}</div><h1>${esc(d.title || k.titlePh)}</h1><div class="bmmd">${md().html(d.body, 2)}</div><div class="bmsig">— ${esc(signature(d))}</div></div></div>`;
+    return `<div class="bmprev" lang="${l}"><div class="bmpaper" style="border:0;padding:0"><div class="kick">${esc(kick(d, l))}</div><h1>${esc(d.title || k.titlePh)}</h1><div class="bmmd">${md().html(d.body, 2)}</div><div class="bmsig">— ${esc(signature(d, l))}</div></div></div>`;
   }
 
   function refreshPreview() {
@@ -492,8 +576,8 @@ ${bishopric ? `<div class="bmacts"><span class="sp"></span><button class="sm dan
   function onEditorInput(ev) {
     if (state.mode !== 'edit') return;
     const id = ev.target && ev.target.id;
-    if (id === 'bm-title') state.doc.title = ev.target.value;
-    else if (id === 'bm-body') state.doc.body = ev.target.value;
+    if (id === 'bm-title') state.doc[titleKey()] = ev.target.value;
+    else if (id === 'bm-body') state.doc[bodyKey()] = ev.target.value;
     else if (id === 'bm-sig') state.doc.signature = ev.target.value;
     else return;
     state.dirty = true;
@@ -554,14 +638,14 @@ ${bishopric ? `<div class="bmacts"><span class="sp"></span><button class="sm dan
     } else if (name === 'emoji') {
       state.emoji = !state.emoji;
       const caret = [s, e];
-      state.doc.body = ta.value;
+      state.doc[bodyKey()] = ta.value;
       drawEditor();
       const t2 = document.getElementById('bm-body');
       if (t2) t2.setSelectionRange(caret[0], caret[1]);
       return;
     }
     ta.focus();
-    state.doc.body = ta.value;
+    state.doc[bodyKey()] = ta.value;
     state.dirty = true;
     refreshPreview();
   }
@@ -570,7 +654,7 @@ ${bishopric ? `<div class="bmacts"><span class="sp"></span><button class="sm dan
     const ta = document.getElementById('bm-body');
     if (!ta) return;
     ta.setRangeText(e, ta.selectionStart, ta.selectionEnd, 'end');
-    state.doc.body = ta.value;
+    state.doc[bodyKey()] = ta.value;
     state.dirty = true;
     state.emoji = false;
     const pos = ta.selectionStart;
@@ -586,7 +670,14 @@ ${bishopric ? `<div class="bmacts"><span class="sp"></span><button class="sm dan
     const k = tx();
     const d = state.doc;
     if (!d.title.trim() || !d.body.trim()) return ctx.toast(k.needTitle);
-    const doc = { id: d.id, title: d.title.trim(), body: d.body, signature: d.signature.trim() || null, status };
+    // English: both or neither.
+    const en = [d.titleEn.trim(), d.bodyEn.trim()];
+    if (!!en[0] !== !!en[1]) {
+      state.edLang = 'en';
+      drawEditor();
+      return ctx.toast(k.needEn);
+    }
+    const doc = { id: d.id, title: d.title.trim(), body: d.body, titleEn: en[0] || null, bodyEn: en[1] ? d.bodyEn : null, signature: d.signature.trim() || null, status };
     try {
       await api.save(doc);
     } catch (_) {
@@ -631,10 +722,10 @@ ${bishopric ? `<div class="bmacts"><span class="sp"></span><button class="sm dan
     sending = null;
   }
 
-  let sending = null; // { id, recipients }
+  let sending = null; // { id, recipients, l: 'es' | 'en' | 'both' }
 
   async function openSend(m) {
-    sending = { id: m.id, recipients: null };
+    sending = { id: m.id, recipients: null, l: hasEn(m) ? 'both' : 'es' };
     overlay().classList.add('show');
     drawSend();
     try {
@@ -657,13 +748,15 @@ ${bishopric ? `<div class="bmacts"><span class="sp"></span><button class="sm dan
     if (draft) {
       body = `<div class="bmwarn">${esc(k.sendDraft)}</div><div class="row"><span class="sp"></span><button data-bm="d-close">${esc(k.cancel)}</button><button class="pri" data-bm="d-publish">${esc(k.publishContinue)}</button></div>`;
     } else {
-      const wa = waText(m);
-      const sms = smsText(m);
-      const mailBody = emailText(m);
-      const mailto = `mailto:?${r.emails.length ? 'bcc=' + encodeURIComponent(r.emails.join(',')) + '&' : ''}subject=${encodeURIComponent(m.title)}&body=${encodeURIComponent(mailBody)}`;
+      const l = sending.l;
+      const wa = waText(m, l);
+      const sms = smsText(m, l);
+      const mailBody = emailText(m, l);
+      const mailto = `mailto:?${r.emails.length ? 'bcc=' + encodeURIComponent(r.emails.join(',')) + '&' : ''}subject=${encodeURIComponent(emailSubject(m, l))}&body=${encodeURIComponent(mailBody)}`;
       const smsHref = `sms:?&body=${encodeURIComponent(sms)}`;
       const waHref = 'https://wa.me/?text=' + encodeURIComponent(wa);
       body = `<p class="bmhelp" style="margin-top:-6px">${esc(k.sendHelp)}</p>
+${hasEn(m) ? `<div class="bmlangs"><b>${esc(k.sendLang)}</b>${langSwitch('d-lang', l, true)}<span class="bmhelp">${esc(k.sendLangHelp)}</span></div>` : ''}
 <div class="bmsend">
   <div class="bmch"><h4>💬 ${esc(k.wa)}</h4><div class="bmhelp">${esc(k.waHelp)}</div>
     <div class="row2"><a class="bmbtn wa" data-bm="d-wa" href="${esc(waHref)}" target="_blank" rel="noopener">${esc(k.waOpen)}</a><button class="sm" data-bm="d-copy" data-v="wa">${esc(k.waCopy)}</button></div></div>
@@ -714,10 +807,14 @@ ${bishopric ? `<div class="bmacts"><span class="sp"></span><button class="sm dan
     const m = byId(sending.id);
     if (!m) return;
     if (a === 'd-close') return closeDialog();
+    if (a === 'd-lang') {
+      sending.l = b.dataset.v;
+      return drawSend();
+    }
     if (a === 'd-publish') {
       b.disabled = true;
       try {
-        await api.save({ id: m.id, title: m.title, body: m.body, signature: m.signature || null, status: 'published' });
+        await api.save({ id: m.id, title: m.title, body: m.body, titleEn: m.titleEn || null, bodyEn: m.bodyEn || null, signature: m.signature || null, status: 'published' });
         list = await api.list();
       } catch (_) {
         b.disabled = false;
@@ -730,7 +827,7 @@ ${bishopric ? `<div class="bmacts"><span class="sp"></span><button class="sm dan
       // On a phone, the share sheet lets the bishopric pick several WhatsApp groups at once.
       if (navigator.share && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
         ev.preventDefault();
-        navigator.share({ text: waText(m) }).then(() => markSent(m.id, 'whatsapp')).catch(() => {});
+        navigator.share({ text: waText(m, sending.l) }).then(() => markSent(m.id, 'whatsapp')).catch(() => {});
         return;
       }
       return markSent(m.id, 'whatsapp');
@@ -740,7 +837,8 @@ ${bishopric ? `<div class="bmacts"><span class="sp"></span><button class="sm dan
     if (a === 'd-copy') {
       const r = sending.recipients || { emails: [], phones: [] };
       const v = b.dataset.v;
-      const text = { wa: waText(m), sms: smsText(m), email: emailText(m), phones: r.phones.join(', '), emails: r.emails.join(', ') }[v];
+      const l = sending.l;
+      const text = { wa: waText(m, l), sms: smsText(m, l), email: emailText(m, l), phones: r.phones.join(', '), emails: r.emails.join(', ') }[v];
       await copy(text || '');
       if (v === 'wa') markSent(m.id, 'whatsapp');
       else if (v === 'sms') markSent(m.id, 'sms');
@@ -775,6 +873,12 @@ ${bishopric ? `<div class="bmacts"><span class="sp"></span><button class="sm dan
     // The editor.
     if (a === 'tool') return tool(b.dataset.v);
     if (a === 'emoji') return insertEmoji(b.dataset.v);
+    if (a === 'edlang') {
+      state.edLang = b.dataset.v;
+      state.emoji = false;
+      drawEditor();
+      return document.getElementById('bm-body')?.focus();
+    }
     if (a === 'pane' || a === 'look') {
       state[a] = b.dataset.v;
       const keep = [document.getElementById('bm-body')?.selectionStart, document.getElementById('bm-body')?.selectionEnd];
@@ -795,12 +899,16 @@ ${bishopric ? `<div class="bmacts"><span class="sp"></span><button class="sm dan
     // Reading.
     const m = state.mode === 'read' ? byId(state.id) : null;
     if (!m) return;
+    if (a === 'readlang') {
+      state.readLang = b.dataset.v;
+      return draw();
+    }
     if (a === 'edit') return startEdit(m);
     if (a === 'send') return openSend(m);
-    if (a === 'copylink') return copy(linkOf(m));
+    if (a === 'copylink') return copy(linkOf(m, readLang(m)));
     if (a === 'share') {
-      const link = linkOf(m);
-      if (navigator.share) return navigator.share({ title: m.title, url: link }).catch(() => {});
+      const link = linkOf(m, readLang(m));
+      if (navigator.share) return navigator.share({ title: ver(m, readLang(m)).title, url: link }).catch(() => {});
       return copy(link);
     }
     if (a === 'newlink') {

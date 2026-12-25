@@ -20,6 +20,10 @@ public sealed class BishopricMessageDoc
     public string? Body { get; set; }
     /// <summary>Who signs it. Empty: "El obispado del Barrio YSA 14".</summary>
     public string? Signature { get; set; }
+    /// <summary>The optional English version's title. Title and Body are the Spanish one. Both English fields or neither.</summary>
+    public string? TitleEn { get; set; }
+    /// <summary>The optional English version's text (Markdown, like Body).</summary>
+    public string? BodyEn { get; set; }
     /// <summary>draft (the bishopric only) or published (the ward reads it and its link works).</summary>
     public string? Status { get; set; }
     /// <summary>Read only: when it was published (Unix ms).</summary>
@@ -45,7 +49,7 @@ public sealed class BishopricMessageSentDoc
 public sealed record BishopricRecipientsDto(List<string> Emails, List<string> Phones);
 
 /// <summary>A published message as the public link shows it (/mensaje/{key}): no ids, no emails.</summary>
-public sealed record PublicBishopricMessageDto(string Title, string Body, string? Signature, long? Published);
+public sealed record PublicBishopricMessageDto(string Title, string Body, string? Signature, long? Published, string? TitleEn = null, string? BodyEn = null);
 
 /// <summary>
 /// Bishopric messages: the bishopric (SuperAdmin) writes, publishes, sends and deletes them. Everyone signed in reads
@@ -106,6 +110,11 @@ public sealed class BishopricMessagesFacade(IUnitOfWork uow, ICurrentUser user) 
             // Keep the body's line breaks and indentation; only trim the ends.
             var body = errors.Text(doc.Body?.Replace("\r\n", "\n"), "body", BodyMax, required: true);
             var signature = errors.Text(doc.Signature, "signature", SignatureMax);
+            var titleEn = errors.Text(doc.TitleEn, "titleEn", TitleMax);
+            var bodyEn = errors.Text(doc.BodyEn?.Replace("\r\n", "\n"), "bodyEn", BodyMax);
+            // The English version is optional, but whole: a title and a text, or neither.
+            if (titleEn is null && bodyEn is not null) errors.AddError("titleEn", "titleEn is required with bodyEn.");
+            if (bodyEn is null && titleEn is not null) errors.AddError("bodyEn", "bodyEn is required with titleEn.");
             var status = errors.OneOf(doc.Status, "status", Draft, Statuses);
             if (errors.HasErrors()) return envelope.Invalid(errors);
 
@@ -123,6 +132,8 @@ public sealed class BishopricMessagesFacade(IUnitOfWork uow, ICurrentUser user) 
             row.Title = title!;
             row.Body = body!;
             row.Signature = signature;
+            row.TitleEn = titleEn;
+            row.BodyEn = bodyEn;
             SetStatus(row, status!);
 
             await uow.SaveChangesAsync(cancellationToken);
@@ -194,7 +205,7 @@ public sealed class BishopricMessagesFacade(IUnitOfWork uow, ICurrentUser user) 
             var row = await uow.BishopricMessages.Query()
                 .FirstOrDefaultAsync(m => m.ShareKey == shareKey && m.IsActive && m.Status == Published, cancellationToken);
             if (row is null) return envelope.NotFound("Message");
-            return envelope.Succeed(new PublicBishopricMessageDto(row.Title, row.Body, row.Signature, Ms(row.PublishedDate)));
+            return envelope.Succeed(new PublicBishopricMessageDto(row.Title, row.Body, row.Signature, Ms(row.PublishedDate), row.TitleEn, row.BodyEn));
         });
 
     private void SetStatus(BishopricMessage row, string status)
@@ -216,6 +227,8 @@ public sealed class BishopricMessagesFacade(IUnitOfWork uow, ICurrentUser user) 
             Title = m.Title,
             Body = m.Body,
             Signature = m.Signature,
+            TitleEn = m.TitleEn,
+            BodyEn = m.BodyEn,
             Status = m.Status,
             Published = Ms(m.PublishedDate),
             PublishedBy = bishopric ? m.PublishedBy : null,

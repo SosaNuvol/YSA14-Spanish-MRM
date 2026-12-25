@@ -50,6 +50,12 @@ public partial class BishopricMessage : HistoricalEntity
 	[Column("Signature", TypeName="nvarchar")]
 	public virtual string? Signature { get; set; }
 
+	[Column("TitleEn", TypeName="nvarchar")]
+	public virtual string? TitleEn { get; set; }
+
+	[Column("BodyEn", TypeName="nvarchar")]
+	public virtual string? BodyEn { get; set; }
+
 	[Column("Status", TypeName="varchar"), Required]
 	public virtual string Status { get; set; }
 
