@@ -75,3 +75,15 @@ public class PhotoSniffTests
         Assert.Null(PhotosFacade.SniffImageType([]));
     }
 }
+
+public class MemberPhotoRolesTests
+{
+    [Theory]
+    [InlineData("SuperAdmin", true)]
+    [InlineData("Admin", true)]
+    [InlineData("Leader", false)]
+    [InlineData("Member", false)]
+    [InlineData("None", false)]
+    public void OnlyBishopricAndSecretaries(string role, bool can) =>
+        Assert.Equal(can, ((Ysa14.Business.Security.ICurrentUser)new Ysa14.Business.Security.StaticCurrentUser("a@example.test", role, null)).CanManageMemberPhotos);
+}

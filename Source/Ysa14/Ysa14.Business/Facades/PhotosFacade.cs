@@ -13,13 +13,19 @@ namespace Ysa14.Business.Facades;
 /// <summary>Member photos and event flyers, stored in YSA.Photos as bytes with a SHA-256 hash.</summary>
 public interface IPhotosFacade
 {
-    /// <summary>Store a photo (admins only). The browser resizes it to about 480px first.</summary>
+    /// <summary>
+    /// Store a photo (admins only: Leaders upload event flyers). The browser resizes it to about 480px first. Putting it
+    /// on a member is limited to the bishopric and the secretaries by <see cref="MembersFacade.SaveAsync"/>.
+    /// </summary>
     Task<DSMEnvelope<PhotoDto>> UploadAsync(byte[] content, string? contentType, CancellationToken cancellationToken = default);
 
     /// <summary>A photo's bytes. Members can only fetch photos shown in the ward directory and flyers of approved events.</summary>
     Task<DSMEnvelope<PhotoContent>> GetAsync(string id, CancellationToken cancellationToken = default);
 
-    /// <summary>Remove a photo (admins only): unlinks it from its member (or the events it is the flyer of) and deletes the bytes.</summary>
+    /// <summary>
+    /// Remove a photo (admins only): unlinks it from its member (or the events it is the flyer of) and deletes the bytes.
+    /// A member's photo: only the bishopric and the secretaries.
+    /// </summary>
     Task<DSMEnvelope<bool>> DeleteAsync(string id, CancellationToken cancellationToken = default);
 }
 
@@ -80,6 +86,8 @@ public sealed class PhotosFacade(IUnitOfWork uow, ICurrentUser user) : IPhotosFa
 
             // Nothing else points at a photo, so once its member is unlinked the row (and its bytes) can go.
             var holders = await uow.Members.Query(asNoTracking: false).Where(m => m.PhotoId == photo.PhotoID).ToListAsync(cancellationToken);
+            // A member's photo is only taken off by the bishopric and the secretaries (a Leader still removes flyers).
+            if (holders.Count > 0 && !user.CanManageMemberPhotos) return envelope.Forbidden();
             foreach (var m in holders) m.PhotoId = null;
             // A flyer: the events that show it lose it.
             var events = await uow.CalendarEvents.Query(asNoTracking: false).Where(e => e.FlyerPhotoId == photo.PhotoID).ToListAsync(cancellationToken);
