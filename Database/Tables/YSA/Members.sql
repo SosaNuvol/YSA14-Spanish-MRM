@@ -7,6 +7,7 @@ Dependencies: YSA.Photos
 Author: Andres Sosa (with Claude)
 Created: 2026-11-30 (20261130_1600_CreateYSA_Schema)
 Modified: 2026-11-30 (20261130_1900_AddYSA_MembersBirthDateAddress: birth date and address)
+          2026-12-26 (20261226_1800_AlterYSA_MembersPrivacy)
 */
 
 CREATE TABLE [YSA].[Members]
@@ -37,6 +38,11 @@ CREATE TABLE [YSA].[Members]
     [AddressPostalCode] [nvarchar](20) NULL,
     [AddressCountry] [nvarchar](100) NULL,
     [Notes] [nvarchar](2000) NULL,
+    -- The member keeps these private: only the bishopric (SuperAdmin) and the clerks and secretaries (Admin) see them;
+    -- vwDirectory and Leaders get NULL. Set by the member in the app (their own record) or by the secretaries.
+    [PhonePrivate]   [bit] NOT NULL CONSTRAINT [DF_Members_PhonePrivate]   DEFAULT ((0)),
+    [EmailPrivate]   [bit] NOT NULL CONSTRAINT [DF_Members_EmailPrivate]   DEFAULT ((0)),
+    [AddressPrivate] [bit] NOT NULL CONSTRAINT [DF_Members_AddressPrivate] DEFAULT ((0)),
     [IsActive]     [bit]               NOT NULL CONSTRAINT [DF_Members_IsActive]     DEFAULT ((1)),
     [IsDeleted]    [bit]               NOT NULL CONSTRAINT [DF_Members_IsDeleted]    DEFAULT ((0)),
     [ModifiedDate] [datetimeoffset](7) NOT NULL CONSTRAINT [DF_Members_ModifiedDate] DEFAULT (SYSDATETIMEOFFSET()),

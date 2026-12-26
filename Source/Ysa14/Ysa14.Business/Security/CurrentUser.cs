@@ -42,6 +42,12 @@ public static class Roles
     /// Leaders, and never Members (nobody uploads their own photo). Leaders still upload event flyers.
     /// </summary>
     public static readonly string[] MemberPhotoEditors = [SuperAdmin, Admin];
+
+    /// <summary>
+    /// Who sees a phone, email or address a member keeps private (YSA.Members.PhonePrivate, ...): the bishopric and the
+    /// clerks and secretaries, who call and write to members. Not Leaders, and not other Members.
+    /// </summary>
+    public static readonly string[] PrivateContactReaders = [SuperAdmin, Admin];
 }
 
 /// <summary>The counselors who receive appointments (YSA.AppUsers.AppointmentHost). The bishop is the default (none).</summary>
@@ -88,6 +94,9 @@ public interface ICurrentUser
     /// <summary>One of <see cref="Roles.MemberPhotoEditors"/>: may upload, change or remove a member's photo.</summary>
     bool CanManageMemberPhotos => IsAdmin && Roles.MemberPhotoEditors.Contains(Role);
 
+    /// <summary>One of <see cref="Roles.PrivateContactReaders"/>: sees and sets what members keep private.</summary>
+    bool CanSeePrivateContact => IsAdmin && Roles.PrivateContactReaders.Contains(Role);
+
     /// <summary>One of <see cref="Roles.ProgramEditors"/>: may see and edit sacrament meeting programs. Only a SuperAdmin approves.</summary>
     bool CanEditPrograms { get; }
 
@@ -132,8 +141,9 @@ public sealed record StaticCurrentUser(string Email, string Role, Guid? UserKey,
 /// <param name="Mentorship">Sees the Mentoría tab: the bishopric (SuperAdmin) and the mission leader (YSA.AppUsers.CanSeeMentorship).</param>
 /// <param name="WhatsApp">WhatsApp is set up on the API and the person keeps appointments: Citas sends reminders from the ward's number.</param>
 /// <param name="MemberPhotos">May upload, change or remove members' photos: the bishopric and the secretaries.</param>
+/// <param name="PrivateContact">Sees and sets what members keep private (phone, email, address): the bishopric and the secretaries.</param>
 public sealed record MeDto(string Email, string Role, bool Notes = false, string? Host = null, bool OwnAppointments = false, bool Mentorship = false,
-    bool WhatsApp = false, bool MemberPhotos = false);
+    bool WhatsApp = false, bool MemberPhotos = false, bool PrivateContact = false);
 
 /// <summary>An AppUsers lookup result. <paramref name="Listed"/>: the email has an active YSA.AppUsers row. <paramref name="Notes"/>: YSA.AppUsers.CanReadNotes.</summary>
 public sealed record AppUserAccess(string Role, Guid? UserKey, bool Listed = false, bool Notes = false, string? Host = null);

@@ -79,6 +79,8 @@
             // May upload, change or remove members' photos: the bishopric and the secretaries (SuperAdmin, Admin), not
             // Leaders or Members. An older API without the flag: decided by the role.
             memberPhotos: p.memberPhotos === undefined ? role === 'superadmin' || role === 'admin' : !!p.memberPhotos,
+            // Sees and sets what members keep private (phone, email, address): the bishopric and the secretaries.
+            privateContact: p.privateContact === undefined ? role === 'superadmin' || role === 'admin' : !!p.privateContact,
             // The role as the API names it (SuperAdmin, Admin, Leader, Member, None), for the header.
             apiRole: String(p.role || ''),
           }
@@ -246,6 +248,9 @@
     get memberPhotos() {
       return !!(me && me.memberPhotos);
     },
+    get privateContact() {
+      return !!(me && me.privateContact);
+    },
     get apiRole() {
       return (me && me.apiRole) || '';
     },
@@ -293,6 +298,13 @@
 
   // The goals the bishop keeps with this person (YSA.MemberNotes, kind goals): [{name, body, updated}], read only.
   // all: every member's goals for the bishopric (SuperAdmin: the bishop and his counselors), [{memberId, body, updated}], read only.
+  // The signed-in person's own privacy (their member record, by sign-in email):
+  // {found, name, phonePrivate, emailPrivate, addressPrivate}.
+  const privacy = {
+    get: () => call('GET', '/api/my-privacy'),
+    save: (doc) => call('PUT', '/api/my-privacy', JSON.stringify(doc)),
+  };
+
   const goals = {
     mine: async () => (await call('GET', '/api/my-goals')) || [],
     all: async () => (await call('GET', '/api/member-goals')) || [],
@@ -405,6 +417,7 @@
       if (name === 'catalog') return catalog;
       if (name === 'sync') return me.role === 'admin' && !me.leader ? sync : null;
       if (name === 'goals') return goals;
+      if (name === 'privacy') return privacy;
       if (name === 'calendar') return calendar;
       if (name === 'messages') return messages;
       if (name === 'mentorship') return me.mentorship ? mentorship : null;
