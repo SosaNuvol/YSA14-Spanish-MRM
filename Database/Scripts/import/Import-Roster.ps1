@@ -50,7 +50,7 @@
     How the run is named in the sync history (YSA.SyncRuns, shown in the app under Llamamientos > Sincronizar con LCR):
     roster (default) or lcr-members (Import-LcrReports.ps1 passes it). Every member added, and every member whose
     names, gender, age or empty contacts changed, is written to YSA.SyncChanges with what changed, in the same
-    transaction. Nothing is recorded with -WhatIf, when nothing changed, or before migration
+    transaction, and so is every active member the file does not have (as "missing": they stay active). Nothing is recorded with -WhatIf, when nothing changed, or before migration
     20261226_1600_AddYSA_SyncHistory is deployed.
 
 .PARAMETER SyncNotes
@@ -354,6 +354,15 @@ BEGIN
                                           CASE WHEN m.Phone IS NOT NULL THEN N'phone: ' + m.Phone END,
                                           CASE WHEN m.Email IS NOT NULL THEN N'email: ' + m.Email END), N''), 2000)
         FROM YSA.Members m JOIN @New n ON m.ExternalSource = 'ROSTER' AND m.ExternalId = n.ExternalId;
+
+        -- Active members the file does not have: only reported (never deactivated), so the bishopric can review them.
+        INSERT INTO @Log (Action, TargetProxy, Label, Details)
+        SELECT 'missing', m.Proxy, LEFT(m.GivenNames + N' ' + m.Surnames, 300), N'not in this file; left active'
+        FROM YSA.Members m
+        WHERE m.ExternalSource = 'ROSTER' AND m.IsActive = 1
+          AND NOT EXISTS (SELECT 1 FROM @Roster r WHERE r.ExternalId = m.ExternalId);
+
+        IF NOT EXISTS (SELECT 1 FROM @Log WHERE Action <> 'missing') DELETE FROM @Log;
 
         IF EXISTS (SELECT 1 FROM @Log)
         BEGIN

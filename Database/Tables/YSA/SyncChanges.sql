@@ -16,7 +16,8 @@ CREATE TABLE [YSA].[SyncChanges]
     [SyncRunId] [int] NOT NULL,
     -- member, calling or catalog.
     [Entity] [varchar](10) NOT NULL,
-    -- added, updated, completed (a board card marked done), released, deactivated, catalog (a catalog name changed).
+    -- added, updated, completed (a board card marked done), released, deactivated, missing (an active member not in
+    -- the file; left active), catalog (a catalog name changed).
     [Action] [varchar](12) NOT NULL,
     -- The proxy of the member or calling, or the catalog code, that changed.
     [TargetProxy] [varchar](100) NULL,
@@ -34,7 +35,7 @@ CREATE TABLE [YSA].[SyncChanges]
     CONSTRAINT [PK_SyncChanges] PRIMARY KEY CLUSTERED ([SyncChangeID] ASC),
     CONSTRAINT [FK_SyncChanges_SyncRuns] FOREIGN KEY ([SyncRunId]) REFERENCES [YSA].[SyncRuns] ([SyncRunID]),
     CONSTRAINT [CK_SyncChanges_Entity] CHECK ([Entity] IN ('member', 'calling', 'catalog')),
-    CONSTRAINT [CK_SyncChanges_Action] CHECK ([Action] IN ('added', 'updated', 'completed', 'released', 'deactivated', 'catalog'))
+    CONSTRAINT [CK_SyncChanges_Action] CHECK ([Action] IN ('added', 'updated', 'completed', 'released', 'deactivated', 'missing', 'catalog'))
 );
 GO
 CREATE NONCLUSTERED INDEX [IX_SyncChanges_SyncRunId] ON [YSA].[SyncChanges] ([SyncRunId]) INCLUDE ([Action]);

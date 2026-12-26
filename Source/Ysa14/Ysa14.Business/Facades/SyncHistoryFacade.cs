@@ -15,7 +15,7 @@ public sealed class SyncChangeDoc
 {
     /// <summary>member, calling or catalog.</summary>
     public string? Entity { get; set; }
-    /// <summary>added, updated, completed, released, deactivated or catalog.</summary>
+    /// <summary>added, updated, completed, released, deactivated, missing (not in the file, left active) or catalog.</summary>
     public string? Action { get; set; }
     /// <summary>The proxy of the member or calling, or the catalog code.</summary>
     public string? Target { get; set; }
@@ -58,7 +58,7 @@ public sealed class SyncHistoryFacade(IUnitOfWork uow, ICurrentUser user) : ISyn
 {
     public static readonly string[] Sources = ["lcr-callings", "lcr-members", "roster"];
     public static readonly string[] Entities = ["member", "calling", "catalog"];
-    public static readonly string[] Actions = ["added", "updated", "completed", "released", "deactivated", "catalog"];
+    public static readonly string[] Actions = ["added", "updated", "completed", "released", "deactivated", "missing", "catalog"];
     private const int MaxChanges = 2000;
 
     public Task<DSMEnvelope<List<SyncRunDto>>> ListAsync(CancellationToken cancellationToken = default) =>
