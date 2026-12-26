@@ -194,7 +194,7 @@ pgReady:'Marcar listo para revisión',pgApprove:'Aprobar',pgReopen:'Reabrir',pgB
  addMember:'+ Miembro',allM:'Todos',noCall:'Sin llamamiento',withCall:'Con llamamiento',addCurrent:'+ Llamamiento actual',releaseBtn:'Relevar',relPending:'Relevo en proceso',
  since:'desde',empty:'Nada aquí todavía.',loading:'Cargando…',offline:'No se pudo conectar con los datos todavía. Lo que ves puede no estar al día.',
  nodb:'No se pudo verificar tu acceso. Vuelve a iniciar sesión.',saved:'Guardado',err:'No se pudo guardar',readonly:'Solo lectura',
- monthsAgo:'meses desde el bautismo',yearOn:'1 año',photoNA:'Solo el obispado y los secretarios suben las fotos de los miembros.',count:'miembros',
+ monthsAgo:'meses desde el bautismo',yearOn:'1 año',photoNA:'Solo el obispado y los secretarios suben las fotos de los miembros.',apPhotoChange:'Cambiar foto',apPhotoHelp:'Se guarda en Miembros al momento.',apPhotoSaved:'Foto guardada en Miembros',adQ:'Dirección:',adSaid:'dijo que no ha cambiado.',adNone:'no tenemos dirección en Miembros',adNew:'Dirección nueva que escribió la persona',adOld:'En Miembros',adApply:'Actualizar en Miembros',adDone:'Ya está en Miembros',adPick:'Escoge al miembro en Persona para guardarla en Miembros.',adSaved:'Dirección guardada en Miembros',count:'miembros',
  bishItems:['Pensamiento espiritual','Revisión de asignaciones','Llamamientos y relevos','Reunión sacramental: discursantes, oraciones y música','Miembros que necesitan atención','Entrevistas y recomendaciones','Obra misional y del templo','Calendario y actividades','Otros asuntos'],
  councilItems:['Pensamiento espiritual','Revisión de asignaciones anteriores','Necesidades de miembros y ministración','Amigos y nuevos conversos','Futuros misioneros','Templo e historia familiar','Actividades y calendario','Informes de las organizaciones','Nuevas asignaciones'],
  orgs:{bishopric:'Obispado',clerks:'Secretarios',eq:'Cuórum de élderes',rs:'Sociedad de Socorro',ss:'Escuela Dominical',mission:'Obra misional',temple:'Templo e historia familiar',activities:'Actividades',music:'Música',other:'Otros'},
@@ -233,7 +233,7 @@ pgReady:'Mark ready for review',pgApprove:'Approve',pgReopen:'Reopen',pgBackDraf
  addMember:'+ Member',allM:'Everyone',noCall:'No calling',withCall:'Has a calling',addCurrent:'+ Current calling',releaseBtn:'Release',relPending:'Release in progress',
  since:'since',empty:'Nothing here yet.',loading:'Loading…',offline:'Could not reach the data yet. What you see may be out of date.',
  nodb:'Could not verify your access. Please sign in again.',saved:'Saved',err:'Could not save',readonly:'Read only',
- monthsAgo:'months since baptism',yearOn:'1 year',photoNA:'Only the bishopric and the clerks upload members\' photos.',count:'members',
+ monthsAgo:'months since baptism',yearOn:'1 year',photoNA:'Only the bishopric and the clerks upload members\' photos.',apPhotoChange:'Change photo',apPhotoHelp:'Saved to Members right away.',apPhotoSaved:'Photo saved to Members',adQ:'Address:',adSaid:'said it has not changed.',adNone:'no address in Members',adNew:'New address the person wrote',adOld:'In Members',adApply:'Update in Members',adDone:'Already in Members',adPick:'Pick the member in Persona to save it in Members.',adSaved:'Address saved to Members',count:'members',
  bishItems:['Spiritual thought','Review of assignments','Callings and releases','Sacrament meeting: speakers, prayers and music','Members needing attention','Interviews and recommends','Missionary and temple work','Calendar and activities','Other business'],
  councilItems:['Spiritual thought','Review of prior assignments','Member needs and ministering','Friends and new converts','Future missionaries','Temple and family history','Activities and calendar','Organization reports','New assignments'],
  orgs:{bishopric:'Bishopric',clerks:'Clerks',eq:'Elders quorum',rs:'Relief Society',ss:'Sunday School',mission:'Missionary work',temple:'Temple and family history',activities:'Activities',music:'Music',other:'Other'},
@@ -1122,7 +1122,7 @@ function apRow(x){
  const m=mById(x.memberId),r=rsByCode(x.reason),end=minT(tMin(x.time)+(+x.minutes||15)),off=x.status==='cancelled';
  return `<div class="card aprow${off?' off':''}" data-act="apedit" data-id="${esc(x.id)}" role="button" tabindex="0" aria-label="${esc(t('edit')+': '+apWho(x))}">
  <div class="aptime">${esc(fmtT(x.time))}<span>${esc(fmtT(end))}</span></div>
- <div class="who">${avatar(m,'',x.name)}<div><b>${sexTag(m)}${esc(apWho(x)||'—')}</b><div class="meta">${apHostOf(x)&&!apOwn?`<span class="tag host">${esc(t('apWith').replace('{n}',apHostName(apHostOf(x))))}</span> `:''}${r?`<span class="tag">${esc(rsName(r))}</span> `:''}${x.status&&x.status!=='scheduled'?`<span class="tag ${x.status==='requested'||x.status==='proposed'?'warn':'alt'}">${esc(t('apStatuses')[x.status]||x.status)}</span> `:''}${apToTell(x)?`<span class="tag warn">${esc(t('rqTell'))}</span> `:''}${apCfTag(x)}${esc(x.minutes||15)} ${esc(t('apMin'))}${apCfCan(x)?` <button class="sm apcf" data-act="apconf" data-id="${esc(x.id)}" title="${esc(t('apCfBtnHelp'))}">${esc(t('apCfBtn'))}</button>`:''}${qfCan(x)?` <button class="sm" data-act="apquick" data-id="${esc(x.id)}">${esc(t('qfBtn'))}</button>`:''}</div>${x.reasonDetail?`<div class="small" title="${esc(t('apRqAns'))}">📝 ${esc(x.reasonDetail)}</div>`:''}${x.notes?`<div class="note">${esc(x.notes)}</div>`:''}</div></div></div>`;
+ <div class="who">${avatar(m,'',x.name)}<div><b>${sexTag(m)}${esc(apWho(x)||'—')}</b><div class="meta">${apHostOf(x)&&!apOwn?`<span class="tag host">${esc(t('apWith').replace('{n}',apHostName(apHostOf(x))))}</span> `:''}${r?`<span class="tag">${esc(rsName(r))}</span> `:''}${x.status&&x.status!=='scheduled'?`<span class="tag ${x.status==='requested'||x.status==='proposed'?'warn':'alt'}">${esc(t('apStatuses')[x.status]||x.status)}</span> `:''}${apToTell(x)?`<span class="tag warn">${esc(t('rqTell'))}</span> `:''}${apCfTag(x)}${esc(x.minutes||15)} ${esc(t('apMin'))}${apCfCan(x)?` <button class="sm apcf" data-act="apconf" data-id="${esc(x.id)}" title="${esc(t('apCfBtnHelp'))}">${esc(t('apCfBtn'))}</button>`:''}${qfCan(x)?` <button class="sm" data-act="apquick" data-id="${esc(x.id)}">${esc(t('qfBtn'))}</button>`:''}</div>${x.reasonDetail?`<div class="small" title="${esc(t('apRqAns'))}">📝 ${esc(x.reasonDetail)}</div>`:''}${x.newAddress&&!adSame(x.newAddress,(m||{}).address)?`<div class="small">📍 ${esc(t('adNew'))}: ${esc(adLine(x.newAddress))}</div>`:''}${x.notes?`<div class="note">${esc(x.notes)}</div>`:''}</div></div></div>`;
 }
 function apDayCard(date){
  const bv=apBishopView(),h=bv?apHours(date):null,list=apOn(date).filter(apShown),busy=list.filter(apBusy).length;
@@ -1249,6 +1249,36 @@ function waApptMsg(x,goals){
  const gl=(goals||'').trim()?`\n\nTus metas:\n${goals.trim()}`:'';
  return `Hola, ${name}.\n\nTe recordamos tu cita ${apWithWhom(x)} el ${day} a las ${hr}${hr.endsWith('.')?'':'.'}${gl}\n\nSi no puedes llegar, avísanos por favor para darle el espacio a alguien más. ¡Gracias!\n\nSecretaría del Barrio YSA 14`;
 }
+// The address the person gave on the public request (/cita): "it has not changed", or a new one. The public page never
+// shows the address on file; here the secretaries put the new one in Miembros with one tap, on the member picked in Persona.
+const adLine=a=>a?[a.street1,a.street2,[a.city,a.state].filter(Boolean).join(', '),a.postalCode].filter(Boolean).join(' · '):'';
+const adSame=(a,b)=>!!a&&!!b&&['street1','street2','city','state','postalCode'].every(k=>String(a[k]||'').trim().toLowerCase()===String(b[k]||'').trim().toLowerCase());
+function apAddrRow(x,mid){
+ const box=$('ap-addr');if(!box)return;
+ if(x.addressCurrent==null&&!x.newAddress){box.style.display='none';return}
+ box.style.display='';const m=mid&&mById(mid);
+ if(x.addressCurrent&&!x.newAddress){box.innerHTML=`📍 <b>${esc(t('adQ'))}</b> ${esc(t('adSaid'))}${m&&m.address?` <span class="mut">(${esc(adLine(m.address))})</span>`:m?` <span class="tag warn">${esc(t('adNone'))}</span>`:''}`;return}
+ const a=x.newAddress,done=m&&adSame(a,m.address);
+ box.innerHTML=`<div class="f ntbox" style="margin:0"><b>📍 ${esc(t('adNew'))}</b><div>${esc(adLine(a))}</div>${m&&m.address&&!done?`<div class="mut">${esc(t('adOld'))}: ${esc(adLine(m.address))}</div>`:''}
+  <div style="margin-top:6px">${done?`<span class="tag alt">✓ ${esc(t('adDone'))}</span>`:m&&canWrite?`<button type="button" class="sm pri" id="ap-addr-go">${esc(t('adApply'))}</button>`:!m?`<span class="mut">${esc(t('adPick'))}</span>`:''}</div></div>`;
+ if($('ap-addr-go'))$('ap-addr-go').onclick=()=>{const i=S.members.findIndex(z=>z.id===m.id);if(i<0)return;const nm={...S.members[i]},ad={...(nm.address||{})};
+  ['street1','street2','city','state','postalCode'].forEach(k=>{if(a[k])ad[k]=a[k];else delete ad[k]});
+  nm.address=ad;S.members[i]=nm;put('members/'+nm.id,strip(nm));toast(t('adSaved'));apAddrRow(x,mid)};
+}
+// The person's photo in the Cita dialog: it is the member's photo (YSA.Members.PhotoId), so it is saved on the member
+// right away, as in Miembros. Only the bishopric and the secretaries (canPhotos) upload or remove it; others only see it.
+function apPhotoRow(mid){
+ const box=$('ap-photo');if(!box)return;const m=mid&&mById(mid);
+ if(!m){box.style.display='none';box.innerHTML='';return}
+ box.style.display='flex';
+ const can=canWrite&&canPhotos&&assets;
+ if(box.dataset.mid===m.id&&box.dataset.ph===(m.photo||'')&&box.dataset.can===String(!!can))return;
+ box.dataset.mid=m.id;box.dataset.ph=m.photo||'';box.dataset.can=String(!!can);
+ box.innerHTML=`${avatar(m,'lg')}<div style="display:grid;gap:6px">${can?`<label class="f" style="margin:0"><span>${esc(t(m.photo?'apPhotoChange':'uploadPhoto'))}</span><input type="file" id="ap-file" accept="image/*"></label>${m.photo?`<button type="button" class="sm ghost" id="ap-rmph">${esc(t('removePhoto'))}</button>`:''}<span class="small mut">${esc(t('apPhotoHelp'))}</span>`:m.photo?'':`<span class="small mut">${esc(t('photoNA'))}</span>`}</div>`;
+ const save=(photo)=>{const i=S.members.findIndex(z=>z.id===m.id);if(i<0)return;const nm={...S.members[i]};if(photo)nm.photo=photo;else delete nm.photo;S.members[i]=nm;put('members/'+nm.id,strip(nm));apPhotoRow(nm.id)};
+ if($('ap-file'))$('ap-file').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const blob=await shrink(file);const r=await assets.upload(blob);const old=m.photo;save(r.id);if(old)try{await assets.delete(old)}catch(_){}toast(t('apPhotoSaved'))}catch(err){toast(t('err'))}};
+ if($('ap-rmph'))$('ap-rmph').onclick=async()=>{const old=m.photo;save(null);if(old)try{await assets.delete(old)}catch(_){}};
+}
 function apDlg(id,preset){
  const firstFree=(date,len)=>{const f=apFreeStarts(date,len,null);const h=apHours(date);return f.length?minT(f[0]):(h&&!h.closed?h.start:'')};
  let x;
@@ -1268,6 +1298,7 @@ function apDlg(id,preset){
  const hk=apHostOf(x),hostOpts=[['',t('apBishop')],...AP.hosts.map(h=>[h.key,h.name])];if(hk&&!AP.hosts.some(h=>h.key===hk))hostOpts.push([hk,'? ('+t('apHostGone')+')']);
  $('dlg').innerHTML=`<h3 id="ap-title">${esc(apOwn||hk?t('apDlgAny'):t('apDlg'))}</h3>
  <div id="ap-body" style="display:grid;gap:10px">${!apOwn&&(AP.hosts.length||hk)?`<label class="f">${esc(t('apHost'))}<select ${ro} id="ap-host">${hostOpts.map(([k,l])=>`<option value="${esc(k)}" ${k===hk?'selected':''}>${esc(l)}</option>`).join('')}</select></label>`:''}<label class="f">${esc(t('apWho'))}<input ${ro} id="ap-who" list="dl-mem" autocomplete="off" value="${esc(m?mFull(m):(x.name||''))}"></label>
+ <div id="ap-photo" style="display:flex;gap:12px;align-items:center"></div>
  <label class="f">${esc(t('apReason'))}<select ${ro} id="ap-reason"><option value="">${esc(t('apNoReason'))}</option>${rs.map(r=>`<option value="${esc(r.code)}" ${r.code===x.reason?'selected':''}>${esc(rsName(r))}</option>`).join('')}</select></label>
  <div class="f2" style="margin:0"><label class="f">${esc(t('date'))}<input ${ro} type="date" id="ap-date" value="${esc(x.date)}"></label><label class="f">${esc(t('apTime'))}<input ${ro} type="time" step="300" id="ap-time" value="${esc(x.time)}"></label><label class="f">${esc(t('apLen'))}<select ${ro} id="ap-len">${lens.map(n=>`<option value="${n}" ${n===(+x.minutes||15)?'selected':''}>${n} ${esc(t('apMin'))}</option>`).join('')}</select></label><label class="f">${esc(t('apStatus'))}<select ${ro} id="ap-status">${Object.entries(t('apStatuses')).map(([k,l])=>`<option value="${k}" ${k===(x.status||'scheduled')?'selected':''}>${esc(l)}</option>`).join('')}</select></label></div>
  <div id="ap-info" class="small"></div>
@@ -1277,6 +1308,7 @@ function apDlg(id,preset){
  <label class="f ntbox">🎯 ${esc(t('ntGoals'))}<textarea id="ap-goals" rows="4" maxlength="20000">${esc(m?(ntGoals(m.id)||{}).body:'')}</textarea></label><div class="small mut"><span>🔒 ${esc(t('ntGoalsHelp'))}</span> <span id="ap-gshare"></span></div>`:''}${!canNotes&&cGoals?'<div id="ap-cgoals"></div>':''}${fuAll?`<label class="f ntbox">📌 ${esc(t('fuTitle'))}<textarea id="ap-fu" rows="3" maxlength="20000">${esc(fuOf(m&&m.id))}</textarea></label><div class="small mut">🔒 ${esc(t('fuHelp'))}</div>`:''}
  <div class="f2" style="margin:0"><label class="f">${esc(t('rqPhone'))}<input ${ro} id="ap-phone" type="tel" maxlength="40" value="${esc(x.phone)}"></label><label class="f">${esc(t('rqEmail'))}<input ${ro} id="ap-email" type="email" maxlength="200" value="${esc(x.email)}"></label><label class="f">${esc(t('rqChannel'))}<select ${ro} id="ap-ch"><option value="">${esc(t('rqNoCh'))}</option>${Object.entries(t('rqChs')).map(([k,l])=>`<option value="${k}" ${k===x.channel?'selected':''}>${esc(l)}</option>`).join('')}</select></label></div>
  ${x.requested||x.message?`<div class="small">${x.requested?`<span class="tag warn">/cita</span> ${esc(t('rqAt'))} ${esc(new Date(x.requested).toLocaleString(lang==='es'?'es':'en-US',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))}`:''}${x.message?`<div><b>${esc(t('rqMsg'))}:</b> ${esc(x.message)}</div>`:''}</div>`:''}
+ <div id="ap-addr" class="small" style="display:none"></div>
  <div id="ap-rq" class="small" style="display:grid;gap:6px">${x.reasonAnswered?`<div>✅ <b>${esc(t('apRqAns'))}</b> (${esc(new Date(x.reasonAnswered).toLocaleString(lang==='es'?'es':'en-US',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))}): ${esc(rsName(rsByCode(x.reason))||'—')}${x.reasonDetail?` · “${esc(x.reasonDetail)}”`:''}</div>`:''}${canWrite?`<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap" title="${esc(t('apRqHelp'))}"><b>${esc(t('apRq'))}</b>${['whatsapp','sms','email'].map(c=>`<a class="abtn sm" id="ap-rq-${c}" data-ch="${c}" href="#" ${c==='whatsapp'?'target="_blank" rel="noopener noreferrer"':''}>${esc(t('apRqCh')[c])}</a>`).join('')}<span class="mut" id="ap-rqinfo"></span></div>`:''}</div>
  ${x.requested&&canWrite?`<div><a class="abtn pri" id="ap-notify" href="#">…</a></div>`:''}
  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap" id="ap-wa"><a class="wa" id="ap-wasend" href="#" target="_blank" rel="noopener noreferrer" title="${esc(canWrite?t(AP.wa?'apWaHelpDirect':'apWaHelp'):'')}">${esc(t('apWa'))}</a>${canNotes?`<label class="small" id="ap-wagrow" style="display:none;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="ap-wagoals" checked style="width:auto;margin:0"> 🎯 ${esc(t('apWaGoals'))}</label>`:''}<span class="small mut" id="ap-wanum">${esc(t('apWaNoPhone'))}</span></div></div>
@@ -1290,6 +1322,7 @@ function apDlg(id,preset){
  let gMid=x.memberId||'',gTouched=false;if($('ap-goals'))$('ap-goals').addEventListener('input',()=>{gTouched=true});
  let fMid=x.memberId||'',fTouched=false;if($('ap-fu'))$('ap-fu').addEventListener('input',()=>{fTouched=true});
  const upd=()=>{const y=cur(),h=y.date&&!apHostOf(y)&&!apOwn?apHours(y.date):null,info=[];
+  apPhotoRow(y.memberId);apAddrRow(x,y.memberId);
   // The goals box follows the member picked in "Persona" (they belong to the member, not to this appointment).
   // The follow up follows the member picked in "Persona", until typed in.
   if($('ap-fu')){const f=$('ap-fu'),mid=y.memberId||'';if(mid!==fMid&&!fTouched){fMid=mid;f.value=fuOf(mid)}f.disabled=!mid&&!f.value.trim()}

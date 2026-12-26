@@ -42,6 +42,7 @@ public class PublicBookingTests(ApiFixture api) : IClassFixture<ApiFixture>
     }
 
     private static string Phone() => $"801-555-01{Random.Shared.Next(0, 100):D2}";
+    private static string Email() => $"ysa14-test-cita-{Guid.NewGuid():N}@example.test";
 
     private static JsonNode? Day(JsonNode slots, string date) =>
         slots["days"]!.AsArray().SingleOrDefault(x => (string?)x!["date"] == date);
@@ -73,7 +74,7 @@ public class PublicBookingTests(ApiFixture api) : IClassFixture<ApiFixture>
         var phone = Phone();
         var token = (string)(await Payload(await visitor.PostAsJsonAsync("/api/public/citas", new
         {
-            name = "Prueba Pública", phone, channel = "whatsapp", reason = "temple", date, time = "15:00", message = "Primera vez",
+            name = "Prueba Pública", phone, email = Email(), channel = "whatsapp", reason = "temple", date, time = "15:00", message = "Primera vez",
         })))["token"]!;
         api.TrackToken(token);
 
@@ -83,7 +84,7 @@ public class PublicBookingTests(ApiFixture api) : IClassFixture<ApiFixture>
         Assert.DoesNotContain("Prueba", slots.ToJsonString());
         var taken = await Errors(await api.PublicClient().PostAsJsonAsync("/api/public/citas", new
         {
-            name = "Otra Persona", phone = Phone(), channel = "sms", reason = "temple", date, time = "15:00",
+            name = "Otra Persona", phone = Phone(), email = Email(), channel = "sms", reason = "temple", date, time = "15:00",
         }));
         Assert.True(taken.ContainsKey("time"));
 
@@ -137,8 +138,13 @@ public class PublicBookingTests(ApiFixture api) : IClassFixture<ApiFixture>
         HttpClient V() => api.PublicClient();
         var e = await Errors(await V().PostAsJsonAsync("/api/public/citas", new { channel = "whatsapp", reason = "temple", date, time = "15:00" }));
         Assert.True(e.ContainsKey("name"));
-        Assert.True(e.ContainsKey("phone"));   // WhatsApp needs a phone
-        e = await Errors(await V().PostAsJsonAsync("/api/public/citas", new { name = "X", email = "no-es-correo", channel = "email", reason = "temple", date, time = "15:00" }));
+        Assert.True(e.ContainsKey("phone"));   // phone and email are both required
+        Assert.True(e.ContainsKey("email"));
+        e = await Errors(await V().PostAsJsonAsync("/api/public/citas", new { name = "X", phone = Phone(), channel = "whatsapp", reason = "temple", date, time = "15:00" }));
+        Assert.True(e.ContainsKey("email"));   // a phone alone is not enough
+        e = await Errors(await V().PostAsJsonAsync("/api/public/citas", new { name = "X", email = Email(), channel = "email", reason = "temple", date, time = "15:00" }));
+        Assert.True(e.ContainsKey("phone"));   // nor an email alone
+        e = await Errors(await V().PostAsJsonAsync("/api/public/citas", new { name = "X", phone = Phone(), email = "no-es-correo", channel = "email", reason = "temple", date, time = "15:00" }));
         Assert.True(e.ContainsKey("email"));
         e = await Errors(await V().PostAsJsonAsync("/api/public/citas", new { name = "X", phone = Phone(), channel = "pigeon", reason = "calling", date, time = "15:00" }));
         Assert.True(e.ContainsKey("channel"));
@@ -159,8 +165,8 @@ public class PublicBookingTests(ApiFixture api) : IClassFixture<ApiFixture>
         var phone = Phone();
         var visitor = api.PublicClient();
         foreach (var time in new[] { "15:00", "15:20" })
-            api.TrackToken((string)(await Payload(await visitor.PostAsJsonAsync("/api/public/citas", new { name = "Tres Veces", phone, channel = "sms", reason = "tithing", date, time })))["token"]!);
-        var e = await Errors(await visitor.PostAsJsonAsync("/api/public/citas", new { name = "Tres Veces", phone = "+1 " + phone, channel = "sms", reason = "tithing", date, time = "15:40" }));
+            api.TrackToken((string)(await Payload(await visitor.PostAsJsonAsync("/api/public/citas", new { name = "Tres Veces", phone, email = Email(), channel = "sms", reason = "tithing", date, time })))["token"]!);
+        var e = await Errors(await visitor.PostAsJsonAsync("/api/public/citas", new { name = "Tres Veces", phone = "+1 " + phone, email = Email(), channel = "sms", reason = "tithing", date, time = "15:40" }));
         Assert.True(e.ContainsKey("phone"));
     }
 
@@ -222,5 +228,53 @@ public class PublicBookingTests(ApiFixture api) : IClassFixture<ApiFixture>
         Assert.Null(status["reason"]);
         Assert.Null(status["reasons"]);
         await Errors(await visitor.PostAsJsonAsync($"/api/public/citas/{token}/reason", new { reason = "temple" }));
+    }
+
+    [DbFact]
+    public async Task TheRequestAsksForTheCurrentAddress()
+    {
+        var date = await OpenWednesdayAsync();
+        HttpClient V() => api.PublicClient();
+
+        // "It changed" needs at least the street and the city.
+        var e = await Errors(await V().PostAsJsonAsync("/api/public/citas", new
+        {
+            name = "Nueva Dirección", phone = Phone(), email = Email(), channel = "sms", reason = "temple", date, time = "15:00",
+            addressCurrent = false, address = new { state = "UT" },
+        }));
+        Assert.True(e.ContainsKey("address.street1"));
+        Assert.True(e.ContainsKey("address.city"));
+
+        // The new address comes with the request; the secretaries see it, and the member is not changed.
+        var moved = (string)(await Payload(await V().PostAsJsonAsync("/api/public/citas", new
+        {
+            name = "Nueva Dirección", phone = Phone(), email = Email(), channel = "sms", reason = "temple", date, time = "15:00",
+            addressCurrent = false, address = new { street1 = "123 N 400 E", street2 = "Apt 5", city = "Orem", state = "UT", postalCode = "84057" },
+        })))["token"]!;
+        api.TrackToken(moved);
+        var same = (string)(await Payload(await V().PostAsJsonAsync("/api/public/citas", new
+        {
+            name = "Misma Dirección", phone = Phone(), email = Email(), channel = "sms", reason = "temple", date, time = "15:30",
+            addressCurrent = true, address = new { street1 = "ignored", city = "ignored" },
+        })))["token"]!;
+        api.TrackToken(same);
+
+        var admin = api.ClientFor(api.AdminEmail);
+        var all = (await Payload(await admin.GetAsync("/api/appointments"))).AsArray();
+        var a = all.Single(x => (string?)x!["token"] == moved)!;
+        api.Track((string)a["id"]!);
+        Assert.False((bool?)a["addressCurrent"]);
+        Assert.Equal("123 N 400 E", (string?)a["newAddress"]!["street1"]);
+        Assert.Equal("Apt 5", (string?)a["newAddress"]!["street2"]);
+        Assert.Equal("Orem", (string?)a["newAddress"]!["city"]);
+        Assert.Equal("84057", (string?)a["newAddress"]!["postalCode"]);
+        var b = all.Single(x => (string?)x!["token"] == same)!;
+        api.Track((string)b["id"]!);
+        Assert.True((bool?)b["addressCurrent"]);
+        Assert.Null(b["newAddress"]);
+
+        // The private link never shows it back.
+        var status = await Payload(await V().GetAsync($"/api/public/citas/{moved}"));
+        Assert.DoesNotContain("400 E", status.ToJsonString());
     }
 }

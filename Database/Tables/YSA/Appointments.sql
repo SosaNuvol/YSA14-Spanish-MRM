@@ -11,6 +11,7 @@ Created: 2026-12-07 (20261207_2300_AddYSA_Appointments)
 Modified: 2026-12-08 (20261208_1700_AddYSA_AppointmentRequests; 20261208_1900_AddYSA_AppointmentHosts)
           2026-12-09 (20261209_0300_AddYSA_AppointmentConfirmed)
           2026-12-21 (20261221_1400_AddYSA_AppointmentReasonAnswer)
+          2026-12-26 (20261226_1700_AddYSA_AppointmentAddressCheck)
 */
 
 CREATE TABLE [YSA].[Appointments]
@@ -50,6 +51,14 @@ CREATE TABLE [YSA].[Appointments]
     [ReasonDetail] [nvarchar](500) NULL,
     -- When the person said what the appointment is for, on their link; NULL: they have not.
     [ReasonAnsweredAt] [datetimeoffset](7) NULL,
+    -- From the public page: 1 the person said the ward has their current address, 0 they wrote a new one below,
+    -- NULL not asked. The page never shows the address on file; the secretaries put a new one in Miembros.
+    [AddressCurrent] [bit] NULL,
+    [NewAddressStreet1] [nvarchar](150) NULL,
+    [NewAddressStreet2] [nvarchar](150) NULL,
+    [NewAddressCity] [nvarchar](100) NULL,
+    [NewAddressState] [nvarchar](100) NULL,
+    [NewAddressPostalCode] [nvarchar](20) NULL,
     [IsActive]     [bit]               NOT NULL CONSTRAINT [DF_Appointments_IsActive]     DEFAULT ((1)),
     [IsDeleted]    [bit]               NOT NULL CONSTRAINT [DF_Appointments_IsDeleted]    DEFAULT ((0)),
     [ModifiedDate] [datetimeoffset](7) NOT NULL CONSTRAINT [DF_Appointments_ModifiedDate] DEFAULT (SYSDATETIMEOFFSET()),

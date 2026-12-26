@@ -5,6 +5,7 @@ using NVL9.DSM.Core;
 using NVL9.DSM.Core.Models;
 using Ysa14.Business.Dsm;
 using Ysa14.Business.Helpers;
+using Ysa14.Business.Models;
 using Ysa14.Data.Models.YSA;
 using Ysa14.DataAccess;
 
@@ -62,6 +63,13 @@ public sealed class PublicRequestDoc
     /// <summary>"HH:mm".</summary>
     public string? Time { get; set; }
     public string? Message { get; set; }
+    /// <summary>
+    /// Does the ward have the person's current address? true: it has not changed; false: <see cref="Address"/> is the new
+    /// one. The page never shows the address on file (it is public), and the request never changes YSA.Members.
+    /// </summary>
+    public bool? AddressCurrent { get; set; }
+    /// <summary>The new address, when <see cref="AddressCurrent"/> is false: street and city at least.</summary>
+    public AddressDoc? Address { get; set; }
     /// <summary>Hidden field a person never fills in; a bot does.</summary>
     public string? Website { get; set; }
 }
@@ -229,8 +237,20 @@ public sealed partial class PublicBookingFacade(IUnitOfWork uow, BookingOptions 
             if (phone is not null && PhoneKey(phone) is null) errors.AddError("phone", "phone must have at least 7 digits.");
             var channel = errors.OneOf(doc.Channel, "channel", "", AppointmentsFacade.Channels);
             if (channel == "") errors.AddError("channel", "channel is required (whatsapp, sms or email).");
-            if (channel is "whatsapp" or "sms" && phone is null) errors.AddError("phone", "phone is required for WhatsApp or text messages.");
-            if (channel is "email" && email is null) errors.AddError("email", "email is required to be told by email.");
+            // Both are required, whichever way the person wants to be told: the secretaries call to confirm and may write.
+            if (phone is null) errors.AddError("phone", "phone is required.");
+            if (email is null) errors.AddError("email", "email is required.");
+
+            // The address: only when the person says it changed (or the ward may not have it), street and city at least.
+            string? street1 = null, street2 = null, city = null, state = null, postal = null;
+            if (doc.AddressCurrent == false)
+            {
+                street1 = errors.Text(doc.Address?.Street1, "address.street1", 150, required: true);
+                street2 = errors.Text(doc.Address?.Street2, "address.street2", 150);
+                city = errors.Text(doc.Address?.City, "address.city", 100, required: true);
+                state = errors.Text(doc.Address?.State, "address.state", 100);
+                postal = errors.Text(doc.Address?.PostalCode, "address.postalCode", 20);
+            }
 
             var date = errors.Date(doc.Date, "date");
             if (date is null && !errors.GetErrors().ContainsKey("date")) errors.AddError("date", "date is required.");
@@ -301,6 +321,12 @@ public sealed partial class PublicBookingFacade(IUnitOfWork uow, BookingOptions 
                 RequestToken = Guid.NewGuid(),
                 RequestMessage = message,
                 RequestedAt = DateTimeOffset.Now,
+                AddressCurrent = doc.AddressCurrent,
+                NewAddressStreet1 = street1,
+                NewAddressStreet2 = street2,
+                NewAddressCity = city,
+                NewAddressState = state,
+                NewAddressPostalCode = postal,
             };
             await uow.Appointments.AddAsync(row, cancellationToken);
             await uow.SaveChangesAsync(cancellationToken);
