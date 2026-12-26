@@ -38,6 +38,8 @@ public partial class UnitOfWork : IUnitOfWork
     private IAppointmentRepository? _appointments;
     private IAppUserRepository? _appUsers;
     private IBishopricMessageRepository? _bishopricMessages;
+    private ISyncChangeRepository? _syncChanges;
+    private ISyncRunRepository? _syncRuns;
     private ICalendarEventRepository? _calendarEvents;
     private ICallingNodeRepository? _callingNodes;
     private ICallingRepository? _callings;
@@ -90,6 +92,12 @@ public partial class UnitOfWork : IUnitOfWork
 
     /// <inheritdoc />
     public IBishopricMessageRepository BishopricMessages => _bishopricMessages ??= new BishopricMessageRepository(_context);
+
+    /// <inheritdoc />
+    public ISyncChangeRepository SyncChanges => _syncChanges ??= new SyncChangeRepository(_context);
+
+    /// <inheritdoc />
+    public ISyncRunRepository SyncRuns => _syncRuns ??= new SyncRunRepository(_context);
 
     /// <inheritdoc />
     public ICalendarEventRepository CalendarEvents => _calendarEvents ??= new CalendarEventRepository(_context);

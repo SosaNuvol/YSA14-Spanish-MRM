@@ -4,6 +4,7 @@
 //   user    GET /api/me (role "admin", "member" or "none"; leader and superAdmin flags)
 //   assets  photos (POST /api/photos, DELETE /api/photos/{id}); admins only. A member's photo: bishopric and secretaries only (user.memberPhotos)
 //   catalog   the calling catalog tree (GET /api/catalog for everyone; PUT /api/catalog/{code} admins)
+//   sync    the sync history (GET /api/sync-runs, GET/PUT /api/sync-runs/{id}); SuperAdmin and Admin only
 //   speakers  talk and prayer suggestions (GET /api/talks/suggestions); admins only
 //   appts   the bishop's hours and appointment reasons (GET/PUT /api/appointment-schedule, /api/appointment-reasons); SuperAdmin and Admin only
 //   goals   the signed-in person's own goals, which the bishop shares with their email (GET /api/my-goals); anyone signed in.
@@ -308,6 +309,16 @@
     },
   };
 
+  // The sync history (SuperAdmin and Admin): what each sync with LCR, or roster import, added, changed or released.
+  const sync = {
+    // [{id, source, by, at (ms), notes, total, counts: {added, updated, ...}}], newest first.
+    list: async () => (await call('GET', '/api/sync-runs')) || [],
+    // One run with its changes: {..., changes: [{entity, action, target, label, details}]}.
+    get: (id) => call('GET', '/api/sync-runs/' + encodeURIComponent(id)),
+    // Record a run the page just applied: {source, notes, changes}.
+    record: (id, run) => call('PUT', '/api/sync-runs/' + encodeURIComponent(id), JSON.stringify(run)),
+  };
+
   // The bishop's hours and the reasons for an appointment (the appointments themselves are the 'appointments' collection).
   const appts = {
     // [{code, nameEs, nameEn, sort, minutes, active}], inactive ones too.
@@ -389,6 +400,7 @@
       if (name === 'speakers') return me.role === 'admin' ? speakers : null;
       if (name === 'access') return me.superAdmin ? access : null;
       if (name === 'catalog') return catalog;
+      if (name === 'sync') return me.role === 'admin' && !me.leader ? sync : null;
       if (name === 'goals') return goals;
       if (name === 'calendar') return calendar;
       if (name === 'messages') return messages;

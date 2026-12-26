@@ -69,6 +69,24 @@ The **Mensajes** tab (`public/messages.js`, API `/api/bishopric-messages`, table
 - **Who sees what** (the API filters): the bishopric sees everything, drafts too. Everyone else signed in sees only published messages, without who published them or how they were sent. The public link shows only the title, the message, the signature and the date.
 - **Turning it on**: the public link uses the same key as `/cita` (`PUBLIC_KEY` on the Worker, `Booking__PublicKey` on the API), already set in production. Deploy the migration, then the API, then the Worker.
 
+### Sync with LCR (callings) and the sync history
+
+**Llamamientos → Sincronizar con LCR** (`public/lcr-sync.js`, view `#lcrsync`, SuperAdmin and Admin only, like the callings board) keeps the app's current callings in step with LCR (Leader and Clerk Resources). LCR has no export for its callings, so the page reads the page itself:
+
+1. **Copy the LCR page**: open [Callings by Organization](https://lcr.churchofjesuschrist.org/mlt/orgs?lang=eng) in LCR, in English, press Ctrl+A and Ctrl+C, and paste it into the box. **Comparar** reads it (organization, group, calling, person, sustained date) in the browser; LCR's text never goes to the server.
+2. **Callings LCR has and the catalog does not** (mostly custom callings: co-chairs, committees) are settled first, one line each: **Agregar al catálogo en** a group (the page suggests the one with LCR's group or organization name, else *Otros llamamientos*), **Es…** an existing catalog calling (its English name becomes LCR's name, so the next sync matches it by itself; offered first when LCR's name ends with the catalog's, such as "Ward Temple and Family History Consultant"), or **Ignorar** (remembered in that browser). Priests Quorum President (the bishop) and the bishopric listed again under the Aaronic Priesthood are skipped.
+3. **The changes**, each with a checkbox: **add** as serving (a done calling, set apart, *since* the sustained date) whoever LCR shows in a calling and the app does not; **mark done** a board card in progress for that same person and calling; fill an empty **since** date; raise a calling's **seats** when LCR has more people in it; **release** whoever the app shows serving in a calling LCR tracks but LCR no longer shows. Callings that exist only in the app (no LCR calling has their name, such as Wyoming Trek 2027 or Missionary Mentor) are never touched, and cards still in progress on the board stay as they are.
+4. **Aplicar** saves the checked changes through the same API as the board, and records them in the sync history.
+
+People are matched to Members the way `Import-LcrReports.ps1` does it: the full name; then every word LCR shows inside the member's given names and surnames (LCR's callings page often shortens names); then the preferred name. When several members fit, the line asks which one; when none does, the calling keeps only the name.
+
+**The sync history** (`YSA.SyncRuns`, proxy `YSSR`, and its child `YSA.SyncChanges`; migration `20261226_1600_AddYSA_SyncHistory`; API `/api/sync-runs`, `SyncHistoryFacade`, policy `CallingsAdmin`) shows, under the same screen, every sync: where it came from, who ran it and when, how many changes of each kind, and with **Ver** each change: who, which calling or field, and from what to what. Sources:
+
+- `lcr-callings`: the screen above (catalog callings added or renamed, seats, callings added, marked done, dated or released).
+- `roster` and `lcr-members`: `Import-Roster.ps1` writes its own run in the same transaction as the import: every member added, and every member whose names, gender or age changed or whose empty phone, email, preferred name, birth date or address it filled, with the old and new values, and every active member the file does not have (*No está en el reporte*: left active, to review). `-SyncSource lcr-members` names the run for `Import-LcrReports.ps1`; `-SyncNotes` adds a note (never member data). `-WhatIf` records nothing, and before the migration is deployed the script runs as before.
+
+A run is written once and never changed. It names members, so only SuperAdmin and Admin read it.
+
 ### Missionary Mentorship Program (PMM)
 
 The **Programa de Mentoría Misional** (Missionary Mentorship Program): returned missionaries (**mentors**) help potential missionaries (**PMs**, often new members) prepare for a mission, and **external managers** (EMs) from Llamados a Servir (Called to Serve) support the mentors' groups. API `/api/mentorship` (`MentorshipFacade`), tables `YSA.MentorshipPeople` (proxy `YSMP`), `YSA.MentorshipGoals` (`YSMG`), `YSA.MentorshipCheckIns` (`YSMK`) and `YSA.MentorshipPosts` (`YSMS`), migration `20261214_1500_AddYSA_Mentorship`.

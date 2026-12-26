@@ -26,7 +26,8 @@ deployed**.
 | `YSMK` | `YSA.MentorshipCheckIns` | `20261214_1500_AddYSA_Mentorship` |
 | `YSMS` | `YSA.MentorshipPosts` | `20261214_1500_AddYSA_Mentorship` |
 | `YSBM` | `YSA.BishopricMessages` | `20261225_1600_AddYSA_BishopricMessages` |
+| `YSSR` | `YSA.SyncRuns` | `20261226_1600_AddYSA_SyncHistory` |
 
 No proxy: `YSA.AppUsers` (internal; looked up by email), `YSA.Organizations` (addressed by `Code`),
-`YSA.AgendaItems` and `YSA.AgendaActions` (children, addressed through their agenda),
+`YSA.AgendaItems` and `YSA.AgendaActions` (children, addressed through their agenda), `YSA.SyncChanges` (children of a sync run),
 `YSA.AppointmentReasons` (addressed by `Code`), `YSA.AppointmentHours` (by weekday) and `YSA.AppointmentDays` (by date).

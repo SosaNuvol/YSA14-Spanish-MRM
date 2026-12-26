@@ -304,5 +304,8 @@ $import = @{ Path = $outFull; Environment = $Environment; ServerInstance = $Serv
 if ($CredentialName) { $import.CredentialName = $CredentialName }
 if ($ConfirmTarget) { $import.ConfirmTarget = $ConfirmTarget }
 if ($WhatIf) { $import.WhatIf = $true }
+# The sync history (Llamamientos > Sincronizar con LCR > Historial): this run is named lcr-members, with the files' names.
+$import.SyncSource = 'lcr-members'
+$import.SyncNotes = "LCR reports: $((@($files) | ForEach-Object { Split-Path -Leaf "$_" }) -join ', ') ($Environment)"
 & (Join-Path $PSScriptRoot 'Import-Roster.ps1') @import
 exit $LASTEXITCODE

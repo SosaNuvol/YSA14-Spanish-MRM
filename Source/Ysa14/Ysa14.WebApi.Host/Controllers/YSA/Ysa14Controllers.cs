@@ -90,6 +90,30 @@ public class CatalogController(ICatalogFacade facade, ILogger<CatalogController>
         RespondAsync(nameof(CatalogController), () => facade.SaveAsync(code, body, ct));
 }
 
+/// <summary>
+/// The sync history: what each sync with LCR (callings from the Sincronizar con LCR screen, members from the import
+/// scripts) added, changed, released or deactivated. It names members, so SuperAdmin and Admin only.
+/// </summary>
+[Authorize(Policy = Policies.CallingsAdmin)]
+[Route("api/sync-runs")]
+public class SyncRunsController(ISyncHistoryFacade facade, ILogger<SyncRunsController> logger) : BaseApiController(logger)
+{
+    /// <summary>The latest 50 syncs, newest first, with how many changes of each kind.</summary>
+    [HttpGet]
+    public Task<IActionResult> List(CancellationToken ct) =>
+        RespondAsync(nameof(SyncRunsController), () => facade.ListAsync(ct));
+
+    /// <summary>One sync with every change it made.</summary>
+    [HttpGet("{id}")]
+    public Task<IActionResult> Get(string id, CancellationToken ct) =>
+        RespondAsync(nameof(SyncRunsController), () => facade.GetAsync(id, ct));
+
+    /// <summary>Records a sync the page just applied (written once, never changed).</summary>
+    [HttpPut("{id}")]
+    public Task<IActionResult> Save(string id, [FromBody] SyncRunDoc body, CancellationToken ct) =>
+        RespondAsync(nameof(SyncRunsController), () => facade.SaveAsync(id, body, ct));
+}
+
 /// <summary>The future missionaries board (admins only).</summary>
 [Authorize(Policy = Policies.Admin)]
 [Route("api/missionaries")]
