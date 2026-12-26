@@ -105,6 +105,42 @@ public partial class Member : HistoricalEntity
 	[Column("AddressCountry", TypeName="nvarchar")]
 	public virtual string? AddressCountry { get; set; }
 
+	[Column("LcrAddressStreet1", TypeName="nvarchar")]
+	public virtual string? LcrAddressStreet1 { get; set; }
+
+	[Column("LcrAddressStreet2", TypeName="nvarchar")]
+	public virtual string? LcrAddressStreet2 { get; set; }
+
+	[Column("LcrAddressCity", TypeName="nvarchar")]
+	public virtual string? LcrAddressCity { get; set; }
+
+	[Column("LcrAddressState", TypeName="nvarchar")]
+	public virtual string? LcrAddressState { get; set; }
+
+	[Column("LcrAddressPostalCode", TypeName="nvarchar")]
+	public virtual string? LcrAddressPostalCode { get; set; }
+
+	[Column("LcrAddressCountry", TypeName="nvarchar")]
+	public virtual string? LcrAddressCountry { get; set; }
+
+	[Column("LcrAddressDate", TypeName="datetimeoffset")]
+	public virtual DateTimeOffset? LcrAddressDate { get; set; }
+
+	[Column("LcrUpdatedDate", TypeName="datetimeoffset")]
+	public virtual DateTimeOffset? LcrUpdatedDate { get; set; }
+
+	[Column("LcrUpdatedBy", TypeName="nvarchar")]
+	public virtual string? LcrUpdatedBy { get; set; }
+
+	[Column("AddressConfirmedDate", TypeName="datetimeoffset")]
+	public virtual DateTimeOffset? AddressConfirmedDate { get; set; }
+
+	[Column("AddressConfirmedBy", TypeName="nvarchar")]
+	public virtual string? AddressConfirmedBy { get; set; }
+
+	[Column("AddressConfirmedHow", TypeName="varchar")]
+	public virtual string? AddressConfirmedHow { get; set; }
+
 	#endregion Columns
 
 	#region Foreign Keys

@@ -36,6 +36,18 @@ public interface IMembersFacade
 
     /// <summary>Keep the signed-in person's own phone, email or address private (or not).</summary>
     Task<DSMEnvelope<MyPrivacyDoc>> SaveMyPrivacyAsync(MyPrivacyDoc doc, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The bishopric and the secretaries: the member's current address is right as it is (how: staff, or cita-same
+    /// when the member said so on /cita). Records when, who and how.
+    /// </summary>
+    Task<DSMEnvelope<MemberDoc>> ConfirmAddressAsync(string id, AddressConfirmDoc doc, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The bishopric and the secretaries: the member's current address is now in LCR too ("Ya actualizado en LCR").
+    /// LCR's address becomes the current one, so the member leaves the Direcciones vs LCR list.
+    /// </summary>
+    Task<DSMEnvelope<MemberDoc>> MarkLcrUpdatedAsync(string id, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -100,6 +112,18 @@ public sealed class MembersFacade(IUnitOfWork uow, ICurrentUser user) : IMembers
                     PhonePrivate = m.PhonePrivate,
                     EmailPrivate = m.EmailPrivate,
                     AddressPrivate = m.AddressPrivate,
+                    LcrStreet1 = m.LcrAddressStreet1,
+                    LcrStreet2 = m.LcrAddressStreet2,
+                    LcrCity = m.LcrAddressCity,
+                    LcrState = m.LcrAddressState,
+                    LcrPostalCode = m.LcrAddressPostalCode,
+                    LcrCountry = m.LcrAddressCountry,
+                    m.LcrAddressDate,
+                    m.LcrUpdatedDate,
+                    m.LcrUpdatedBy,
+                    m.AddressConfirmedDate,
+                    m.AddressConfirmedBy,
+                    m.AddressConfirmedHow,
                     Updated = m.ModifiedDate.ToUnixTimeMilliseconds(),
                 })
                 .ToListAsync(cancellationToken);
@@ -108,26 +132,42 @@ public sealed class MembersFacade(IUnitOfWork uow, ICurrentUser user) : IMembers
             var all = user.CanSeePrivateContact;
 
             // Birth date and address are only ever sent to admins (this branch).
-            return envelope.Succeed(rows.Select(m => new MemberDoc
+            return envelope.Succeed(rows.Select(m =>
             {
-                Id = m.Id,
-                Given = m.Given,
-                Surname = m.Surname,
-                Pref = m.Pref,
-                Gender = m.Gender,
-                Age = m.BirthDate is { } b ? AgeOn(b, DateTime.Today) : m.Age,
-                Phone = m.PhonePrivate && !all ? null : m.Phone,
-                Email = m.EmailPrivate && !all ? null : m.Email,
-                Notes = m.Notes,
-                Photo = m.Photo,
-                BirthDate = FacadeKit.Day(m.BirthDate),
-                PhonePrivate = m.PhonePrivate ? true : null,
-                EmailPrivate = m.EmailPrivate ? true : null,
-                AddressPrivate = m.AddressPrivate ? true : null,
-                Address = m.AddressPrivate && !all ? null : m.Street1 is null && m.Street2 is null && m.City is null && m.State is null && m.PostalCode is null && m.Country is null
-                    ? null
-                    : new AddressDoc { Street1 = m.Street1, Street2 = m.Street2, City = m.City, State = m.State, PostalCode = m.PostalCode, Country = m.Country },
-                Updated = m.Updated,
+                var address = Address(m.Street1, m.Street2, m.City, m.State, m.PostalCode, m.Country);
+                var doc = new MemberDoc
+                {
+                    Id = m.Id,
+                    Given = m.Given,
+                    Surname = m.Surname,
+                    Pref = m.Pref,
+                    Gender = m.Gender,
+                    Age = m.BirthDate is { } b ? AgeOn(b, DateTime.Today) : m.Age,
+                    Phone = m.PhonePrivate && !all ? null : m.Phone,
+                    Email = m.EmailPrivate && !all ? null : m.Email,
+                    Notes = m.Notes,
+                    Photo = m.Photo,
+                    BirthDate = FacadeKit.Day(m.BirthDate),
+                    PhonePrivate = m.PhonePrivate ? true : null,
+                    EmailPrivate = m.EmailPrivate ? true : null,
+                    AddressPrivate = m.AddressPrivate ? true : null,
+                    Address = m.AddressPrivate && !all ? null : address,
+                    Updated = m.Updated,
+                };
+                // The address check against LCR: only the bishopric and the secretaries.
+                if (all)
+                {
+                    var lcr = Address(m.LcrStreet1, m.LcrStreet2, m.LcrCity, m.LcrState, m.LcrPostalCode, m.LcrCountry);
+                    doc.LcrAddress = lcr;
+                    doc.LcrAddressDate = m.LcrAddressDate?.ToUnixTimeMilliseconds();
+                    doc.LcrUpdated = m.LcrUpdatedDate?.ToUnixTimeMilliseconds();
+                    doc.LcrUpdatedBy = m.LcrUpdatedBy;
+                    doc.AddressDiffers = m.LcrAddressDate is not null && address is not null && !Addresses.Same(address, lcr) ? true : null;
+                    doc.AddressConfirmed = m.AddressConfirmedDate?.ToUnixTimeMilliseconds();
+                    doc.AddressConfirmedBy = m.AddressConfirmedBy;
+                    doc.AddressConfirmedHow = m.AddressConfirmedHow;
+                }
+                return doc;
             }).ToList());
         });
 
@@ -192,6 +232,21 @@ public sealed class MembersFacade(IUnitOfWork uow, ICurrentUser user) : IMembers
             member.Age = birthDate is { } born ? (byte)AgeOn(born, DateTime.Today) : doc.Age is null ? null : (byte)doc.Age.Value;
             if (all || !member.AddressPrivate)
             {
+                // A changed address counts as confirmed now, by whoever saved it (and "cita" when it came from /cita).
+                var before = Address(member.AddressStreet1, member.AddressStreet2, member.AddressCity, member.AddressState, member.AddressPostalCode, member.AddressCountry);
+                var after = Address(street1, street2, city, state, postal, country);
+                if (!SameText(before, after) && after is not null)
+                {
+                    member.AddressConfirmedDate = DateTimeOffset.Now;
+                    member.AddressConfirmedBy = Who();
+                    member.AddressConfirmedHow = doc.AddressConfirmedHow == "cita" ? "cita" : "staff";
+                }
+                else if (after is null)
+                {
+                    member.AddressConfirmedDate = null;
+                    member.AddressConfirmedBy = null;
+                    member.AddressConfirmedHow = null;
+                }
                 member.AddressStreet1 = street1;
                 member.AddressStreet2 = street2;
                 member.AddressCity = city;
@@ -260,6 +315,78 @@ public sealed class MembersFacade(IUnitOfWork uow, ICurrentUser user) : IMembers
             EmailPrivate = mine.Any(m => m.EmailPrivate),
             AddressPrivate = mine.Any(m => m.AddressPrivate),
         };
+
+    public Task<DSMEnvelope<MemberDoc>> ConfirmAddressAsync(string id, AddressConfirmDoc doc, CancellationToken cancellationToken = default) =>
+        FacadeKit.Run<MemberDoc>(nameof(MembersFacade), async envelope =>
+        {
+            if (!user.CanSeePrivateContact) return envelope.Forbidden();
+            var how = doc.How is "staff" or "cita-same" ? doc.How : null;
+            if (how is null) return envelope.Invalid("how", "how is staff or cita-same.");
+            var member = await uow.Members.Query(asNoTracking: false).FirstOrDefaultAsync(m => m.Proxy == id && m.IsActive, cancellationToken);
+            if (member is null) return envelope.NotFound("Member");
+            if (Address(member.AddressStreet1, member.AddressStreet2, member.AddressCity, member.AddressState, member.AddressPostalCode, member.AddressCountry) is null)
+                return envelope.Invalid("address", "The member has no address to confirm.");
+            member.AddressConfirmedDate = DateTimeOffset.Now;
+            member.AddressConfirmedBy = Who();
+            member.AddressConfirmedHow = how;
+            await uow.SaveChangesAsync(cancellationToken);
+            return envelope.Succeed(Check(member));
+        });
+
+    public Task<DSMEnvelope<MemberDoc>> MarkLcrUpdatedAsync(string id, CancellationToken cancellationToken = default) =>
+        FacadeKit.Run<MemberDoc>(nameof(MembersFacade), async envelope =>
+        {
+            if (!user.CanSeePrivateContact) return envelope.Forbidden();
+            var member = await uow.Members.Query(asNoTracking: false).FirstOrDefaultAsync(m => m.Proxy == id && m.IsActive, cancellationToken);
+            if (member is null) return envelope.NotFound("Member");
+            var now = DateTimeOffset.Now;
+            member.LcrAddressStreet1 = member.AddressStreet1;
+            member.LcrAddressStreet2 = member.AddressStreet2;
+            member.LcrAddressCity = member.AddressCity;
+            member.LcrAddressState = member.AddressState;
+            member.LcrAddressPostalCode = member.AddressPostalCode;
+            member.LcrAddressCountry = member.AddressCountry;
+            member.LcrAddressDate = now;
+            member.LcrUpdatedDate = now;
+            member.LcrUpdatedBy = Who();
+            await uow.SaveChangesAsync(cancellationToken);
+            return envelope.Succeed(Check(member));
+        });
+
+    /// <summary>The address check of one member, as the list sends it to the bishopric and the secretaries.</summary>
+    private static MemberDoc Check(Member m)
+    {
+        var address = Address(m.AddressStreet1, m.AddressStreet2, m.AddressCity, m.AddressState, m.AddressPostalCode, m.AddressCountry);
+        var lcr = Address(m.LcrAddressStreet1, m.LcrAddressStreet2, m.LcrAddressCity, m.LcrAddressState, m.LcrAddressPostalCode, m.LcrAddressCountry);
+        return new MemberDoc
+        {
+            Id = m.Proxy,
+            Address = address,
+            LcrAddress = lcr,
+            LcrAddressDate = m.LcrAddressDate?.ToUnixTimeMilliseconds(),
+            LcrUpdated = m.LcrUpdatedDate?.ToUnixTimeMilliseconds(),
+            LcrUpdatedBy = m.LcrUpdatedBy,
+            AddressDiffers = m.LcrAddressDate is not null && address is not null && !Addresses.Same(address, lcr) ? true : null,
+            AddressConfirmed = m.AddressConfirmedDate?.ToUnixTimeMilliseconds(),
+            AddressConfirmedBy = m.AddressConfirmedBy,
+            AddressConfirmedHow = m.AddressConfirmedHow,
+            Updated = m.ModifiedDate.ToUnixTimeMilliseconds(),
+        };
+    }
+
+    private static AddressDoc? Address(string? street1, string? street2, string? city, string? state, string? postal, string? country)
+    {
+        var a = new AddressDoc { Street1 = street1, Street2 = street2, City = city, State = state, PostalCode = postal, Country = country };
+        return Addresses.IsEmpty(a) ? null : a;
+    }
+
+    /// <summary>Exactly the same text (a typo fixed is a change, even if <see cref="Addresses.Same"/> calls it the same).</summary>
+    private static bool SameText(AddressDoc? a, AddressDoc? b) =>
+        (a is null && b is null) || (a is not null && b is not null && a.Street1 == b.Street1 && a.Street2 == b.Street2 &&
+            a.City == b.City && a.State == b.State && a.PostalCode == b.PostalCode && a.Country == b.Country);
+
+    /// <summary>Who confirms or marks: the sign-in email.</summary>
+    private string? Who() => string.IsNullOrWhiteSpace(user.Email) ? null : user.Email.Trim()[..Math.Min(254, user.Email.Trim().Length)];
 
     /// <summary>Whole years from <paramref name="born"/> to <paramref name="today"/>.</summary>
     public static int AgeOn(DateTime born, DateTime today)

@@ -87,3 +87,33 @@ public class MemberPhotoRolesTests
     public void OnlyBishopricAndSecretaries(string role, bool can) =>
         Assert.Equal(can, ((Ysa14.Business.Security.ICurrentUser)new Ysa14.Business.Security.StaticCurrentUser("a@example.test", role, null)).CanManageMemberPhotos);
 }
+
+public class AddressCompareTests
+{
+    private static Ysa14.Business.Models.AddressDoc A(string? s1, string? city, string? state = "UT", string? zip = null, string? s2 = null, string? country = null) =>
+        new() { Street1 = s1, Street2 = s2, City = city, State = state, PostalCode = zip, Country = country };
+
+    [Fact]
+    public void SameAddressWrittenAnotherWay()
+    {
+        Assert.True(Addresses.Same(A("123 North Main Street", "Orem", "Utah", "84057"), A("123 N. Main St", "OREM", "UT", "84057-1234")));
+        Assert.True(Addresses.Same(A("45 E 300 S", "Orem", s2: "Apt #4"), A("45 East 300 South", "Orem", s2: "Apartment 4")));
+        Assert.True(Addresses.Same(A("1 Elm Ave", "Provo", country: "United States"), A("1 Elm Avenue", "Provo")));
+        Assert.True(Addresses.Same(A("10 Peña Cir", "Orem"), A("10 pena circle", "orem")));
+        Assert.True(Addresses.Same(null, A(null, null, null)));
+    }
+
+    [Fact]
+    public void DifferentAddresses()
+    {
+        Assert.False(Addresses.Same(A("123 N Main St", "Orem"), A("125 N Main St", "Orem")));
+        Assert.False(Addresses.Same(A("123 N Main St", "Orem"), A("123 N Main St", "Provo")));
+        Assert.False(Addresses.Same(A("123 N Main St", "Orem", zip: "84057"), A("123 N Main St", "Orem", zip: "84058")));
+        Assert.False(Addresses.Same(A("1 Elm Ave", "Provo", s2: "Apt 2"), A("1 Elm Ave", "Provo", s2: "Apt 3")));
+        Assert.False(Addresses.Same(A("123 N Main St", "Orem"), null));
+    }
+
+    [Fact]
+    public void OneLine() =>
+        Assert.Equal("1 Elm Ave, Apt 2, Provo, UT 84604", Addresses.Line(A("1 Elm Ave", "Provo", zip: "84604", s2: "Apt 2")));
+}

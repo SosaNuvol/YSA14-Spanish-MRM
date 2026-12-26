@@ -77,6 +77,21 @@ The **Mensajes** tab (`public/messages.js`, API `/api/bishopric-messages`, table
 - **Who sees what** (the API filters): the bishopric sees everything, drafts too. Everyone else signed in sees only published messages, without who published them or how they were sent. The public link shows only the title, the message, the signature and the date.
 - **Turning it on**: the public link uses the same key as `/cita` (`PUBLIC_KEY` on the Worker, `Booking__PublicKey` on the API), already set in production. Deploy the migration, then the API, then the Worker.
 
+### Current address vs LCR
+
+The member's address in **Miembros** is the current one, the one to trust. LCR's address is often out of date, so it
+is kept apart on the member (`YSA.Members.LcrAddress*`, migration `20261226_1900_AlterYSA_MembersLcrAddress`):
+`Import-LcrReports.ps1` writes each report row's address there (and still fills the current address only when the
+member has none). Only the bishopric and the secretaries see it:
+
+- **Miembros > 📍 Direcciones vs LCR** lists the members whose current address is not LCR's (case, accents,
+  punctuation and the usual abbreviations such as "North Main Street" / "N Main St" do not count). Change it in LCR,
+  then tap **Ya actualizado en LCR**: LCR's address becomes the current one until the next LCR reports say otherwise.
+- Each member's address shows when, who and how it was last confirmed: typed in Miembros (`staff`), the new address
+  from /cita applied with "Actualizar en Miembros" (`cita`), or "Confirmar dirección" when the member said on /cita it
+  has not changed (`cita-same`). API: `POST /api/members/{id}/address-confirmed` `{how}` and
+  `POST /api/members/{id}/lcr-updated`.
+
 ### Sync with LCR (callings) and the sync history
 
 **Llamamientos → Sincronizar con LCR** (`public/lcr-sync.js`, view `#lcrsync`, SuperAdmin and Admin only, like the callings board) keeps the app's current callings in step with LCR (Leader and Clerk Resources). LCR has no export for its callings, so the page reads the page itself:

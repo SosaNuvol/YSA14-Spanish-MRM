@@ -2,9 +2,11 @@
 // unescaped apostrophe in a quoted string) can't break a whole page in production. Runs before `npm run deploy`.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
-const dir = new URL('../public/', import.meta.url).pathname;
+// fileURLToPath, not .pathname: on Windows .pathname is /D:/..., which readdirSync reads as D:\D:\...
+const dir = fileURLToPath(new URL('../public/', import.meta.url));
 let failed = 0;
 function check(code, where) {
   try { new vm.Script(code, { filename: where }); }

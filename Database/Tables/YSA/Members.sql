@@ -7,6 +7,7 @@ Dependencies: YSA.Photos
 Author: Andres Sosa (with Claude)
 Created: 2026-11-30 (20261130_1600_CreateYSA_Schema)
 Modified: 2026-11-30 (20261130_1900_AddYSA_MembersBirthDateAddress: birth date and address)
+Modified: 2026-12-26 (20261226_1900_AlterYSA_MembersLcrAddress: LCR's address, and when and how the address was confirmed)
           2026-12-26 (20261226_1800_AlterYSA_MembersPrivacy)
 */
 
@@ -43,6 +44,22 @@ CREATE TABLE [YSA].[Members]
     [PhonePrivate]   [bit] NOT NULL CONSTRAINT [DF_Members_PhonePrivate]   DEFAULT ((0)),
     [EmailPrivate]   [bit] NOT NULL CONSTRAINT [DF_Members_EmailPrivate]   DEFAULT ((0)),
     [AddressPrivate] [bit] NOT NULL CONSTRAINT [DF_Members_AddressPrivate] DEFAULT ((0)),
+    -- The address LCR has (20261226_1900_AlterYSA_MembersLcrAddress), kept apart from the current address above, which
+    -- is the one to trust: from the last LCR reports (Import-LcrReports.ps1), or the address above once a secretary
+    -- marks it "Ya actualizado en LCR" (LcrUpdatedDate, LcrUpdatedBy). Admins (SuperAdmin, Admin) only.
+    [LcrAddressStreet1]    [nvarchar](150)     NULL,
+    [LcrAddressStreet2]    [nvarchar](150)     NULL,
+    [LcrAddressCity]       [nvarchar](100)     NULL,
+    [LcrAddressState]      [nvarchar](100)     NULL,
+    [LcrAddressPostalCode] [nvarchar](20)      NULL,
+    [LcrAddressCountry]    [nvarchar](100)     NULL,
+    [LcrAddressDate]       [datetimeoffset](7) NULL,
+    [LcrUpdatedDate]       [datetimeoffset](7) NULL,
+    [LcrUpdatedBy]         [nvarchar](254)     NULL,
+    -- When, who (sign-in email) and how the current address was last confirmed: staff, cita, cita-same. NULL: never.
+    [AddressConfirmedDate] [datetimeoffset](7) NULL,
+    [AddressConfirmedBy]   [nvarchar](254)     NULL,
+    [AddressConfirmedHow]  [varchar](20)       NULL,
     [IsActive]     [bit]               NOT NULL CONSTRAINT [DF_Members_IsActive]     DEFAULT ((1)),
     [IsDeleted]    [bit]               NOT NULL CONSTRAINT [DF_Members_IsDeleted]    DEFAULT ((0)),
     [ModifiedDate] [datetimeoffset](7) NOT NULL CONSTRAINT [DF_Members_ModifiedDate] DEFAULT (SYSDATETIMEOFFSET()),
@@ -56,7 +73,8 @@ CREATE TABLE [YSA].[Members]
     CONSTRAINT [CK_Members_ExternalSource] CHECK ([ExternalId] IS NULL OR [ExternalSource] IS NOT NULL),
     CONSTRAINT [CK_Members_PhoneE164] CHECK ([PhoneE164] IS NULL OR [PhoneE164] LIKE '+[1-9]%'),
     CONSTRAINT [CK_Members_Age] CHECK ([Age] IS NULL OR [Age] <= 120),
-    CONSTRAINT [CK_Members_BirthDate] CHECK ([BirthDate] IS NULL OR [BirthDate] >= '1900-01-01')
+    CONSTRAINT [CK_Members_BirthDate] CHECK ([BirthDate] IS NULL OR [BirthDate] >= '1900-01-01'),
+    CONSTRAINT [CK_Members_AddressConfirmedHow] CHECK ([AddressConfirmedHow] IS NULL OR [AddressConfirmedHow] IN ('staff', 'cita', 'cita-same'))
 );
 GO
 CREATE UNIQUE NONCLUSTERED INDEX [UQ_Members_External] ON [YSA].[Members] ([ExternalSource], [ExternalId]) WHERE [ExternalId] IS NOT NULL;

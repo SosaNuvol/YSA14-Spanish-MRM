@@ -29,7 +29,35 @@ public sealed class MemberDoc
     public bool? PhonePrivate { get; set; }
     public bool? EmailPrivate { get; set; }
     public bool? AddressPrivate { get; set; }
+
+    // The address check against LCR (migration 20261226_1900_AlterYSA_MembersLcrAddress). Sent only to the bishopric
+    // and the secretaries (ICurrentUser.CanSeePrivateContact); saving ignores them, except AddressConfirmedHow.
+
+    /// <summary>The address LCR has, as the last LCR reports had it (or as marked "Ya actualizado en LCR").</summary>
+    public AddressDoc? LcrAddress { get; set; }
+    /// <summary>When LCR's address was last read or marked (Unix ms); null: LCR's address is not known yet.</summary>
+    public long? LcrAddressDate { get; set; }
+    /// <summary>When and who last marked "Ya actualizado en LCR" (Unix ms; sign-in email).</summary>
+    public long? LcrUpdated { get; set; }
+    public string? LcrUpdatedBy { get; set; }
+    /// <summary>True when LCR's address is known and is not the member's current address (which is set).</summary>
+    public bool? AddressDiffers { get; set; }
+    /// <summary>When and who last confirmed the current address (Unix ms; sign-in email).</summary>
+    public long? AddressConfirmed { get; set; }
+    public string? AddressConfirmedBy { get; set; }
+    /// <summary>
+    /// How it was confirmed: staff (Miembros), cita (the new address the member gave on /cita), cita-same (the member
+    /// said on /cita it is still current). When saving a changed address, "cita" says it came from /cita; anything
+    /// else is staff.
+    /// </summary>
+    public string? AddressConfirmedHow { get; set; }
     public long? Updated { get; set; }
+}
+
+/// <summary>Confirm a member's current address without changing it: staff, or cita-same.</summary>
+public sealed class AddressConfirmDoc
+{
+    public string? How { get; set; }
 }
 
 /// <summary>A member's home address (admins only; never in the ward directory).</summary>
