@@ -53,6 +53,25 @@ cd Database\Scripts\import
 - People missing from the file are reported, not deactivated.
 - The whole file loads in one transaction, and the script prints only counts.
 
+### From LCR custom reports (CSV)
+
+`Import-LcrReports.ps1` updates the members from LCR custom reports saved as CSV, for example the sisters and the
+brothers reports (columns: preferred name, full name, gender, address, birth date, individual email and phone). The
+files are member data: keep them outside this repository.
+
+```powershell
+cd Database\Scripts\import
+.\Import-LcrReports.ps1 -Path $HOME\Downloads\LCR_Sisters_2026-12-26.csv, $HOME\Downloads\LCR_Brothers_2026-12-26.csv -Environment Dev -WhatIf
+```
+
+- LCR reports have no member id, so each row is matched to a `ROSTER` member already in the database: by full name
+  (accents and case ignored), then by an id made from the preferred name (what older imports used), then by birth
+  date and gender when only one unmatched member has them. Anything else is a new member, with an id from the full name.
+- It writes the roster JSON and `lcr-match-report-<date>.csv` (how each row matched, with names) next to the first
+  CSV, then runs `Import-Roster.ps1 -FillContacts` with it, so the rules above apply: names, gender and age are
+  updated, and phone, email, preferred name, birth date and address are only filled where they are empty.
+- Check the report's `BirthDate` and `New` rows after `-WhatIf`, before loading Prod.
+
 ## Rules (from the Solasta database standards)
 
 - Tables: PK `<Singular>ID`, then FKs (`<RefTable>Id`), `Proxy`/`PartKey`, business columns, then the audit tail
