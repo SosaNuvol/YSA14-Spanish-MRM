@@ -20,6 +20,12 @@
     (+18015551234), the same way the API does it. Birth date and address are admins-only data in the site.
     Everything runs in one transaction: either the whole roster loads or nothing changes.
 
+    Each sync that changes the database is recorded in YSA.RosterSyncs and YSA.RosterSyncChanges (in the same
+    transaction): who was added, which fields were updated (old and new value), which empty fields were filled, and
+    which active members are not in the file. The bishopric sees it in the app's Sincronizaciones tab. -WhatIf records
+    nothing. On a database without those tables (migration 20261226_1600_AddYSA_RosterSyncs not deployed yet) the
+    sync still runs and only says that the history was not saved.
+
     Nothing from the file is printed except counts and, for rejected rows, the row number and the problem.
 
 .PARAMETER Path
@@ -45,6 +51,12 @@
 
 .PARAMETER FillContacts
     Also fill phone, email, preferred name, birth date and address from the file, only where the member has none yet.
+
+.PARAMETER SyncSource
+    What the history calls the source of the rows: ROSTER (default) or LCR (Import-LcrReports.ps1 passes it).
+
+.PARAMETER SourceFiles
+    The report files' names for the history. Default: this roster file's name.
 
 .EXAMPLE
     .\Import-Roster.ps1 -Path D:\CodeBaseYSA14\roster-members.json -Environment Dev -WhatIf
@@ -76,7 +88,12 @@ param(
 
     [switch]$WhatIf,
 
-    [switch]$FillContacts
+    [switch]$FillContacts,
+
+    [ValidateSet('ROSTER', 'LCR')]
+    [string]$SyncSource = 'ROSTER',
+
+    [string]$SourceFiles
 )
 
 Set-StrictMode -Version Latest
@@ -229,7 +246,7 @@ FROM OPENJSON(@json) WITH (id nvarchar(100), given nvarchar(100), surname nvarch
                            street1 nvarchar(150), street2 nvarchar(150), city nvarchar(100), state nvarchar(100),
                            postalCode nvarchar(20), country nvarchar(100));
 
-DECLARE @Inserted int, @Updated int, @Unchanged int, @NotInRoster int, @ContactsFilled int = 0;
+DECLARE @Inserted int, @Updated int, @Unchanged int, @NotInRoster int, @ContactsFilled int = 0, @SyncId int = NULL;
 
 -- -FillContacts: existing members with an empty phone, email, preferred name, birth date or address the file can fill.
 IF @Fill = 1
@@ -258,6 +275,46 @@ WHERE m.ExternalSource = 'ROSTER' AND m.IsActive = 1
 IF @WhatIf = 0
 BEGIN
     BEGIN TRANSACTION;
+
+    -- The history (YSA.RosterSyncChanges), taken before anything is written: what each member had and gets.
+    DECLARE @Changes TABLE (ExternalId nvarchar(100), ChangeType varchar(10), FieldName varchar(30) NULL,
+                            OldValue nvarchar(800) NULL, NewValue nvarchar(800) NULL);
+    INSERT INTO @Changes (ExternalId, ChangeType, FieldName, OldValue, NewValue)
+    SELECT r.ExternalId, 'updated', v.FieldName, v.OldValue, v.NewValue
+    FROM @Roster r
+    JOIN YSA.Members m ON m.ExternalSource = 'ROSTER' AND m.ExternalId = r.ExternalId
+    CROSS APPLY (VALUES ('GivenNames', m.GivenNames, r.GivenNames, CASE WHEN m.GivenNames <> r.GivenNames THEN 1 ELSE 0 END),
+                        ('Surnames', m.Surnames, r.Surnames, CASE WHEN m.Surnames <> r.Surnames THEN 1 ELSE 0 END),
+                        ('Gender', m.Gender, r.Gender, CASE WHEN ISNULL(m.Gender, N'') <> ISNULL(r.Gender, N'') THEN 1 ELSE 0 END),
+                        ('Age', CONVERT(nvarchar(10), m.Age), CONVERT(nvarchar(10), r.Age), CASE WHEN ISNULL(m.Age, 255) <> ISNULL(r.Age, 255) THEN 1 ELSE 0 END)
+                ) v (FieldName, OldValue, NewValue, Changed)
+    WHERE v.Changed = 1;
+
+    IF @Fill = 1
+        INSERT INTO @Changes (ExternalId, ChangeType, FieldName, OldValue, NewValue)
+        SELECT r.ExternalId, 'filled', v.FieldName, NULL, v.NewValue
+        FROM @Roster r
+        JOIN YSA.Members m ON m.ExternalSource = 'ROSTER' AND m.ExternalId = r.ExternalId
+        CROSS APPLY (VALUES
+            ('Phone', r.Phone, CASE WHEN NULLIF(m.Phone, N'') IS NULL AND r.Phone IS NOT NULL THEN 1 ELSE 0 END),
+            ('Email', r.Email, CASE WHEN NULLIF(m.Email, N'') IS NULL AND r.Email IS NOT NULL THEN 1 ELSE 0 END),
+            ('PreferredName', r.PreferredName, CASE WHEN NULLIF(m.PreferredName, N'') IS NULL AND r.PreferredName IS NOT NULL THEN 1 ELSE 0 END),
+            ('BirthDate', CONVERT(nvarchar(10), r.BirthDate, 23), CASE WHEN m.BirthDate IS NULL AND r.BirthDate IS NOT NULL THEN 1 ELSE 0 END),
+            ('Address', STUFF(CONCAT(N', ' + r.Street1, N', ' + r.Street2, N', ' + r.City, N', ' + r.State,
+                                     N', ' + r.PostalCode, N', ' + r.Country), 1, 2, N''),
+             CASE WHEN r.HasAddress = 1 AND COALESCE(m.AddressStreet1, m.AddressStreet2, m.AddressCity, m.AddressState,
+                                                     m.AddressPostalCode, m.AddressCountry) IS NULL THEN 1 ELSE 0 END)
+        ) v (FieldName, NewValue, Changed)
+        WHERE v.Changed = 1;
+
+    INSERT INTO @Changes (ExternalId, ChangeType)
+    SELECT r.ExternalId, 'added' FROM @Roster r
+    WHERE NOT EXISTS (SELECT 1 FROM YSA.Members m WHERE m.ExternalSource = 'ROSTER' AND m.ExternalId = r.ExternalId);
+
+    INSERT INTO @Changes (ExternalId, ChangeType)
+    SELECT m.ExternalId, 'missing' FROM YSA.Members m
+    WHERE m.ExternalSource = 'ROSTER' AND m.IsActive = 1
+      AND NOT EXISTS (SELECT 1 FROM @Roster r WHERE r.ExternalId = m.ExternalId);
 
     UPDATE m SET m.GivenNames = r.GivenNames, m.Surnames = r.Surnames, m.Gender = r.Gender, m.Age = r.Age,
                  m.ModifiedDate = SYSDATETIMEOFFSET()
@@ -305,11 +362,27 @@ BEGIN
     CROSS APPLY (SELECT 'P' + RIGHT('000' + CONVERT(varchar(3), ABS(CHECKSUM(g.Id)) % 1000), 3) AS PartKey) k
     WHERE NOT EXISTS (SELECT 1 FROM YSA.Members m WHERE m.ExternalSource = 'ROSTER' AND m.ExternalId = r.ExternalId);
 
+    -- Record the sync (YSRS proxy) and its changes, when the history tables exist.
+    IF OBJECT_ID(N'YSA.RosterSyncChanges', N'U') IS NOT NULL
+    BEGIN
+        DECLARE @SyncGuid uniqueidentifier = NEWID();
+        DECLARE @SyncPart varchar(6) = 'P' + RIGHT('000' + CONVERT(varchar(3), ABS(CHECKSUM(@SyncGuid)) % 1000), 3);
+        INSERT INTO YSA.RosterSyncs (Proxy, PartKey, Source, Files, RunBy, RowsInFile, Inserted, Updated, ContactsFilled,
+                                     Unchanged, NotInFile)
+        VALUES ('YSRS:' + @SyncPart + ':' + LOWER(CONVERT(varchar(36), @SyncGuid)), @SyncPart, @Source, @Files, @RunBy,
+                (SELECT COUNT(*) FROM @Roster), @Inserted, @Updated, @ContactsFilled, @Unchanged, @NotInRoster);
+        SET @SyncId = SCOPE_IDENTITY();
+        INSERT INTO YSA.RosterSyncChanges (RosterSyncId, MemberId, ChangeType, FieldName, OldValue, NewValue)
+        SELECT @SyncId, m.MemberID, c.ChangeType, c.FieldName, c.OldValue, c.NewValue
+        FROM @Changes c
+        JOIN YSA.Members m ON m.ExternalSource = 'ROSTER' AND m.ExternalId = c.ExternalId;
+    END;
+
     COMMIT TRANSACTION;
 END;
 
 SELECT @Inserted AS Inserted, @Updated AS Updated, @Unchanged AS Unchanged, @NotInRoster AS NotInRoster,
-       @ContactsFilled AS ContactsFilled;
+       @ContactsFilled AS ContactsFilled, @SyncId AS SyncId;
 '@
 
 $cn = New-Object System.Data.SqlClient.SqlConnection $builder.ConnectionString
@@ -322,9 +395,14 @@ try {
     $cmd.Parameters['@json'].Value = $json
     [void]$cmd.Parameters.AddWithValue('@WhatIf', [int][bool]$WhatIf)
     [void]$cmd.Parameters.AddWithValue('@Fill', [int][bool]$FillContacts)
+    [void]$cmd.Parameters.AddWithValue('@Source', $SyncSource)
+    $filesLabel = if ($SourceFiles) { $SourceFiles } else { [IO.Path]::GetFileName($full) }
+    if ($filesLabel.Length -gt 500) { $filesLabel = $filesLabel.Substring(0, 500) }
+    [void]$cmd.Parameters.AddWithValue('@Files', $filesLabel)
+    [void]$cmd.Parameters.AddWithValue('@RunBy', "$env:USERDOMAIN\$env:USERNAME")
     $rd = $cmd.ExecuteReader()
     [void]$rd.Read()
-    $result = [pscustomobject]@{ Inserted = $rd['Inserted']; Updated = $rd['Updated']; Unchanged = $rd['Unchanged']; NotInRoster = $rd['NotInRoster']; ContactsFilled = $rd['ContactsFilled'] }
+    $result = [pscustomobject]@{ Inserted = $rd['Inserted']; Updated = $rd['Updated']; Unchanged = $rd['Unchanged']; NotInRoster = $rd['NotInRoster']; ContactsFilled = $rd['ContactsFilled']; SyncId = $rd['SyncId'] }
     $rd.Close()
 }
 finally {
@@ -342,4 +420,8 @@ if ($result.NotInRoster -gt 0) {
     Write-Host ("  {0} active roster member(s) are not in this file. They were left as they are; deactivate them in the page if they moved away." -f $result.NotInRoster) -ForegroundColor Yellow
 }
 if ($WhatIf) { Write-Host 'WhatIf: nothing changed.' -ForegroundColor Cyan }
+elseif ($result.SyncId -is [DBNull]) {
+    Write-Host '  The changes were not saved to the sync history: YSA.RosterSyncs is missing (deploy 20261226_1600_AddYSA_RosterSyncs).' -ForegroundColor Yellow
+}
+else { Write-Host ("  Sync history saved (sync {0}); the bishopric sees it in the app's Sincronizaciones tab." -f $result.SyncId) -ForegroundColor Green }
 exit 0

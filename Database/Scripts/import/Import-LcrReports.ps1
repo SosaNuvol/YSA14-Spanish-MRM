@@ -25,6 +25,8 @@
     email, preferred name, birth date and address are filled only where the member has none (what the bishopric
     entered is never overwritten); members missing from the reports are only reported, never deactivated; everything
     runs in one transaction. With -WhatIf nothing changes.
+    Each sync is recorded (source LCR, with the report files' names) in the history the app shows in its
+    Sincronizaciones tab.
 
     The roster JSON that is loaded (-OutFile) and a match report (lcr-match-report-<date>-<Environment>.csv: how each row was
     matched, with names) are written next to the first CSV, never inside this repository. Check the report's
@@ -300,7 +302,8 @@ Write-Host ("  New members: {0} (check them in the match report)" -f (& $count '
 Write-Host "  Match report: $reportFull"
 
 # --- Load it ----------------------------------------------------------------------------------------------------
-$import = @{ Path = $outFull; Environment = $Environment; ServerInstance = $ServerInstance; Database = $Database; FillContacts = $true }
+$import = @{ Path = $outFull; Environment = $Environment; ServerInstance = $ServerInstance; Database = $Database; FillContacts = $true
+            SyncSource = 'LCR'; SourceFiles = (($files | ForEach-Object { [IO.Path]::GetFileName($_) }) -join ', ') }
 if ($CredentialName) { $import.CredentialName = $CredentialName }
 if ($ConfirmTarget) { $import.ConfirmTarget = $ConfirmTarget }
 if ($WhatIf) { $import.WhatIf = $true }

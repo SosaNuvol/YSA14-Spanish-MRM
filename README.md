@@ -54,6 +54,8 @@ The **Calendario** tab (`public/calendar.js`, API `/api/calendar`, table `YSA.Ca
 
 ### Bishopric messages
 
+The **Sincronizaciones** tab (`public/roster-syncs.js`, API `/api/roster-syncs`, tables `YSA.RosterSyncs` and `YSA.RosterSyncChanges`, proxy `YSRS`, `RosterSyncsFacade`, migration `20261226_1600_AddYSA_RosterSyncs`) shows, for admins, what each load of the member list changed: `Import-Roster.ps1` and `Import-LcrReports.ps1` record who was added, which fields were updated (old and new value), which empty fields were filled, and which active members were not in the report. The API only reads it.
+
 The **Mensajes** tab (`public/messages.js`, API `/api/bishopric-messages`, table `YSA.BishopricMessages`, proxy `YSBM`, `BishopricMessagesFacade`, migration `20261225_1600_AddYSA_BishopricMessages`) is where the bishopric writes messages to the whole ward: a Christmas message, an Easter message, a thought for the week.
 
 - **Writing** (SuperAdmin only): **+ Mensaje** opens the editor: a title (it is also the title of the link's preview card), the message and an optional signature (empty: "El obispado del Barrio YSA 14"). The message is Markdown, with a toolbar so nobody has to type symbols: **T1 / T2 / T3** (headings), **B**, *I*, bulleted and numbered lists, quotes (for a scripture), links, a divider, and **😊 Emoji** with a few dozen emoji for holidays and faith (the phone keyboard's emoji work too). The preview shows it **En la app** and **En WhatsApp**. On a phone, **Escribir** and **Vista previa** switch between the two. `public/markdown.js` renders it: it escapes all text and only builds headings, paragraphs, lists, quotes, rules, bold, italics and http(s) links, so typed HTML stays text.

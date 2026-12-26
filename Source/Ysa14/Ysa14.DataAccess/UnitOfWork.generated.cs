@@ -51,6 +51,8 @@ public partial class UnitOfWork : IUnitOfWork
     private INewConvertRepository? _newConverts;
     private IOrganizationRepository? _organizations;
     private IPhotoRepository? _photos;
+    private IRosterSyncRepository? _rosterSyncs;
+    private IRosterSyncChangeRepository? _rosterSyncChanges;
     private ISacramentProgramRepository? _sacramentPrograms;
     private ITalkRepository? _talks;
     private ITalkTopicRepository? _talkTopics;
@@ -129,6 +131,12 @@ public partial class UnitOfWork : IUnitOfWork
 
     /// <inheritdoc />
     public IPhotoRepository Photos => _photos ??= new PhotoRepository(_context);
+
+    /// <inheritdoc />
+    public IRosterSyncRepository RosterSyncs => _rosterSyncs ??= new RosterSyncRepository(_context);
+
+    /// <inheritdoc />
+    public IRosterSyncChangeRepository RosterSyncChanges => _rosterSyncChanges ??= new RosterSyncChangeRepository(_context);
 
     /// <inheritdoc />
     public ISacramentProgramRepository SacramentPrograms => _sacramentPrograms ??= new SacramentProgramRepository(_context);

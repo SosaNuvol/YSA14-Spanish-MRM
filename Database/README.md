@@ -71,6 +71,10 @@ cd Database\Scripts\import
   CSV, then runs `Import-Roster.ps1 -FillContacts` with it, so the rules above apply: names, gender and age are
   updated, and phone, email, preferred name, birth date and address are only filled where they are empty.
 - Check the report's `BirthDate` and `New` rows after `-WhatIf`, before loading Prod.
+- Every load that changes the database (not `-WhatIf`) is recorded in `YSA.RosterSyncs` and `YSA.RosterSyncChanges`
+  (migration `20261226_1600_AddYSA_RosterSyncs`), in the same transaction: who was added, which fields were updated
+  (old and new value), which empty fields were filled, and which active members were not in the file. Admins see it
+  in the app's **Sincronizaciones** tab. Without those tables the load still runs and says the history was not saved.
 
 ## Rules (from the Solasta database standards)
 

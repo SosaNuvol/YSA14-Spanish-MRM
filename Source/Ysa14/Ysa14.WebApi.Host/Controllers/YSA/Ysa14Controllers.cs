@@ -49,6 +49,25 @@ public class MembersController(IMembersFacade facade, ILogger<MembersController>
         RespondAsync(nameof(MembersController), () => facade.DeleteAsync(id, ct));
 }
 
+/// <summary>
+/// The history of roster syncs (Import-Roster.ps1 and Import-LcrReports.ps1 write it; the API only reads it): who each
+/// sync added, which fields it updated or filled, and who was not in the file. Admins only.
+/// </summary>
+[Authorize(Policy = Policies.Admin)]
+[Route("api/roster-syncs")]
+public class RosterSyncsController(IRosterSyncsFacade facade, ILogger<RosterSyncsController> logger) : BaseApiController(logger)
+{
+    /// <summary>The latest syncs, newest first, with their counts.</summary>
+    [HttpGet]
+    public Task<IActionResult> List(CancellationToken ct) =>
+        RespondAsync(nameof(RosterSyncsController), () => facade.ListAsync(ct));
+
+    /// <summary>One sync with every change it made.</summary>
+    [HttpGet("{id}")]
+    public Task<IActionResult> Get(string id, CancellationToken ct) =>
+        RespondAsync(nameof(RosterSyncsController), () => facade.GetAsync(id, ct));
+}
+
 /// <summary>The callings board, and (for Members and Leaders) the current callings of the ward directory. Changes: SuperAdmin and Admin only.</summary>
 [Authorize(Policy = Policies.SignedIn)]
 [Route("api/callings")]

@@ -137,6 +137,16 @@ public partial class Ysa14DbContext
         public virtual DbSet<Photo> Photos { get; set; }
 
         /// <summary>
+        /// Gets or sets the RosterSyncs DbSet.
+        /// </summary>
+        public virtual DbSet<RosterSync> RosterSyncs { get; set; }
+
+        /// <summary>
+        /// Gets or sets the RosterSyncChanges DbSet.
+        /// </summary>
+        public virtual DbSet<RosterSyncChange> RosterSyncChanges { get; set; }
+
+        /// <summary>
         /// Gets or sets the SacramentPrograms DbSet.
         /// </summary>
         public virtual DbSet<SacramentProgram> SacramentPrograms { get; set; }

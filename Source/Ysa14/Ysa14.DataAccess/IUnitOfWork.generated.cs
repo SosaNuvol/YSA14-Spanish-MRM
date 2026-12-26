@@ -136,6 +136,16 @@ public partial interface IUnitOfWork : IDisposable
     IPhotoRepository Photos { get; }
 
     /// <summary>
+    /// Gets the RosterSync repository.
+    /// </summary>
+    IRosterSyncRepository RosterSyncs { get; }
+
+    /// <summary>
+    /// Gets the RosterSyncChange repository.
+    /// </summary>
+    IRosterSyncChangeRepository RosterSyncChanges { get; }
+
+    /// <summary>
     /// Gets the SacramentProgram repository.
     /// </summary>
     ISacramentProgramRepository SacramentPrograms { get; }

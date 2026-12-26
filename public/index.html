@@ -21,6 +21,7 @@
 <script src="/calendar.js"></script>
 <script src="/markdown.js"></script>
 <script src="/messages.js"></script>
+<script src="/roster-syncs.js"></script>
 <script src="/mentorship.js"></script>
 <script src="/install.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -243,9 +244,10 @@ const BOARDS={
  converts:{stages:[['baptized','Bautizado','Baptized'],['confirmed','Confirmado','Confirmed'],['aaronic','Sacerdocio Aarónico','Aaronic Priesthood'],['limited','Recomendación de uso limitado','Limited-use recommend'],['serving','Con llamamiento','Serving in a calling'],['melch','Sacerdocio de Melquisedec','Melchizedek Priesthood'],['prep','Preparación para el templo','Temple preparation'],['endowed','Investido','Endowed']]}
 };
 const ORGS=['bishopric','clerks','eq','rs','ss','mission','temple','activities','music','other'];
-let VIEWS=['agendas','appts','programs','calendar','messages','callings','missionaries','converts','talks','directory','members','birthdays','memorize'];
+let VIEWS=['agendas','appts','programs','calendar','messages','callings','missionaries','converts','talks','directory','members','syncs','birthdays','memorize'];
 // Views that live in their own file (access-admin.js: the bishopric's access list, and the "not on the list" page;
 // calendar.js: the ward calendar, for everyone; Members see approved events only;
+// roster-syncs.js: what each load of the roster changed (Sincronizaciones), admins only (members get their own list);
 // messages.js: bishopric messages to the ward, for everyone (published ones); only a SuperAdmin writes and sends them;
 // mentorship.js: the Missionary Mentorship Program, for the bishopric and the mission leader, added in boot()).
 const EXT=window.ysaViews||{};

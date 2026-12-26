@@ -14,6 +14,8 @@
 //             writes, /sent, /new-link and /recipients for SuperAdmin)
 //   calendar  the ward calendar (GET /api/calendar for everyone, Members get approved events only; PUT/DELETE
 //             /api/calendar/{id} and series changes for SuperAdmin, Admin and Leader; only a SuperAdmin approves)
+//   syncs   the roster sync history (GET /api/roster-syncs, GET /api/roster-syncs/{id}): what each load of the roster
+//           changed; admins only. The import scripts write it; the page only reads it.
 //   access  the access list (GET/PUT /api/app-users, DELETE /api/app-users/{email}, POST .../invite); SuperAdmins (the bishopric) only
 // The talks and topics collections (sacrament meeting talks and their topics) are admins only, like missionaries, converts and agendas. The programs
 // collection (sacrament meeting programs, one per Sunday) is for SuperAdmin, Admin and Leader; only a SuperAdmin approves.
@@ -362,6 +364,16 @@
     },
   };
 
+  // The roster sync history (Sincronizaciones tab): what each load of the roster changed. Admins only; read only.
+  const syncs = {
+    list: async () => ((await call('GET', '/api/roster-syncs')) || []).map(clean),
+    get: async (id) => {
+      const s = clean(await call('GET', '/api/roster-syncs/' + encodeURIComponent(id)));
+      s.changes = (s.changes || []).map(clean);
+      return s;
+    },
+  };
+
   // The Missionary Mentorship Program, as the Mentoría tab uses it. The API gives each person only their part.
   const mentorship = {
     // {me: {role, personId, name, canManage, canPost}, people, goals (with checkIns), posts}
@@ -389,6 +401,7 @@
       if (name === 'goals') return goals;
       if (name === 'calendar') return calendar;
       if (name === 'messages') return messages;
+      if (name === 'syncs') return me.role === 'admin' ? syncs : null;
       if (name === 'mentorship') return me.mentorship ? mentorship : null;
       if (name === 'appts') return me.appointments ? appts : null;
       return null;
