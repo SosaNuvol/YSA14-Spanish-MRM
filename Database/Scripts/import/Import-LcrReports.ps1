@@ -26,7 +26,7 @@
     entered is never overwritten); members missing from the reports are only reported, never deactivated; everything
     runs in one transaction. With -WhatIf nothing changes.
 
-    The roster JSON that is loaded (-OutFile) and a match report (lcr-match-report-<date>.csv: how each row was
+    The roster JSON that is loaded (-OutFile) and a match report (lcr-match-report-<date>-<Environment>.csv: how each row was
     matched, with names) are written next to the first CSV, never inside this repository. Check the report's
     "BirthDate" and "New" rows before you run it on Prod. The console shows only counts.
 
@@ -275,7 +275,7 @@ $stamp = $today.ToString('yyyy-MM-dd')
 if (-not $OutFile) { $OutFile = Join-Path $folder "membership-roster-lcr-$stamp.json" }
 $outFull = [IO.Path]::GetFullPath($OutFile)
 Assert-OutsideRepo $outFull 'roster file (-OutFile)'
-$reportFull = Join-Path (Split-Path -Parent $outFull) "lcr-match-report-$stamp.csv"
+$reportFull = Join-Path (Split-Path -Parent $outFull) "lcr-match-report-$stamp-$Environment.csv"
 
 $roster = foreach ($row in $lcr) {
     [ordered]@{

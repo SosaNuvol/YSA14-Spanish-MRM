@@ -67,7 +67,7 @@ cd Database\Scripts\import
 - LCR reports have no member id, so each row is matched to a `ROSTER` member already in the database: by full name
   (accents and case ignored), then by an id made from the preferred name (what older imports used), then by birth
   date and gender when only one unmatched member has them. Anything else is a new member, with an id from the full name.
-- It writes the roster JSON and `lcr-match-report-<date>.csv` (how each row matched, with names) next to the first
+- It writes the roster JSON and `lcr-match-report-<date>-<Environment>.csv` (how each row matched, with names) next to the first
   CSV, then runs `Import-Roster.ps1 -FillContacts` with it, so the rules above apply: names, gender and age are
   updated, and phone, email, preferred name, birth date and address are only filled where they are empty.
 - Check the report's `BirthDate` and `New` rows after `-WhatIf`, before loading Prod.
