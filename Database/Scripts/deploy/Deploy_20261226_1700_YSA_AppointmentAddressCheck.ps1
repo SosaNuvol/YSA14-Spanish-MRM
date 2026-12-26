@@ -128,7 +128,7 @@ function Get-Applied {
 }
 
 Write-Host ''
-Write-Host "=== Appointment reason answer: $Environment ($ServerInstance / $Database) ===" -ForegroundColor Cyan
+Write-Host "=== Appointment address check: $Environment ($ServerInstance / $Database) ===" -ForegroundColor Cyan
 
 # --- Pre-checks -----------------------------------------------------------------------------------------------
 $dbId = (Invoke-Query "SELECT DB_ID(N'$($Database.Replace("'", "''"))') AS Id;" 'master').Id

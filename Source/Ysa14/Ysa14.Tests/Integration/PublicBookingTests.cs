@@ -146,14 +146,14 @@ public class PublicBookingTests(ApiFixture api) : IClassFixture<ApiFixture>
         Assert.True(e.ContainsKey("phone"));   // nor an email alone
         e = await Errors(await V().PostAsJsonAsync("/api/public/citas", new { name = "X", phone = Phone(), email = "no-es-correo", channel = "email", reason = "temple", date, time = "15:00" }));
         Assert.True(e.ContainsKey("email"));
-        e = await Errors(await V().PostAsJsonAsync("/api/public/citas", new { name = "X", phone = Phone(), channel = "pigeon", reason = "calling", date, time = "15:00" }));
+        e = await Errors(await V().PostAsJsonAsync("/api/public/citas", new { name = "X", phone = Phone(), email = Email(), channel = "pigeon", reason = "calling", date, time = "15:00" }));
         Assert.True(e.ContainsKey("channel"));
         Assert.True(e.ContainsKey("reason"));   // not a reason members may pick
-        e = await Errors(await V().PostAsJsonAsync("/api/public/citas", new { name = "X", phone = Phone(), channel = "sms", reason = "temple", date, time = "17:00" }));
+        e = await Errors(await V().PostAsJsonAsync("/api/public/citas", new { name = "X", phone = Phone(), email = Email(), channel = "sms", reason = "temple", date, time = "17:00" }));
         Assert.True(e.ContainsKey("time"));   // outside the day's hours
-        e = await Errors(await V().PostAsJsonAsync("/api/public/citas", new { name = "X", phone = Phone(), channel = "sms", reason = "temple", date = DateTime.Today.ToString("yyyy-MM-dd"), time = "15:00" }));
+        e = await Errors(await V().PostAsJsonAsync("/api/public/citas", new { name = "X", phone = Phone(), email = Email(), channel = "sms", reason = "temple", date = DateTime.Today.ToString("yyyy-MM-dd"), time = "15:00" }));
         Assert.True(e.ContainsKey("date"));   // not today: from tomorrow on
-        await Errors(await V().PostAsJsonAsync("/api/public/citas", new { name = "Bot", phone = Phone(), channel = "sms", reason = "temple", date, time = "15:00", website = "http://spam" }));
+        await Errors(await V().PostAsJsonAsync("/api/public/citas", new { name = "Bot", phone = Phone(), email = Email(), channel = "sms", reason = "temple", date, time = "15:00", website = "http://spam" }));
         Assert.Equal(HttpStatusCode.NotFound, (await V().GetAsync($"/api/public/citas/{Guid.NewGuid():N}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await V().GetAsync("/api/public/citas/not-a-token")).StatusCode);
     }
