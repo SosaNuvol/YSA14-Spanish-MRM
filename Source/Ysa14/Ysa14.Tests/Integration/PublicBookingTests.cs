@@ -41,7 +41,14 @@ public class PublicBookingTests(ApiFixture api) : IClassFixture<ApiFixture>
         return date;
     }
 
-    private static string Phone() => $"801-555-01{Random.Shared.Next(0, 100):D2}";
+    // A different fictional number (555-0100 to 555-0199, area codes 801 and 385) on each call, so two tests in the same
+    // run never share a phone: a shared one could trip the two-waiting-requests-per-phone limit early.
+    private static int _phone = Random.Shared.Next(0, 200);
+    private static string Phone()
+    {
+        var n = (int)((uint)Interlocked.Increment(ref _phone) % 200);
+        return $"{(n < 100 ? "801" : "385")}-555-01{n % 100:D2}";
+    }
     private static string Email() => $"ysa14-test-cita-{Guid.NewGuid():N}@example.test";
 
     private static JsonNode? Day(JsonNode slots, string date) =>
