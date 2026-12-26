@@ -2,7 +2,7 @@
 // It provides the small `claude.use("db" | "user" | "assets")` interface the page was written against:
 //   db      collections members, callings, missionaries, converts, agendas, talks, topics, programs, appointments, notes (GET /api/{col}, PUT/DELETE /api/{col}/{id})
 //   user    GET /api/me (role "admin", "member" or "none"; leader and superAdmin flags)
-//   assets  photos (POST /api/photos, DELETE /api/photos/{id}); admins only
+//   assets  photos (POST /api/photos, DELETE /api/photos/{id}); admins only. A member's photo: bishopric and secretaries only (user.memberPhotos)
 //   catalog   the calling catalog tree (GET /api/catalog for everyone; PUT /api/catalog/{code} admins)
 //   speakers  talk and prayer suggestions (GET /api/talks/suggestions); admins only
 //   appts   the bishop's hours and appointment reasons (GET/PUT /api/appointment-schedule, /api/appointment-reasons); SuperAdmin and Admin only
@@ -75,6 +75,9 @@
             mentorship: !!p.mentorship,
             // WhatsApp is set up on the API: Citas sends reminders from the ward's number instead of opening wa.me.
             whatsApp: !!p.whatsApp,
+            // May upload, change or remove members' photos: the bishopric and the secretaries (SuperAdmin, Admin), not
+            // Leaders or Members. An older API without the flag: decided by the role.
+            memberPhotos: p.memberPhotos === undefined ? role === 'superadmin' || role === 'admin' : !!p.memberPhotos,
             // The role as the API names it (SuperAdmin, Admin, Leader, Member, None), for the header.
             apiRole: String(p.role || ''),
           }

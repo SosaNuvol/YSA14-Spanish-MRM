@@ -19,7 +19,10 @@ public interface IMembersFacade
     /// </summary>
     Task<DSMEnvelope<List<MemberDoc>>> ListAsync(CancellationToken cancellationToken = default);
 
-    /// <summary>Create or update a member (admins only). A new member's id is a YSME proxy made by the page.</summary>
+    /// <summary>
+    /// Create or update a member (admins only). A new member's id is a YSME proxy made by the page. Only the bishopric
+    /// and the secretaries (<see cref="ICurrentUser.CanManageMemberPhotos"/>) may change the member's photo.
+    /// </summary>
     Task<DSMEnvelope<SavedDto>> SaveAsync(string id, MemberDoc doc, CancellationToken cancellationToken = default);
 
     /// <summary>Deactivate a member (admins only).</summary>
@@ -141,6 +144,11 @@ public sealed class MembersFacade(IUnitOfWork uow, ICurrentUser user) : IMembers
             {
                 return envelope.NotFound("Member");
             }
+
+            // Only the bishopric and the secretaries put, change or take off a member's photo. A Leader may still save the
+            // member's other details, sending the photo the member already has.
+            if (member.PhotoId != photoId && !user.CanManageMemberPhotos)
+                return envelope.Forbidden();
 
             member.GivenNames = given!;
             member.Surnames = surname!;
