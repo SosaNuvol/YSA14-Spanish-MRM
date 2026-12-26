@@ -71,6 +71,16 @@ public partial interface IUnitOfWork : IDisposable
     IBishopricMessageRepository BishopricMessages { get; }
 
     /// <summary>
+    /// Gets the SyncChange repository.
+    /// </summary>
+    ISyncChangeRepository SyncChanges { get; }
+
+    /// <summary>
+    /// Gets the SyncRun repository.
+    /// </summary>
+    ISyncRunRepository SyncRuns { get; }
+
+    /// <summary>
     /// Gets the CalendarEvent repository.
     /// </summary>
     ICalendarEventRepository CalendarEvents { get; }

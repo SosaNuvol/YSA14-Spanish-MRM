@@ -46,6 +46,16 @@
 .PARAMETER FillContacts
     Also fill phone, email, preferred name, birth date and address from the file, only where the member has none yet.
 
+.PARAMETER SyncSource
+    How the run is named in the sync history (YSA.SyncRuns, shown in the app under Llamamientos > Sincronizar con LCR):
+    roster (default) or lcr-members (Import-LcrReports.ps1 passes it). Every member added, and every member whose
+    names, gender, age or empty contacts changed, is written to YSA.SyncChanges with what changed, in the same
+    transaction. Nothing is recorded with -WhatIf, when nothing changed, or before migration
+    20261226_1600_AddYSA_SyncHistory is deployed.
+
+.PARAMETER SyncNotes
+    Optional note for the sync history (for example the report files' names). Never put member data in it.
+
 .EXAMPLE
     .\Import-Roster.ps1 -Path D:\CodeBaseYSA14\roster-members.json -Environment Dev -WhatIf
     .\Import-Roster.ps1 -Path D:\CodeBaseYSA14\roster-members.json -Environment Dev
@@ -76,7 +86,12 @@ param(
 
     [switch]$WhatIf,
 
-    [switch]$FillContacts
+    [switch]$FillContacts,
+
+    [ValidateSet('roster', 'lcr-members')]
+    [string]$SyncSource = 'roster',
+
+    [string]$SyncNotes
 )
 
 Set-StrictMode -Version Latest
@@ -259,6 +274,31 @@ IF @WhatIf = 0
 BEGIN
     BEGIN TRANSACTION;
 
+    -- The sync history (migration 20261226_1600_AddYSA_SyncHistory): what this run changes, read before it changes it.
+    DECLARE @New TABLE (ExternalId nvarchar(100) PRIMARY KEY);
+    INSERT INTO @New (ExternalId)
+    SELECT r.ExternalId FROM @Roster r
+    WHERE NOT EXISTS (SELECT 1 FROM YSA.Members m WHERE m.ExternalSource = 'ROSTER' AND m.ExternalId = r.ExternalId);
+    DECLARE @Log TABLE (Action varchar(12), TargetProxy varchar(100) NULL, Label nvarchar(300), Details nvarchar(2000) NULL);
+    IF OBJECT_ID(N'YSA.SyncChanges', N'U') IS NOT NULL
+    BEGIN
+        INSERT INTO @Log (Action, TargetProxy, Label, Details)
+        SELECT 'updated', m.Proxy, LEFT(r.GivenNames + N' ' + r.Surnames, 300), LEFT(NULLIF(CONCAT(
+                   CASE WHEN m.GivenNames <> r.GivenNames THEN CONCAT(N'given names: ', m.GivenNames, N' -> ', r.GivenNames, N'; ') END,
+                   CASE WHEN m.Surnames <> r.Surnames THEN CONCAT(N'surnames: ', m.Surnames, N' -> ', r.Surnames, N'; ') END,
+                   CASE WHEN ISNULL(m.Gender, N'') <> ISNULL(r.Gender, N'') THEN CONCAT(N'gender: ', ISNULL(m.Gender, N'(empty)'), N' -> ', ISNULL(r.Gender, N'(empty)'), N'; ') END,
+                   CASE WHEN ISNULL(m.Age, 255) <> ISNULL(r.Age, 255) THEN CONCAT(N'age: ', ISNULL(CONVERT(nvarchar(3), m.Age), N'(empty)'), N' -> ', ISNULL(CONVERT(nvarchar(3), r.Age), N'(empty)'), N'; ') END,
+                   CASE WHEN @Fill = 1 AND NULLIF(m.Phone, N'') IS NULL AND r.Phone IS NOT NULL THEN CONCAT(N'phone: (empty) -> ', r.Phone, N'; ') END,
+                   CASE WHEN @Fill = 1 AND NULLIF(m.Email, N'') IS NULL AND r.Email IS NOT NULL THEN CONCAT(N'email: (empty) -> ', r.Email, N'; ') END,
+                   CASE WHEN @Fill = 1 AND NULLIF(m.PreferredName, N'') IS NULL AND r.PreferredName IS NOT NULL THEN CONCAT(N'preferred name: (empty) -> ', r.PreferredName, N'; ') END,
+                   CASE WHEN @Fill = 1 AND m.BirthDate IS NULL AND r.BirthDate IS NOT NULL THEN N'birth date: (empty) -> filled; ' END,
+                   CASE WHEN @Fill = 1 AND r.HasAddress = 1 AND COALESCE(m.AddressStreet1, m.AddressStreet2, m.AddressCity, m.AddressState, m.AddressPostalCode, m.AddressCountry) IS NULL
+                        THEN CONCAT(N'address: (empty) -> ', CONCAT_WS(N', ', r.Street1, r.Street2, r.City, r.State, r.PostalCode), N'; ') END), N''), 2000)
+        FROM YSA.Members m
+        JOIN @Roster r ON m.ExternalSource = 'ROSTER' AND m.ExternalId = r.ExternalId;
+        DELETE FROM @Log WHERE Details IS NULL;
+    END;
+
     UPDATE m SET m.GivenNames = r.GivenNames, m.Surnames = r.Surnames, m.Gender = r.Gender, m.Age = r.Age,
                  m.ModifiedDate = SYSDATETIMEOFFSET()
     FROM YSA.Members m
@@ -305,6 +345,29 @@ BEGIN
     CROSS APPLY (SELECT 'P' + RIGHT('000' + CONVERT(varchar(3), ABS(CHECKSUM(g.Id)) % 1000), 3) AS PartKey) k
     WHERE NOT EXISTS (SELECT 1 FROM YSA.Members m WHERE m.ExternalSource = 'ROSTER' AND m.ExternalId = r.ExternalId);
 
+    IF OBJECT_ID(N'YSA.SyncChanges', N'U') IS NOT NULL
+    BEGIN
+        INSERT INTO @Log (Action, TargetProxy, Label, Details)
+        SELECT 'added', m.Proxy, LEFT(m.GivenNames + N' ' + m.Surnames, 300),
+               LEFT(NULLIF(CONCAT_WS(N'; ', CASE WHEN m.Gender IS NOT NULL THEN N'gender: ' + m.Gender END,
+                                          CASE WHEN m.Age IS NOT NULL THEN N'age: ' + CONVERT(nvarchar(3), m.Age) END,
+                                          CASE WHEN m.Phone IS NOT NULL THEN N'phone: ' + m.Phone END,
+                                          CASE WHEN m.Email IS NOT NULL THEN N'email: ' + m.Email END), N''), 2000)
+        FROM YSA.Members m JOIN @New n ON m.ExternalSource = 'ROSTER' AND m.ExternalId = n.ExternalId;
+
+        IF EXISTS (SELECT 1 FROM @Log)
+        BEGIN
+            DECLARE @RunGuid uniqueidentifier = NEWID();
+            DECLARE @RunPart varchar(6) = 'P' + RIGHT('000' + CONVERT(varchar(3), ABS(CHECKSUM(@RunGuid)) % 1000), 3);
+            DECLARE @RunId int;
+            INSERT INTO YSA.SyncRuns (Proxy, PartKey, Source, RunBy, Notes)
+            VALUES ('YSSR:' + @RunPart + ':' + LOWER(CONVERT(varchar(36), @RunGuid)), @RunPart, @Source, @RunBy, @Notes);
+            SET @RunId = SCOPE_IDENTITY();
+            INSERT INTO YSA.SyncChanges (SyncRunId, Entity, Action, TargetProxy, Label, Details)
+            SELECT @RunId, 'member', Action, TargetProxy, Label, Details FROM @Log;
+        END;
+    END;
+
     COMMIT TRANSACTION;
 END;
 
@@ -322,6 +385,10 @@ try {
     $cmd.Parameters['@json'].Value = $json
     [void]$cmd.Parameters.AddWithValue('@WhatIf', [int][bool]$WhatIf)
     [void]$cmd.Parameters.AddWithValue('@Fill', [int][bool]$FillContacts)
+    [void]$cmd.Parameters.AddWithValue('@Source', $SyncSource)
+    [void]$cmd.Parameters.AddWithValue('@RunBy', "$env:USERDOMAIN\$env:USERNAME")
+    $runNotes = if ($SyncNotes) { $SyncNotes } else { "$(Split-Path -Leaf $full) ($Environment)" }
+    [void]$cmd.Parameters.AddWithValue('@Notes', $runNotes.Substring(0, [Math]::Min(1000, $runNotes.Length)))
     $rd = $cmd.ExecuteReader()
     [void]$rd.Read()
     $result = [pscustomobject]@{ Inserted = $rd['Inserted']; Updated = $rd['Updated']; Unchanged = $rd['Unchanged']; NotInRoster = $rd['NotInRoster']; ContactsFilled = $rd['ContactsFilled'] }
@@ -342,4 +409,7 @@ if ($result.NotInRoster -gt 0) {
     Write-Host ("  {0} active roster member(s) are not in this file. They were left as they are; deactivate them in the page if they moved away." -f $result.NotInRoster) -ForegroundColor Yellow
 }
 if ($WhatIf) { Write-Host 'WhatIf: nothing changed.' -ForegroundColor Cyan }
+elseif ($result.Inserted -gt 0 -or $result.Updated -gt 0 -or $result.ContactsFilled -gt 0) {
+    Write-Host '  Each change is in the sync history: Llamamientos > Sincronizar con LCR > Historial in the app.' -ForegroundColor Cyan
+}
 exit 0

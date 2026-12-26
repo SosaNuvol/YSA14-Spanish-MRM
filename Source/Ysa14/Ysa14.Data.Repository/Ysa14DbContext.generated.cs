@@ -72,6 +72,16 @@ public partial class Ysa14DbContext
         public virtual DbSet<BishopricMessage> BishopricMessages { get; set; }
 
         /// <summary>
+        /// Gets or sets the SyncChanges DbSet.
+        /// </summary>
+        public virtual DbSet<SyncChange> SyncChanges { get; set; }
+
+        /// <summary>
+        /// Gets or sets the SyncRuns DbSet.
+        /// </summary>
+        public virtual DbSet<SyncRun> SyncRuns { get; set; }
+
+        /// <summary>
         /// Gets or sets the CalendarEvents DbSet.
         /// </summary>
         public virtual DbSet<CalendarEvent> CalendarEvents { get; set; }
