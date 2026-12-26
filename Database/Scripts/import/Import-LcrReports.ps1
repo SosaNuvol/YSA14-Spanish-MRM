@@ -26,6 +26,10 @@
     entered is never overwritten); members missing from the reports are only reported, never deactivated; everything
     runs in one transaction. With -WhatIf nothing changes.
 
+    Each row's address is also kept as LCR's address (YSA.Members.LcrAddress*), apart from the member's current
+    address, so the app can list the members whose current address is not the one LCR has (Miembros > Direcciones vs
+    LCR). It needs migration 20261226_1900_AlterYSA_MembersLcrAddress.
+
     The roster JSON that is loaded (-OutFile) and a match report (lcr-match-report-<date>-<Environment>.csv: how each row was
     matched, with names) are written next to the first CSV, never inside this repository. Check the report's
     "BirthDate" and "New" rows before you run it on Prod. The console shows only counts.

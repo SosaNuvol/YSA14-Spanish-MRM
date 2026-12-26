@@ -305,6 +305,22 @@
     save: (doc) => call('PUT', '/api/my-privacy', JSON.stringify(doc)),
   };
 
+  // The address check against LCR (the bishopric and the secretaries): confirm a member's current address (how: staff,
+  // or cita-same when the member said on /cita it has not changed), or mark it "Ya actualizado en LCR". Each returns
+  // the member's check fields ({lcrAddress, lcrAddressDate, addressDiffers, addressConfirmed, ...}) and reloads members.
+  const addresses = {
+    confirm: async (id, how) => {
+      const r = await call('POST', '/api/members/' + encodeURIComponent(id) + '/address-confirmed', JSON.stringify({ how }));
+      refresh('members');
+      return r;
+    },
+    lcrUpdated: async (id) => {
+      const r = await call('POST', '/api/members/' + encodeURIComponent(id) + '/lcr-updated', '{}');
+      refresh('members');
+      return r;
+    },
+  };
+
   const goals = {
     mine: async () => (await call('GET', '/api/my-goals')) || [],
     all: async () => (await call('GET', '/api/member-goals')) || [],
@@ -418,6 +434,7 @@
       if (name === 'sync') return me.role === 'admin' && !me.leader ? sync : null;
       if (name === 'goals') return goals;
       if (name === 'privacy') return privacy;
+      if (name === 'addresses') return me.role === 'admin' && me.privateContact ? addresses : null;
       if (name === 'calendar') return calendar;
       if (name === 'messages') return messages;
       if (name === 'mentorship') return me.mentorship ? mentorship : null;

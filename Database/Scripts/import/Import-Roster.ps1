@@ -18,6 +18,10 @@
     member's value is EMPTY (and for new members). The address is filled only when the member has no address at all,
     so two addresses are never mixed. A phone is stored as written, plus its E.164 form when it can be understood
     (+18015551234), the same way the API does it. Birth date and address are admins-only data in the site.
+
+    With -SyncSource lcr-members (Import-LcrReports.ps1), the file's address is also kept as LCR's address
+    (YSA.Members.LcrAddress*, LcrAddressDate; migration 20261226_1900_AlterYSA_MembersLcrAddress), for every member in
+    the file, whatever the member's current address is. The app compares the two (Miembros > Direcciones vs LCR).
     Everything runs in one transaction: either the whole roster loads or nothing changes.
 
     Nothing from the file is printed except counts and, for rejected rows, the row number and the problem.
@@ -228,6 +232,21 @@ if ($Environment -eq 'Prod' -and -not $WhatIf) {
 }
 
 # One statement: parse the JSON, compare, and (unless -WhatIf) write, inside one transaction.
+# It needs YSA.Members.LcrAddress* (migration 20261226_1900_AlterYSA_MembersLcrAddress); check that first.
+$pre = New-Object System.Data.SqlClient.SqlConnection $builder.ConnectionString
+$pre.Open()
+try {
+    $c = $pre.CreateCommand()
+    $c.CommandText = "SELECT CASE WHEN COL_LENGTH(N'YSA.Members', N'LcrAddressStreet1') IS NULL THEN 0 ELSE 1 END;"
+    $hasLcrAddress = [int]$c.ExecuteScalar()
+}
+finally {
+    $pre.Close()
+}
+if ($hasLcrAddress -ne 1) {
+    Write-Host 'Stopping: deploy migration 20261226_1900_AlterYSA_MembersLcrAddress first (..\deploy\Deploy_20261226_1900_YSA_MembersLcrAddress.ps1). Nothing changed.' -ForegroundColor Red
+    exit 1
+}
 $sql = @'
 SET XACT_ABORT ON;
 DECLARE @Roster TABLE (ExternalId nvarchar(100) PRIMARY KEY, GivenNames nvarchar(100), Surnames nvarchar(100),
@@ -293,7 +312,13 @@ BEGIN
                    CASE WHEN @Fill = 1 AND NULLIF(m.PreferredName, N'') IS NULL AND r.PreferredName IS NOT NULL THEN CONCAT(N'preferred name: (empty) -> ', r.PreferredName, N'; ') END,
                    CASE WHEN @Fill = 1 AND m.BirthDate IS NULL AND r.BirthDate IS NOT NULL THEN N'birth date: (empty) -> filled; ' END,
                    CASE WHEN @Fill = 1 AND r.HasAddress = 1 AND COALESCE(m.AddressStreet1, m.AddressStreet2, m.AddressCity, m.AddressState, m.AddressPostalCode, m.AddressCountry) IS NULL
-                        THEN CONCAT(N'address: (empty) -> ', CONCAT_WS(N', ', r.Street1, r.Street2, r.City, r.State, r.PostalCode), N'; ') END), N''), 2000)
+                        THEN CONCAT(N'address: (empty) -> ', CONCAT_WS(N', ', r.Street1, r.Street2, r.City, r.State, r.PostalCode), N'; ') END,
+                   -- LCR's own address changed since the last LCR reports (not logged the first time it is read).
+                   CASE WHEN @Lcr = 1 AND m.LcrAddressDate IS NOT NULL
+                             AND CONCAT_WS(N'|', m.LcrAddressStreet1, m.LcrAddressStreet2, m.LcrAddressCity, m.LcrAddressState, m.LcrAddressPostalCode, m.LcrAddressCountry)
+                              <> CONCAT_WS(N'|', r.Street1, r.Street2, r.City, r.State, r.PostalCode, r.Country)
+                        THEN CONCAT(N'LCR address: ', ISNULL(NULLIF(CONCAT_WS(N', ', m.LcrAddressStreet1, m.LcrAddressStreet2, m.LcrAddressCity, m.LcrAddressState, m.LcrAddressPostalCode), N''), N'(empty)'),
+                                    N' -> ', ISNULL(NULLIF(CONCAT_WS(N', ', r.Street1, r.Street2, r.City, r.State, r.PostalCode), N''), N'(empty)'), N'; ') END), N''), 2000)
         FROM YSA.Members m
         JOIN @Roster r ON m.ExternalSource = 'ROSTER' AND m.ExternalId = r.ExternalId;
         DELETE FROM @Log WHERE Details IS NULL;
@@ -345,6 +370,19 @@ BEGIN
     CROSS APPLY (SELECT 'P' + RIGHT('000' + CONVERT(varchar(3), ABS(CHECKSUM(g.Id)) % 1000), 3) AS PartKey) k
     WHERE NOT EXISTS (SELECT 1 FROM YSA.Members m WHERE m.ExternalSource = 'ROSTER' AND m.ExternalId = r.ExternalId);
 
+    -- lcr-members: what LCR has, kept apart from the member's current address (the app compares the two).
+    IF @Lcr = 1
+        UPDATE m SET
+            m.LcrAddressStreet1    = r.Street1,
+            m.LcrAddressStreet2    = r.Street2,
+            m.LcrAddressCity       = r.City,
+            m.LcrAddressState      = r.State,
+            m.LcrAddressPostalCode = r.PostalCode,
+            m.LcrAddressCountry    = r.Country,
+            m.LcrAddressDate       = SYSDATETIMEOFFSET()
+        FROM YSA.Members m
+        JOIN @Roster r ON m.ExternalSource = 'ROSTER' AND m.ExternalId = r.ExternalId;
+
     IF OBJECT_ID(N'YSA.SyncChanges', N'U') IS NOT NULL
     BEGIN
         INSERT INTO @Log (Action, TargetProxy, Label, Details)
@@ -395,6 +433,7 @@ try {
     [void]$cmd.Parameters.AddWithValue('@WhatIf', [int][bool]$WhatIf)
     [void]$cmd.Parameters.AddWithValue('@Fill', [int][bool]$FillContacts)
     [void]$cmd.Parameters.AddWithValue('@Source', $SyncSource)
+    [void]$cmd.Parameters.AddWithValue('@Lcr', [int]($SyncSource -eq 'lcr-members'))
     [void]$cmd.Parameters.AddWithValue('@RunBy', "$env:USERDOMAIN\$env:USERNAME")
     $runNotes = if ($SyncNotes) { $SyncNotes } else { "$(Split-Path -Leaf $full) ($Environment)" }
     [void]$cmd.Parameters.AddWithValue('@Notes', $runNotes.Substring(0, [Math]::Min(1000, $runNotes.Length)))

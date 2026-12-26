@@ -47,6 +47,18 @@ public class MembersController(IMembersFacade facade, ILogger<MembersController>
     [HttpDelete("{id}")]
     public Task<IActionResult> Delete(string id, CancellationToken ct) =>
         RespondAsync(nameof(MembersController), () => facade.DeleteAsync(id, ct));
+
+    /// <summary>The member's current address is right (the bishopric and the secretaries): body { how: staff | cita-same }.</summary>
+    [Authorize(Policy = Policies.Admin)]
+    [HttpPost("{id}/address-confirmed")]
+    public Task<IActionResult> ConfirmAddress(string id, [FromBody] AddressConfirmDoc body, CancellationToken ct) =>
+        RespondAsync(nameof(MembersController), () => facade.ConfirmAddressAsync(id, body, ct));
+
+    /// <summary>The member's current address is now in LCR too ("Ya actualizado en LCR"; the bishopric and the secretaries).</summary>
+    [Authorize(Policy = Policies.Admin)]
+    [HttpPost("{id}/lcr-updated")]
+    public Task<IActionResult> MarkLcrUpdated(string id, CancellationToken ct) =>
+        RespondAsync(nameof(MembersController), () => facade.MarkLcrUpdatedAsync(id, ct));
 }
 
 /// <summary>
