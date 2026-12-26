@@ -194,7 +194,7 @@ pgReady:'Marcar listo para revisión',pgApprove:'Aprobar',pgReopen:'Reabrir',pgB
  addMember:'+ Miembro',allM:'Todos',noCall:'Sin llamamiento',withCall:'Con llamamiento',addCurrent:'+ Llamamiento actual',releaseBtn:'Relevar',relPending:'Relevo en proceso',
  since:'desde',empty:'Nada aquí todavía.',loading:'Cargando…',offline:'No se pudo conectar con los datos todavía. Lo que ves puede no estar al día.',
  nodb:'No se pudo verificar tu acceso. Vuelve a iniciar sesión.',saved:'Guardado',err:'No se pudo guardar',readonly:'Solo lectura',
- monthsAgo:'meses desde el bautismo',yearOn:'1 año',photoNA:'Las fotos solo se pueden subir como editor.',count:'miembros',
+ monthsAgo:'meses desde el bautismo',yearOn:'1 año',photoNA:'Solo el obispado y los secretarios suben las fotos de los miembros.',count:'miembros',
  bishItems:['Pensamiento espiritual','Revisión de asignaciones','Llamamientos y relevos','Reunión sacramental: discursantes, oraciones y música','Miembros que necesitan atención','Entrevistas y recomendaciones','Obra misional y del templo','Calendario y actividades','Otros asuntos'],
  councilItems:['Pensamiento espiritual','Revisión de asignaciones anteriores','Necesidades de miembros y ministración','Amigos y nuevos conversos','Futuros misioneros','Templo e historia familiar','Actividades y calendario','Informes de las organizaciones','Nuevas asignaciones'],
  orgs:{bishopric:'Obispado',clerks:'Secretarios',eq:'Cuórum de élderes',rs:'Sociedad de Socorro',ss:'Escuela Dominical',mission:'Obra misional',temple:'Templo e historia familiar',activities:'Actividades',music:'Música',other:'Otros'},
@@ -233,7 +233,7 @@ pgReady:'Mark ready for review',pgApprove:'Approve',pgReopen:'Reopen',pgBackDraf
  addMember:'+ Member',allM:'Everyone',noCall:'No calling',withCall:'Has a calling',addCurrent:'+ Current calling',releaseBtn:'Release',relPending:'Release in progress',
  since:'since',empty:'Nothing here yet.',loading:'Loading…',offline:'Could not reach the data yet. What you see may be out of date.',
  nodb:'Could not verify your access. Please sign in again.',saved:'Saved',err:'Could not save',readonly:'Read only',
- monthsAgo:'months since baptism',yearOn:'1 year',photoNA:'Only editors can upload photos.',count:'members',
+ monthsAgo:'months since baptism',yearOn:'1 year',photoNA:'Only the bishopric and the clerks upload members\' photos.',count:'members',
  bishItems:['Spiritual thought','Review of assignments','Callings and releases','Sacrament meeting: speakers, prayers and music','Members needing attention','Interviews and recommends','Missionary and temple work','Calendar and activities','Other business'],
  councilItems:['Spiritual thought','Review of prior assignments','Member needs and ministering','Friends and new converts','Future missionaries','Temple and family history','Activities and calendar','Organization reports','New assignments'],
  orgs:{bishopric:'Bishopric',clerks:'Clerks',eq:'Elders quorum',rs:'Relief Society',ss:'Sunday School',mission:'Missionary work',temple:'Temple and family history',activities:'Activities',music:'Music',other:'Other'},
@@ -253,6 +253,8 @@ let VIEWS=['agendas','appts','programs','calendar','messages','callings','missio
 const EXT=window.ysaViews||{};
 // Leaders see and edit everything except callings: no Llamamientos tab, and the directory is read-only for callings.
 let canCall=true;
+// Members' photos: only the bishopric and the secretaries put them on, change or remove them (the API refuses anyone else).
+let canPhotos=true;
 // The sacrament meeting program (Programa): SuperAdmin, Admin and Leader see and edit it; only a SuperAdmin approves.
 let canProgram=true,canApprove=false;
 let lang='es';try{lang=localStorage.getItem('bp-lang')||'es'}catch(e){}
@@ -1011,7 +1013,7 @@ function memDlg(id){
  const f=(k,l,type)=>`<label class="f">${esc(t(l))}<input ${ro} id="m-${k}" ${type?`type="${type}"`:''} value="${esc(m[k])}"></label>`;
  const cs=activeCallings(m.id);
  $('dlg').innerHTML=`<h3>${esc(mFull(m)||t('member'))}</h3>
- <div style="display:flex;gap:14px;align-items:center;margin-bottom:12px"><span id="m-av">${avatar(m,'xl')}</span><div style="display:grid;gap:6px">${canWrite&&assets?`<label class="f"><span>${esc(t('uploadPhoto'))}</span><input type="file" id="m-file" accept="image/*"></label>${m.photo?`<button class="sm ghost" id="m-rm">${esc(t('removePhoto'))}</button>`:''}`:`<span class="small mut">${esc(t('photoNA'))}</span>`}</div></div>
+ <div style="display:flex;gap:14px;align-items:center;margin-bottom:12px"><span id="m-av">${avatar(m,'xl')}</span><div style="display:grid;gap:6px">${canWrite&&canPhotos&&assets?`<label class="f"><span>${esc(t('uploadPhoto'))}</span><input type="file" id="m-file" accept="image/*"></label>${m.photo?`<button class="sm ghost" id="m-rm">${esc(t('removePhoto'))}</button>`:''}`:`<span class="small mut">${esc(t('photoNA'))}</span>`}</div></div>
  ${cs.length?`<div class="small" style="margin-bottom:10px"><b>${esc(t('callings'))}:</b> ${esc(cs.map(posName).join(', '))}</div>`:''}
  <div style="display:grid;gap:10px"><div class="f2" style="margin:0">${f('given','given')}${f('surname','surname')}${f('pref','pref')}${f('phone','phone','tel')}${f('email','email','email')}${f('age','age','number')}</div>
  <div class="f2" style="margin:0">${f('birthDate','birth','date')}<label class="f">${esc(t('sxField'))}<select ${ro} id="m-gender"><option value="">—</option>${['M','F'].map(v=>`<option value="${v}"${mSex(m)===v?' selected':''}>${esc(t(v==='F'?'sxF':'sxM'))}</option>`).join('')}</select></label></div>
@@ -1847,6 +1849,7 @@ async function boot(){
  let u0=null;try{u0=await claude.use('user')}catch(_){}
  if(u0&&u0.role==='none'&&EXT.noaccess){VIEWS=['noaccess'];canWrite=false;route();setStatus('');return}
  if(u0&&u0.leader){VIEWS=VIEWS.filter(v=>v!=='callings');canCall=false;route()}
+ if(u0)canPhotos=!!u0.memberPhotos;
  // The bishop's appointments (Citas): SuperAdmin and Admin only, not Leaders.
  // A counselor who receives appointments sees the tab too, with only their own (apOwn).
  if(u0){canAppts=!!u0.appointments;apOwn=!!u0.ownAppointments;if(!canAppts){VIEWS=VIEWS.filter(v=>v!=='appts');route()}}

@@ -33,6 +33,7 @@ Browser ──► /  and static files: public welcome page and link preview (no 
 | Clerks and other admins, role `Admin` | Everything, and can edit |
 | Leaders, role `Leader` | Everything and can edit, except callings: no Llamamientos tab, no changes to callings or the calling catalog; sees current callings in the directory |
 | Leader, Admin and SuperAdmin | The **Programa** tab (sacrament meeting program, one per Sunday): they prepare it during the week; only a `SuperAdmin` approves it, and once approved only a `SuperAdmin` changes, reopens or deletes it (`Roles.ProgramEditors`, policy `Programs`) |
+| Bishopric (`SuperAdmin`) and clerks and secretaries (`Admin`) only | Put a member's photo on, change it or take it off (Miembros → the member → **Subir foto**). Leaders and Members can not (`Roles.MemberPhotoEditors`; the API refuses them); Leaders still upload event flyers. Nobody uploads their own photo |
 | Role `Member` | The **Calendario** tab (approved events only; it opens there) and the ward directory: who holds which calling, with their photo, phone and email |
 | Leader, Admin and SuperAdmin | The **Calendario** tab with every event: they propose events; only a `SuperAdmin` approves or declines them |
 | Everyone signed in (Members included) | The **Mensajes** tab: the bishopric's published messages. Only a `SuperAdmin` writes, publishes, sends and deletes them, and sees drafts |

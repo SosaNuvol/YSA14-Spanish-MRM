@@ -234,7 +234,7 @@ foreach ($name in $sequence) {
 
 $check = Invoke-Query "SELECT CASE WHEN COL_LENGTH(N'YSA.BishopricMessages', N'BodyEn') IS NOT NULL THEN 1 ELSE 0 END AS HasTable;"
 if ($check.HasTable -eq 1) {
-    Write-Host '  [ok]   YSA.BishopricMessages.BodyEn exists. -ForegroundColor Green
+    Write-Host '  [ok]   YSA.BishopricMessages.BodyEn exists.' -ForegroundColor Green
 } else {
     Write-Host '  [FAIL] YSA.BishopricMessages.BodyEn is missing' -ForegroundColor Red
     $ok = $false
