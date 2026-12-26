@@ -49,6 +49,11 @@ public sealed class AppointmentDoc
     public string? ReasonDetail { get; set; }
     /// <summary>When the person said what the appointment is for on their link (ms), or empty. Read only.</summary>
     public long? ReasonAnswered { get; set; }
+    /// <summary>From the public page: true the person said the ward has their current address, false they wrote a new
+    /// one (<see cref="NewAddress"/>), empty not asked. Read only.</summary>
+    public bool? AddressCurrent { get; set; }
+    /// <summary>The new address the person wrote on the public page, for the secretaries to put in Miembros. Read only.</summary>
+    public AddressDoc? NewAddress { get; set; }
     /// <summary>The status the person was last told about (set by the page's "Avisar" button).</summary>
     public string? Notified { get; set; }
     /// <summary>Who receives the person: a counselor's key (<see cref="AppointmentHostDto.Key"/>), or empty for the bishop.</summary>
@@ -224,6 +229,15 @@ public sealed partial class AppointmentsFacade(IUnitOfWork uow, ICurrentUser use
                     Token = r.a.RequestToken?.ToString("N"),
                     ReasonDetail = r.a.ReasonDetail,
                     ReasonAnswered = r.a.ReasonAnsweredAt is { } ra ? ra.ToUnixTimeMilliseconds() : null,
+                    AddressCurrent = r.a.AddressCurrent,
+                    NewAddress = r.a.NewAddressStreet1 is null && r.a.NewAddressCity is null ? null : new AddressDoc
+                    {
+                        Street1 = r.a.NewAddressStreet1,
+                        Street2 = r.a.NewAddressStreet2,
+                        City = r.a.NewAddressCity,
+                        State = r.a.NewAddressState,
+                        PostalCode = r.a.NewAddressPostalCode,
+                    },
                     Notified = r.a.NotifiedStatus,
                     Host = r.HostKey?.ToString(),
                     Confirmed = r.a.ConfirmedAt is not null,

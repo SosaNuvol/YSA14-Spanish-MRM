@@ -52,6 +52,7 @@ label{display:block;font-weight:600;font-size:14px;margin:10px 0 4px}
 input,textarea,select{width:100%;font:16px Manrope,sans-serif;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;color:var(--ink)}
 textarea{min-height:80px;resize:vertical}
 .hint{font-size:13px;color:var(--mut);margin:4px 0 0}
+.req{font-weight:400;color:var(--mut);font-size:12.5px}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .pri{display:block;width:100%;background:var(--gold);color:var(--navy);border:0;border-radius:10px;padding:14px;font:800 17px Manrope,sans-serif;cursor:pointer;min-height:48px;margin-top:6px}
 .pri:disabled{opacity:.6;cursor:default}
@@ -87,7 +88,8 @@ const T={
   s1:'¿Para qué es la cita?',s2:'Escoge el día',s3:'Escoge la hora',s4:'Tus datos',
   full:'Lleno',noDays:'Por ahora no hay horarios libres. Vuelve a revisar en unos días o habla con la secretaría.',
   pickReason:'Escoge primero para qué es la cita.',pickDay:'Escoge un día.',noTimes:'Ese día ya no tiene horas libres para esta cita.',
-  min:'min',name:'Tu nombre',phone:'Teléfono',email:'Correo electrónico',channel:'¿Cómo te avisamos?',
+  min:'min',name:'Tu nombre',phone:'Teléfono',email:'Correo electrónico',req:'obligatorio',
+  addrQ:'¿Tenemos tu dirección actual?',addrSame:'Sí, no me he mudado',addrNew:'Me mudé o no estoy seguro',addrHint:'Escribe tu dirección actual. La secretaría la actualiza en los registros del barrio.',street1:'Calle y número',street2:'Apto / unidad (opcional)',city:'Ciudad',state:'Estado',postal:'Código postal',channel:'¿Cómo te avisamos?',
   ch:{whatsapp:'WhatsApp',sms:'Mensaje de texto',email:'Correo'},
   message:'¿Algo que la secretaría deba saber? (opcional)',messageHint:'No hace falta explicar el motivo: eso lo hablas con el obispo.',
   send:'Pedir la cita',sending:'Enviando…',
@@ -103,13 +105,14 @@ const T={
   rTitle:'¿Para qué es tu cita?',rHelp:'Así el obispado puede prepararse. Solo el obispado y la secretaría lo ven.',rPick:'— Escoge una opción —',
   rOther:'Cuéntanos para qué es',rOtherPh:'Por ejemplo: quiero hablar de mi llamamiento',rSave:'Enviar',rSaving:'Enviando…',
   rThanks:'¡Gracias! Ya sabemos para qué es tu cita.',rChange:'Cambiar',
-  e:{detail:'Cuéntanos para qué es la cita.',status:'Ya no se puede cambiar el motivo de esta cita.',name:'Escribe tu nombre.',phone:'Escribe un teléfono válido.',phoneWait:'Ya tienes solicitudes pendientes. La secretaría te va a contactar.',email:'Escribe un correo válido.',channel:'Escoge cómo te avisamos.',reason:'Escoge para qué es la cita.',time:'Esa hora ya no está libre. Escoge otra.',date:'Ese día no se puede pedir aquí.',busy:'Hay muchas solicitudes pendientes. Intenta en unos días.',many:'Demasiados intentos. Intenta más tarde.',net:'No se pudo conectar. Revisa tu internet e intenta otra vez.',generic:'Algo salió mal. Intenta otra vez.'},
+  e:{detail:'Cuéntanos para qué es la cita.',status:'Ya no se puede cambiar el motivo de esta cita.',name:'Escribe tu nombre.',phone:'Escribe un teléfono válido.',phoneWait:'Ya tienes solicitudes pendientes. La secretaría te va a contactar.',email:'Escribe un correo válido.',addr:'Dinos si tenemos tu dirección actual.','address.street1':'Escribe la calle y el número de tu dirección.','address.city':'Escribe la ciudad de tu dirección.',channel:'Escoge cómo te avisamos.',reason:'Escoge para qué es la cita.',time:'Esa hora ya no está libre. Escoge otra.',date:'Ese día no se puede pedir aquí.',busy:'Hay muchas solicitudes pendientes. Intenta en unos días.',many:'Demasiados intentos. Intenta más tarde.',net:'No se pudo conectar. Revisa tu internet e intenta otra vez.',generic:'Algo salió mal. Intenta otra vez.'},
   foot:'Barrio YSA 14 de Orem'},
  en:{title:'Appointment with the bishop',sub:'Orem YSA 14th Ward',loading:'Loading…',
   s1:'What is it for?',s2:'Pick a day',s3:'Pick a time',s4:'Your details',
   full:'Full',noDays:'There are no open times right now. Check again in a few days or talk to the secretaries.',
   pickReason:'First pick what the appointment is for.',pickDay:'Pick a day.',noTimes:'That day has no open time left for this appointment.',
-  min:'min',name:'Your name',phone:'Phone',email:'Email',channel:'How should we tell you?',
+  min:'min',name:'Your name',phone:'Phone',email:'Email',req:'required',
+  addrQ:'Do we have your current address?',addrSame:'Yes, I have not moved',addrNew:'I moved, or I am not sure',addrHint:'Write your current address. The secretaries update it in the ward's records.',street1:'Street and number',street2:'Apt / unit (optional)',city:'City',state:'State',postal:'Postal code',channel:'How should we tell you?',
   ch:{whatsapp:'WhatsApp',sms:'Text message',email:'Email'},
   message:'Anything the secretaries should know? (optional)',messageHint:'No need to explain why: you talk about that with the bishop.',
   send:'Ask for the appointment',sending:'Sending…',
@@ -125,7 +128,7 @@ const T={
   rTitle:'What is your appointment for?',rHelp:'So the bishopric can prepare. Only the bishopric and the secretaries see it.',rPick:'— Pick one —',
   rOther:'Tell us what it is for',rOtherPh:'For example: I want to talk about my calling',rSave:'Send',rSaving:'Sending…',
   rThanks:'Thank you! We know what your appointment is for.',rChange:'Change',
-  e:{detail:'Tell us what the appointment is for.',status:'The reason of this appointment can no longer be changed.',name:'Type your name.',phone:'Type a valid phone number.',phoneWait:'You already have requests waiting. The secretaries will contact you.',email:'Type a valid email.',channel:'Pick how we should tell you.',reason:'Pick what the appointment is for.',time:'That time is no longer open. Pick another.',date:'That day cannot be asked for here.',busy:'Many requests are waiting. Try again in a few days.',many:'Too many tries. Try again later.',net:'Could not connect. Check your internet and try again.',generic:'Something went wrong. Try again.'},
+  e:{detail:'Tell us what the appointment is for.',status:'The reason of this appointment can no longer be changed.',name:'Type your name.',phone:'Type a valid phone number.',phoneWait:'You already have requests waiting. The secretaries will contact you.',email:'Type a valid email.',addr:'Tell us whether we have your current address.','address.street1':'Type the street and number of your address.','address.city':'Type the city of your address.',channel:'Pick how we should tell you.',reason:'Pick what the appointment is for.',time:'That time is no longer open. Pick another.',date:'That day cannot be asked for here.',busy:'Many requests are waiting. Try again in a few days.',many:'Too many tries. Try again later.',net:'Could not connect. Check your internet and try again.',generic:'Something went wrong. Try again.'},
   foot:'Orem YSA 14th Ward'}
 };
 let lang='es';try{lang=localStorage.getItem('bp-lang')||'es'}catch(_){}
@@ -175,7 +178,7 @@ function errText(e){
 function mine(){try{return JSON.parse(localStorage.getItem('ysa14-citas')||'[]')}catch(_){return []}}
 function remember(token,date,time){try{const m=mine().filter(x=>x.t!==token);m.unshift({t:token,d:date,h:time});localStorage.setItem('ysa14-citas',JSON.stringify(m.slice(0,5)))}catch(_){}}
 
-const st={slots:null,reason:'',date:'',time:'',sending:false,err:'',form:{name:'',phone:'',email:'',channel:'whatsapp',message:''}};
+const st={slots:null,reason:'',date:'',time:'',sending:false,err:'',form:{name:'',phone:'',email:'',channel:'whatsapp',message:'',addr:'',a:{street1:'',street2:'',city:'',state:'UT',postalCode:''}}};
 
 function shell(){
  document.documentElement.lang=lang;
@@ -206,20 +209,33 @@ function rAsk(){
   <form id="f" novalidate>
   <label for="f-name">${esc(t('name'))}</label><input id="f-name" autocomplete="name" maxlength="120" value="${esc(f.name)}" required>
   <fieldset style="border:0;padding:0;margin:10px 0 0"><legend style="font-weight:600;font-size:14px;margin-bottom:6px">${esc(t('channel'))}</legend><div class="opts">${['whatsapp','sms','email'].map(c=>`<button type="button" class="opt" data-ch="${c}" aria-pressed="${c===f.channel}">${esc(t('ch')[c])}</button>`).join('')}</div></fieldset>
-  <label for="f-phone">${esc(t('phone'))}</label><input id="f-phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="40" value="${esc(f.phone)}">
-  <label for="f-email">${esc(t('email'))}</label><input id="f-email" type="email" autocomplete="email" maxlength="200" value="${esc(f.email)}">
+  <label for="f-phone">${esc(t('phone'))} <span class="req">(${esc(t('req'))})</span></label><input id="f-phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="40" value="${esc(f.phone)}" required>
+  <label for="f-email">${esc(t('email'))} <span class="req">(${esc(t('req'))})</span></label><input id="f-email" type="email" autocomplete="email" maxlength="200" value="${esc(f.email)}" required>
+  <fieldset style="border:0;padding:0;margin:10px 0 0"><legend style="font-weight:600;font-size:14px;margin-bottom:6px">${esc(t('addrQ'))} <span class="req">(${esc(t('req'))})</span></legend><div class="opts">${['same','new'].map(k=>`<button type="button" class="opt" data-addr="${k}" aria-pressed="${f.addr===k}">${esc(t(k==='same'?'addrSame':'addrNew'))}</button>`).join('')}</div></fieldset>
+  ${f.addr==='new'?`<p class="hint">${esc(t('addrHint'))}</p>
+  <label for="f-a-street1">${esc(t('street1'))}</label><input id="f-a-street1" autocomplete="address-line1" maxlength="150" value="${esc(f.a.street1)}" required>
+  <label for="f-a-street2">${esc(t('street2'))}</label><input id="f-a-street2" autocomplete="address-line2" maxlength="150" value="${esc(f.a.street2)}">
+  <label for="f-a-city">${esc(t('city'))}</label><input id="f-a-city" autocomplete="address-level2" maxlength="100" value="${esc(f.a.city)}" required>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><label for="f-a-state">${esc(t('state'))}</label><input id="f-a-state" autocomplete="address-level1" maxlength="100" value="${esc(f.a.state)}"></div><div><label for="f-a-postalCode">${esc(t('postal'))}</label><input id="f-a-postalCode" autocomplete="postal-code" inputmode="numeric" maxlength="20" value="${esc(f.a.postalCode)}"></div></div>`:''}
   <label for="f-msg">${esc(t('message'))}</label><textarea id="f-msg" maxlength="1000">${esc(f.message)}</textarea><p class="hint">${esc(t('messageHint'))}</p>
   <div class="hp" aria-hidden="true"><label for="f-web">Website</label><input id="f-web" tabindex="-1" autocomplete="off"></div>
   ${st.err?`<p class="err" role="alert">${esc(st.err)}</p>`:''}
   <button class="pri" type="submit" ${st.sending||!(r&&day&&st.time)?'disabled':''}>${esc(t(st.sending?'sending':'send'))}</button>
   <p class="hint" style="text-align:center">🔒 ${esc(t('privacy'))}</p></form></section>`;
- const keep=()=>{f.name=$('f-name').value;f.phone=$('f-phone').value;f.email=$('f-email').value;f.message=$('f-msg').value};
+ const keep=keepForm;
  $('f').oninput=keep;
  $('f').onsubmit=async e=>{
   e.preventDefault();keep();if(st.sending)return;
+  // Phone, email and the address question are required: say what is missing before sending.
+  const E=t('e'),miss=[];
+  if(!f.phone.trim())miss.push(E.phone);
+  if(!f.email.trim()||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email.trim()))miss.push(E.email);
+  if(!f.addr)miss.push(E.addr);
+  if(f.addr==='new'){if(!f.a.street1.trim())miss.push(E['address.street1']);if(!f.a.city.trim())miss.push(E['address.city'])}
+  if(miss.length){st.err=miss.join(' ');rAsk();const el=document.querySelector('.err');if(el)el.scrollIntoView({block:'center'});return}
   st.sending=true;st.err='';rAsk();
   try{
-   const res=await call('POST','',{name:f.name,phone:f.phone,email:f.email,channel:f.channel,reason:st.reason,date:st.date,time:st.time,message:f.message,website:$('f-web')?$('f-web').value:''});
+   const res=await call('POST','',{name:f.name,phone:f.phone,email:f.email,channel:f.channel,reason:st.reason,date:st.date,time:st.time,message:f.message,addressCurrent:f.addr==='same',address:f.addr==='new'?{street1:f.a.street1,street2:f.a.street2,city:f.a.city,state:f.a.state,postalCode:f.a.postalCode}:null,website:$('f-web')?$('f-web').value:''});
    remember(res.token,st.date,st.time);
    history.pushState(null,'','/cita?t='+encodeURIComponent(res.token));
    st.sending=false;await rStatus(res.token,true);return;
@@ -230,13 +246,18 @@ function rAsk(){
   }
  };
 }
+// Copies what is typed in the request form into st.form (before a re-render).
+function keepForm(){const f=st.form,v=id=>$(id)?$(id).value:null;
+ if(v('f-name')!==null)f.name=v('f-name');if(v('f-phone')!==null)f.phone=v('f-phone');if(v('f-email')!==null)f.email=v('f-email');if(v('f-msg')!==null)f.message=v('f-msg');
+ ['street1','street2','city','state','postalCode'].forEach(k=>{const x=v('f-a-'+k);if(x!==null)f.a[k]=x})}
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  if(b.dataset.lang){lang=b.dataset.lang;try{localStorage.setItem('bp-lang',lang)}catch(_){}render();return}
  if(b.dataset.reason!==undefined){st.reason=b.dataset.reason;st.err='';rAsk()}
  else if(b.dataset.date){st.date=b.dataset.date;st.time='';st.err='';rAsk();$('s-time').scrollIntoView({behavior:'smooth',block:'start'})}
  else if(b.dataset.time){st.time=b.dataset.time;st.err='';rAsk();$('s-form').scrollIntoView({behavior:'smooth',block:'start'})}
- else if(b.dataset.ch){st.form.channel=b.dataset.ch;['f-name','f-phone','f-email','f-msg'].forEach(id=>{const k={'f-name':'name','f-phone':'phone','f-email':'email','f-msg':'message'}[id];if($(id))st.form[k]=$(id).value});rAsk();$(b.dataset.ch==='email'?'f-email':'f-phone').focus()}
+ else if(b.dataset.addr){keepForm();st.form.addr=b.dataset.addr;st.err='';rAsk();if(b.dataset.addr==='new'&&$('f-a-street1'))$('f-a-street1').focus()}
+ else if(b.dataset.ch){keepForm();st.form.channel=b.dataset.ch;rAsk();$(b.dataset.ch==='email'?'f-email':'f-phone').focus()}
 });
 
 /* ---------- the private status link ---------- */

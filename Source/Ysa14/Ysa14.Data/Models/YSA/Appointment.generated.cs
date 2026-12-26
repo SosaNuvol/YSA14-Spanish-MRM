@@ -102,6 +102,24 @@ public partial class Appointment : HistoricalEntity
 	[Column("ReasonAnsweredAt", TypeName="datetimeoffset")]
 	public virtual DateTimeOffset? ReasonAnsweredAt { get; set; }
 
+	[Column("AddressCurrent", TypeName="bit")]
+	public virtual bool? AddressCurrent { get; set; }
+
+	[Column("NewAddressStreet1", TypeName="nvarchar")]
+	public virtual string? NewAddressStreet1 { get; set; }
+
+	[Column("NewAddressStreet2", TypeName="nvarchar")]
+	public virtual string? NewAddressStreet2 { get; set; }
+
+	[Column("NewAddressCity", TypeName="nvarchar")]
+	public virtual string? NewAddressCity { get; set; }
+
+	[Column("NewAddressState", TypeName="nvarchar")]
+	public virtual string? NewAddressState { get; set; }
+
+	[Column("NewAddressPostalCode", TypeName="nvarchar")]
+	public virtual string? NewAddressPostalCode { get; set; }
+
 	#endregion Columns
 
 	#region Foreign Keys
