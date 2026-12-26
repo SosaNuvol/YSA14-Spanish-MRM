@@ -243,6 +243,9 @@
     get mentorship() {
       return !!(me && me.mentorship);
     },
+    get memberPhotos() {
+      return !!(me && me.memberPhotos);
+    },
     get apiRole() {
       return (me && me.apiRole) || '';
     },
