@@ -4,7 +4,9 @@
   "version": "1.0.0",
   "description": "Bishopric tool for the Orem YSA 14th Ward: agendas, callings, missionaries, converts and ward directory.",
   "scripts": {
+    "check": "node scripts/check-pages.mjs",
     "dev": "wrangler dev",
+    "predeploy": "npm run check",
     "deploy": "wrangler deploy"
   },
   "devDependencies": {
