@@ -22,6 +22,13 @@ public sealed class MemberDoc
     public string? BirthDate { get; set; }
     /// <summary>Home address. Admins only.</summary>
     public AddressDoc? Address { get; set; }
+    /// <summary>
+    /// The member keeps it private: only the bishopric and the secretaries see it (and set these). For anyone else the
+    /// field is left out and the flag says why; saving keeps the stored value.
+    /// </summary>
+    public bool? PhonePrivate { get; set; }
+    public bool? EmailPrivate { get; set; }
+    public bool? AddressPrivate { get; set; }
     public long? Updated { get; set; }
 }
 

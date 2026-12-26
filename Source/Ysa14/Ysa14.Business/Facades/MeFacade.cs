@@ -55,6 +55,6 @@ public sealed class MeFacade(IUnitOfWork uow, ICurrentUser user, IWhatsAppSender
                 mentorship = await uow.AppUsers.Query().AnyAsync(u => u.Email == user.Email && u.IsActive && u.CanSeeMentorship, cancellationToken);
             return envelope.Succeed(new MeDto(user.Email, user.Role, user.CanReadNotes, user.AppointmentHost, user.SeesOnlyOwnAppointments, mentorship,
                 // Citas sends reminders straight from the ward's number when WhatsApp is set up on the API.
-                WhatsApp: whatsApp.Enabled && user.CanSeeAppointments, MemberPhotos: user.CanManageMemberPhotos));
+                WhatsApp: whatsApp.Enabled && user.CanSeeAppointments, MemberPhotos: user.CanManageMemberPhotos, PrivateContact: user.CanSeePrivateContact));
         });
 }

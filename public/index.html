@@ -194,7 +194,7 @@ pgReady:'Marcar listo para revisión',pgApprove:'Aprobar',pgReopen:'Reabrir',pgB
  addMember:'+ Miembro',allM:'Todos',noCall:'Sin llamamiento',withCall:'Con llamamiento',addCurrent:'+ Llamamiento actual',releaseBtn:'Relevar',relPending:'Relevo en proceso',
  since:'desde',empty:'Nada aquí todavía.',loading:'Cargando…',offline:'No se pudo conectar con los datos todavía. Lo que ves puede no estar al día.',
  nodb:'No se pudo verificar tu acceso. Vuelve a iniciar sesión.',saved:'Guardado',err:'No se pudo guardar',readonly:'Solo lectura',
- monthsAgo:'meses desde el bautismo',yearOn:'1 año',photoNA:'Solo el obispado y los secretarios suben las fotos de los miembros.',apPhotoChange:'Cambiar foto',apPhotoHelp:'Se guarda en Miembros al momento.',apPhotoSaved:'Foto guardada en Miembros',adQ:'Dirección:',adSaid:'dijo que no ha cambiado.',adNone:'no tenemos dirección en Miembros',adNew:'Dirección nueva que escribió la persona',adOld:'En Miembros',adApply:'Actualizar en Miembros',adDone:'Ya está en Miembros',adPick:'Escoge al miembro en Persona para guardarla en Miembros.',adSaved:'Dirección guardada en Miembros',count:'miembros',
+ monthsAgo:'meses desde el bautismo',yearOn:'1 año',photoNA:'Solo el obispado y los secretarios suben las fotos de los miembros.',pvMine:'Mi privacidad',pvBox:'Privado',pvHidden:'Privado',pvHiddenAddr:'La persona mantiene su dirección privada: solo la ven el obispado y los secretarios.',pvHelp:'Lo que marques no lo verán los demás miembros en la app (ni los líderes). El obispado y los secretarios sí lo ven, para poder contactarte.',pvPhone:'Mantener mi teléfono privado',pvEmail:'Mantener mi correo privado',pvAddr:'Mantener mi dirección privada',pvNotFound:'No encontramos tu registro de miembro con el correo con el que entraste. Pide a los secretarios que lo marquen por ti.',pvSaved:'Privacidad guardada',pvClose:'Cerrar',apPhotoChange:'Cambiar foto',apPhotoHelp:'Se guarda en Miembros al momento.',apPhotoSaved:'Foto guardada en Miembros',adQ:'Dirección:',adSaid:'dijo que no ha cambiado.',adNone:'no tenemos dirección en Miembros',adNew:'Dirección nueva que escribió la persona',adOld:'En Miembros',adApply:'Actualizar en Miembros',adDone:'Ya está en Miembros',adPick:'Escoge al miembro en Persona para guardarla en Miembros.',adSaved:'Dirección guardada en Miembros',count:'miembros',
  bishItems:['Pensamiento espiritual','Revisión de asignaciones','Llamamientos y relevos','Reunión sacramental: discursantes, oraciones y música','Miembros que necesitan atención','Entrevistas y recomendaciones','Obra misional y del templo','Calendario y actividades','Otros asuntos'],
  councilItems:['Pensamiento espiritual','Revisión de asignaciones anteriores','Necesidades de miembros y ministración','Amigos y nuevos conversos','Futuros misioneros','Templo e historia familiar','Actividades y calendario','Informes de las organizaciones','Nuevas asignaciones'],
  orgs:{bishopric:'Obispado',clerks:'Secretarios',eq:'Cuórum de élderes',rs:'Sociedad de Socorro',ss:'Escuela Dominical',mission:'Obra misional',temple:'Templo e historia familiar',activities:'Actividades',music:'Música',other:'Otros'},
@@ -233,7 +233,7 @@ pgReady:'Mark ready for review',pgApprove:'Approve',pgReopen:'Reopen',pgBackDraf
  addMember:'+ Member',allM:'Everyone',noCall:'No calling',withCall:'Has a calling',addCurrent:'+ Current calling',releaseBtn:'Release',relPending:'Release in progress',
  since:'since',empty:'Nothing here yet.',loading:'Loading…',offline:'Could not reach the data yet. What you see may be out of date.',
  nodb:'Could not verify your access. Please sign in again.',saved:'Saved',err:'Could not save',readonly:'Read only',
- monthsAgo:'months since baptism',yearOn:'1 year',photoNA:'Only the bishopric and the clerks upload members\' photos.',apPhotoChange:'Change photo',apPhotoHelp:'Saved to Members right away.',apPhotoSaved:'Photo saved to Members',adQ:'Address:',adSaid:'said it has not changed.',adNone:'no address in Members',adNew:'New address the person wrote',adOld:'In Members',adApply:'Update in Members',adDone:'Already in Members',adPick:'Pick the member in Persona to save it in Members.',adSaved:'Address saved to Members',count:'members',
+ monthsAgo:'months since baptism',yearOn:'1 year',photoNA:'Only the bishopric and the clerks upload members\' photos.',pvMine:'My privacy',pvBox:'Private',pvHidden:'Private',pvHiddenAddr:'This person keeps their address private: only the bishopric and the clerks see it.',pvHelp:'What you check is not shown to other members in the app (nor to leaders). The bishopric and the clerks still see it, so they can reach you.',pvPhone:'Keep my phone private',pvEmail:'Keep my email private',pvAddr:'Keep my address private',pvNotFound:'We could not find your member record with the email you signed in with. Ask the clerks to set it for you.',pvSaved:'Privacy saved',pvClose:'Close',apPhotoChange:'Change photo',apPhotoHelp:'Saved to Members right away.',apPhotoSaved:'Photo saved to Members',adQ:'Address:',adSaid:'said it has not changed.',adNone:'no address in Members',adNew:'New address the person wrote',adOld:'In Members',adApply:'Update in Members',adDone:'Already in Members',adPick:'Pick the member in Persona to save it in Members.',adSaved:'Address saved to Members',count:'members',
  bishItems:['Spiritual thought','Review of assignments','Callings and releases','Sacrament meeting: speakers, prayers and music','Members needing attention','Interviews and recommends','Missionary and temple work','Calendar and activities','Other business'],
  councilItems:['Spiritual thought','Review of prior assignments','Member needs and ministering','Friends and new converts','Future missionaries','Temple and family history','Activities and calendar','Organization reports','New assignments'],
  orgs:{bishopric:'Bishopric',clerks:'Clerks',eq:'Elders quorum',rs:'Relief Society',ss:'Sunday School',mission:'Missionary work',temple:'Temple and family history',activities:'Activities',music:'Music',other:'Other'},
@@ -255,6 +255,8 @@ const EXT=window.ysaViews||{};
 let canCall=true;
 // Members' photos: only the bishopric and the secretaries put them on, change or remove them (the API refuses anyone else).
 let canPhotos=true;
+// Members' private phone, email and address: only the bishopric and the secretaries see and set them (the API decides).
+let canPriv=true;
 // The sacrament meeting program (Programa): SuperAdmin, Admin and Leader see and edit it; only a SuperAdmin approves.
 let canProgram=true,canApprove=false;
 let lang='es';try{lang=localStorage.getItem('bp-lang')||'es'}catch(e){}
@@ -449,7 +451,7 @@ function cardDlg(b,id,preset){
 function rDir(){
  const srch=(q.dir||'').toLowerCase();
  const act=S.callings.filter(c=>c.kind!=='release'&&c.done&&!c.released).filter(c=>!srch||(posName(c)+' '+(c.nodeCode?nPathText(c.nodeCode):'')+' '+c.name+' '+mFull(mById(c.memberId))).toLowerCase().includes(srch));
- $('view').innerHTML=`<div class="bar"><h2>${esc(t('directory'))}</h2><input type="search" id="srch" placeholder="${esc(t('search'))}" value="${esc(q.dir||'')}">${canWrite&&canCall?`<button class="pri" data-act="addcur">${esc(t('addCurrent'))}</button>`:''}</div>
+ $('view').innerHTML=`<div class="bar"><h2>${esc(t('directory'))}</h2><input type="search" id="srch" placeholder="${esc(t('search'))}" value="${esc(q.dir||'')}"><button data-act="myprivacy">🔒 ${esc(t('pvMine'))}</button>${canWrite&&canCall?`<button class="pri" data-act="addcur">${esc(t('addCurrent'))}</button>`:''}</div>
  ${act.length?dirByPath(act):`<div class="empty">${esc(t('empty'))}</div>`}`;
  const s=$('srch');s.oninput=()=>{q.dir=s.value;const p=s.selectionStart;rDir();const n=$('srch');n.focus();n.setSelectionRange(p,p)};
 }
@@ -1006,25 +1008,40 @@ function rMembers(){
  const s=$('srch');s.oninput=()=>{q.mem=s.value;const p=s.selectionStart;rMembers();const n=$('srch');n.focus();n.setSelectionRange(p,p)};
  $('filt').onchange=e=>{filt=e.target.value;rMembers()};
 }
+// "Mi privacidad": anyone signed in keeps their own phone, email or address from other members (their member record,
+// found by the email they sign in with). The bishopric and the secretaries still see it.
+async function privacyDlg(){
+ let p=null;try{const pv=await claude.use('privacy');p=pv&&await pv.get()}catch(_){p=null}
+ const box=(k,l)=>`<label style="display:flex;gap:10px;align-items:center;cursor:pointer;margin:8px 0"><input type="checkbox" id="pv-${k}" ${p&&p[k]?'checked':''} style="width:auto;margin:0"> ${esc(t(l))}</label>`;
+ $('dlg').innerHTML=`<h3>🔒 ${esc(t('pvMine'))}</h3>${!p?`<p>${esc(t('err'))}</p>`:!p.found?`<p>${esc(t('pvNotFound'))}</p>`:`<p class="small">${esc(t('pvHelp'))}</p>${p.name?`<p><b>${esc(p.name)}</b></p>`:''}
+ ${box('phonePrivate','pvPhone')}${box('emailPrivate','pvEmail')}${box('addressPrivate','pvAddr')}`}
+ <div class="row"><span class="sp"></span><button data-act="close">${esc(t(p&&p.found?'cancel':'pvClose'))}</button>${p&&p.found?`<button class="pri" id="pv-save">${esc(t('save'))}</button>`:''}</div>`;
+ openDlg();
+ if($('pv-save'))$('pv-save').onclick=async()=>{try{const pv=await claude.use('privacy');await pv.save({phonePrivate:$('pv-phonePrivate').checked,emailPrivate:$('pv-emailPrivate').checked,addressPrivate:$('pv-addressPrivate').checked});closeDlg();toast(t('pvSaved'))}catch(_){toast(t('err'))}};
+}
 function memDlg(id){
  const m=id?{...mById(id)}:{id:uid('members'),given:'',surname:''};
  if(!m.id)return;
  const ro=canWrite?'':'disabled';
- const f=(k,l,type)=>`<label class="f">${esc(t(l))}<input ${ro} id="m-${k}" ${type?`type="${type}"`:''} value="${esc(m[k])}"></label>`;
+ // A phone or email the member keeps private: the bishopric and the secretaries see it and the 🔒 box; a Leader sees "Privado".
+ const pk={phone:'phonePrivate',email:'emailPrivate'};
+ const f=(k,l,type)=>pk[k]&&m[pk[k]]&&!canPriv?`<label class="f">${esc(t(l))}<input disabled id="m-${k}" data-priv="1" value="" placeholder="🔒 ${esc(t('pvHidden'))}"></label>`
+  :`<label class="f">${esc(t(l))}${pk[k]&&canPriv?`<span class="small" style="float:right;font-weight:400"><label style="display:inline-flex;gap:4px;align-items:center;cursor:pointer"><input type="checkbox" ${ro} id="m-pv-${k}" ${m[pk[k]]?'checked':''} style="width:auto;margin:0"> 🔒 ${esc(t('pvBox'))}</label></span>`:''}<input ${ro} id="m-${k}" ${type?`type="${type}"`:''} value="${esc(m[k])}"></label>`;
+ const adHidden=m.addressPrivate&&!canPriv;
  const cs=activeCallings(m.id);
  $('dlg').innerHTML=`<h3>${esc(mFull(m)||t('member'))}</h3>
  <div style="display:flex;gap:14px;align-items:center;margin-bottom:12px"><span id="m-av">${avatar(m,'xl')}</span><div style="display:grid;gap:6px">${canWrite&&canPhotos&&assets?`<label class="f"><span>${esc(t('uploadPhoto'))}</span><input type="file" id="m-file" accept="image/*"></label>${m.photo?`<button class="sm ghost" id="m-rm">${esc(t('removePhoto'))}</button>`:''}`:`<span class="small mut">${esc(t('photoNA'))}</span>`}</div></div>
  ${cs.length?`<div class="small" style="margin-bottom:10px"><b>${esc(t('callings'))}:</b> ${esc(cs.map(posName).join(', '))}</div>`:''}
  <div style="display:grid;gap:10px"><div class="f2" style="margin:0">${f('given','given')}${f('surname','surname')}${f('pref','pref')}${f('phone','phone','tel')}${f('email','email','email')}${f('age','age','number')}</div>
  <div class="f2" style="margin:0">${f('birthDate','birth','date')}<label class="f">${esc(t('sxField'))}<select ${ro} id="m-gender"><option value="">—</option>${['M','F'].map(v=>`<option value="${v}"${mSex(m)===v?' selected':''}>${esc(t(v==='F'?'sxF':'sxM'))}</option>`).join('')}</select></label></div>
- <h4 class="sec">${esc(t('addr'))}</h4><div class="f2" style="margin:0">${['street1','street2','city','state','postalCode','country'].map(k=>`<label class="f">${esc(t(k==='postalCode'?'postal':k))}<input ${ro} id="m-a-${k}" value="${esc((m.address||{})[k])}"></label>`).join('')}</div>
+ <h4 class="sec">${esc(t('addr'))}${canPriv?` <label class="small" style="display:inline-flex;gap:4px;align-items:center;cursor:pointer;font-weight:400;margin-left:8px"><input type="checkbox" ${ro} id="m-pv-addr" ${m.addressPrivate?'checked':''} style="width:auto;margin:0"> 🔒 ${esc(t('pvBox'))}</label>`:''}</h4>${adHidden?`<div class="small mut">🔒 ${esc(t('pvHiddenAddr'))}</div>`:`<div class="f2" style="margin:0">${['street1','street2','city','state','postalCode','country'].map(k=>`<label class="f">${esc(t(k==='postalCode'?'postal':k))}<input ${ro} id="m-a-${k}" value="${esc((m.address||{})[k])}"></label>`).join('')}</div>`}
  <label class="f">${esc(t('notes'))}<textarea ${ro} id="m-notes" rows="3">${esc(m.notes)}</textarea></label>
  ${id?`<h4 class="sec">${esc(t('tkMemHist'))}</h4>${talksOf(m.id).length?`<div class="small">${talksOf(m.id).map(x=>`<div>${esc(fmtD(x.date))} · ${esc(tkLabel(x))} · ${esc(t('tkStatuses')[x.status]||x.status)}${x.topic?' · '+esc(x.topic):''}</div>`).join('')}</div>`:`<div class="small mut">${esc(t('tkNoneYet'))}</div>`}`:''}</div>
  <div class="row">${id&&canNotes?`<button data-act="ntgo" data-id="${esc(m.id)}">🔒 ${esc(t('ntTitle'))}</button>`:''}${id&&canWrite?`<button class="danger" id="m-del">${esc(t('del'))}</button>`:''}<span class="sp"></span><button data-act="close">${esc(t('cancel'))}</button>${canWrite?`<button class="pri" id="m-save">${esc(t('save'))}</button>`:''}</div>`;
  openDlg();
  if($('m-file'))$('m-file').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const blob=await shrink(file);const r=await assets.upload(blob);const old=m.photo;m.photo=r.id;$('m-av').innerHTML=avatar(m,'xl');if(old)try{await assets.delete(old)}catch(_){}}catch(err){toast(t('err'))}};
  if($('m-rm'))$('m-rm').onclick=async()=>{const old=m.photo;delete m.photo;$('m-av').innerHTML=avatar(m,'xl');if(old)try{await assets.delete(old)}catch(_){}};
- if($('m-save'))$('m-save').onclick=()=>{['given','surname','pref','phone','email'].forEach(k=>m[k]=$('m-'+k).value.trim());const a=parseInt($('m-age').value,10);m.age=isNaN(a)?'':a;m.notes=$('m-notes').value;const gx=$('m-gender').value;if(gx!==mSex(m))m.gender=gx;const bd=$('m-birthDate').value;if(bd)m.birthDate=bd;else delete m.birthDate;const ad={};['street1','street2','city','state','postalCode','country'].forEach(k=>{const v=$('m-a-'+k).value.trim();if(v)ad[k]=v});if(Object.keys(ad).length)m.address=ad;else delete m.address;
+ if($('m-save'))$('m-save').onclick=()=>{['given','surname','pref','phone','email'].forEach(k=>{if(!$('m-'+k).dataset.priv)m[k]=$('m-'+k).value.trim()});if(canPriv){m.phonePrivate=$('m-pv-phone').checked;m.emailPrivate=$('m-pv-email').checked;m.addressPrivate=$('m-pv-addr').checked}const a=parseInt($('m-age').value,10);m.age=isNaN(a)?'':a;m.notes=$('m-notes').value;const gx=$('m-gender').value;if(gx!==mSex(m))m.gender=gx;const bd=$('m-birthDate').value;if(bd)m.birthDate=bd;else delete m.birthDate;if(!adHidden){const ad={};['street1','street2','city','state','postalCode','country'].forEach(k=>{const v=$('m-a-'+k).value.trim();if(v)ad[k]=v});if(Object.keys(ad).length)m.address=ad;else delete m.address}
   const i=S.members.findIndex(x=>x.id===m.id);if(i>=0)S.members[i]=m;else S.members.push(m);put('members/'+m.id,strip(m));closeDlg();render()};
  if($('m-del'))$('m-del').onclick=e=>{if(e.target.dataset.sure){S.members=S.members.filter(x=>x.id!==m.id);drop('members/'+m.id);closeDlg();render()}else{e.target.dataset.sure=1;e.target.textContent=t('sure')}};
 }
@@ -1835,6 +1852,7 @@ document.addEventListener('click',e=>{
  else if(a==='rel'){const o=S.callings.find(x=>x.id===id);if(!o)return;o.relPending=true;put('callings/'+o.id,strip(o));const r={id:uid('callings'),kind:'release',stage:'proposed',linked:o.id,memberId:o.memberId,name:o.name,position:o.position,org:o.org,nodeCode:o.nodeCode,updated:Date.now()};S.callings.push(r);put('callings/'+r.id,strip(r));toast(t('saved'));render()}
  else if(a==='newmem')memDlg();
  else if(a==='editmem')memDlg(id);
+ else if(a==='myprivacy')privacyDlg();
  else if(a.startsWith('nt'))ntAct(a,el);
  else if(a==='wa'){bdMarkSent(id,el.dataset.y);setTimeout(()=>{if(view==='birthdays')rBirthdays()},300)}
  else if(a==='bdreset'){try{localStorage.removeItem('bp-bday-msg')}catch(_){}rBirthdays()}
@@ -1882,7 +1900,7 @@ async function boot(){
  let u0=null;try{u0=await claude.use('user')}catch(_){}
  if(u0&&u0.role==='none'&&EXT.noaccess){VIEWS=['noaccess'];canWrite=false;route();setStatus('');return}
  if(u0&&u0.leader){VIEWS=VIEWS.filter(v=>v!=='callings');canCall=false;route()}
- if(u0)canPhotos=!!u0.memberPhotos;
+ if(u0){canPhotos=!!u0.memberPhotos;canPriv=!!u0.privateContact}
  // The bishop's appointments (Citas): SuperAdmin and Admin only, not Leaders.
  // A counselor who receives appointments sees the tab too, with only their own (apOwn).
  if(u0){canAppts=!!u0.appointments;apOwn=!!u0.ownAppointments;if(!canAppts){VIEWS=VIEWS.filter(v=>v!=='appts');route()}}

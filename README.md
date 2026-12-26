@@ -43,6 +43,14 @@ Browser ──► /  and static files: public welcome page and link preview (no 
 
 The API filters the data before it is sent, so hiding it in the page is not what keeps it private.
 
+### Private phone, email and address
+
+A member can keep their phone, email or address private (migration `20261226_1800_AlterYSA_MembersPrivacy`: `YSA.Members.PhonePrivate`, `EmailPrivate`, `AddressPrivate`). Then only the bishopric (SuperAdmin) and the clerks and secretaries (Admin) see it (`Roles.PrivateContactReaders`, `ICurrentUser.CanSeePrivateContact`): the ward directory (`vwDirectory`) leaves it out for Members, Leaders get the member without it (and a 🔒 *Privado* in its place), and in the mentorship program only the bishopric and the person see it.
+
+- **The member** sets it in **Directorio → 🔒 Mi privacidad** (`GET/PUT /api/my-privacy`), on the member record(s) whose email is the one they sign in with. Without one, the page says to ask the secretaries.
+- **The secretaries and the bishopric** see and change the 🔒 *Privado* boxes next to the phone, the email and the address in the member's dialog in Miembros.
+- A Leader saving a member keeps the hidden values as they are, and can not lift the privacy.
+
 ### Ward calendar
 
 The **Calendario** tab (`public/calendar.js`, API `/api/calendar`, table `YSA.CalendarEvents`, proxy `YSCE`, `CalendarFacade`) is the ward's activities calendar, in a month view and a list view (the default on phones).

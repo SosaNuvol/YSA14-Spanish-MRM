@@ -27,6 +27,28 @@ public interface IMembersFacade
 
     /// <summary>Deactivate a member (admins only).</summary>
     Task<DSMEnvelope<bool>> DeleteAsync(string id, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The signed-in person's own privacy: the member record(s) with their sign-in email. Anyone on the list (Members
+    /// included) may read and change their own; nobody else's.
+    /// </summary>
+    Task<DSMEnvelope<MyPrivacyDoc>> GetMyPrivacyAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Keep the signed-in person's own phone, email or address private (or not).</summary>
+    Task<DSMEnvelope<MyPrivacyDoc>> SaveMyPrivacyAsync(MyPrivacyDoc doc, CancellationToken cancellationToken = default);
+}
+
+/// <summary>
+/// A member's own privacy. <see cref="Found"/> is false when no member record has the person's sign-in email (then the
+/// secretaries set it for them).
+/// </summary>
+public sealed class MyPrivacyDoc
+{
+    public bool Found { get; set; }
+    public string? Name { get; set; }
+    public bool PhonePrivate { get; set; }
+    public bool EmailPrivate { get; set; }
+    public bool AddressPrivate { get; set; }
 }
 
 /// <inheritdoc />
@@ -75,9 +97,15 @@ public sealed class MembersFacade(IUnitOfWork uow, ICurrentUser user) : IMembers
                     State = m.AddressState,
                     PostalCode = m.AddressPostalCode,
                     Country = m.AddressCountry,
+                    PhonePrivate = m.PhonePrivate,
+                    EmailPrivate = m.EmailPrivate,
+                    AddressPrivate = m.AddressPrivate,
                     Updated = m.ModifiedDate.ToUnixTimeMilliseconds(),
                 })
                 .ToListAsync(cancellationToken);
+
+            // What a member keeps private goes only to the bishopric and the secretaries; Leaders get the flag instead.
+            var all = user.CanSeePrivateContact;
 
             // Birth date and address are only ever sent to admins (this branch).
             return envelope.Succeed(rows.Select(m => new MemberDoc
@@ -88,12 +116,15 @@ public sealed class MembersFacade(IUnitOfWork uow, ICurrentUser user) : IMembers
                 Pref = m.Pref,
                 Gender = m.Gender,
                 Age = m.BirthDate is { } b ? AgeOn(b, DateTime.Today) : m.Age,
-                Phone = m.Phone,
-                Email = m.Email,
+                Phone = m.PhonePrivate && !all ? null : m.Phone,
+                Email = m.EmailPrivate && !all ? null : m.Email,
                 Notes = m.Notes,
                 Photo = m.Photo,
                 BirthDate = FacadeKit.Day(m.BirthDate),
-                Address = m.Street1 is null && m.Street2 is null && m.City is null && m.State is null && m.PostalCode is null && m.Country is null
+                PhonePrivate = m.PhonePrivate ? true : null,
+                EmailPrivate = m.EmailPrivate ? true : null,
+                AddressPrivate = m.AddressPrivate ? true : null,
+                Address = m.AddressPrivate && !all ? null : m.Street1 is null && m.Street2 is null && m.City is null && m.State is null && m.PostalCode is null && m.Country is null
                     ? null
                     : new AddressDoc { Street1 = m.Street1, Street2 = m.Street2, City = m.City, State = m.State, PostalCode = m.PostalCode, Country = m.Country },
                 Updated = m.Updated,
@@ -150,27 +181,85 @@ public sealed class MembersFacade(IUnitOfWork uow, ICurrentUser user) : IMembers
             if (member.PhotoId != photoId && !user.CanManageMemberPhotos)
                 return envelope.Forbidden();
 
+            // Someone who does not see what the member keeps private (a Leader) got it left out, so the stored value stays;
+            // only the bishopric and the secretaries change the privacy itself.
+            var all = user.CanSeePrivateContact;
             member.GivenNames = given!;
             member.Surnames = surname!;
             member.PreferredName = pref;
             member.Gender = gender;
             member.BirthDate = birthDate;
             member.Age = birthDate is { } born ? (byte)AgeOn(born, DateTime.Today) : doc.Age is null ? null : (byte)doc.Age.Value;
-            member.AddressStreet1 = street1;
-            member.AddressStreet2 = street2;
-            member.AddressCity = city;
-            member.AddressState = state;
-            member.AddressPostalCode = postal;
-            member.AddressCountry = country;
-            member.Phone = phone;
-            member.PhoneE164 = Phones.ToE164(phone);
-            member.Email = email;
+            if (all || !member.AddressPrivate)
+            {
+                member.AddressStreet1 = street1;
+                member.AddressStreet2 = street2;
+                member.AddressCity = city;
+                member.AddressState = state;
+                member.AddressPostalCode = postal;
+                member.AddressCountry = country;
+            }
+            if (all)
+            {
+                if (doc.PhonePrivate is { } pp) member.PhonePrivate = pp;
+                if (doc.EmailPrivate is { } ep) member.EmailPrivate = ep;
+                if (doc.AddressPrivate is { } ap) member.AddressPrivate = ap;
+            }
+            if (all || !member.PhonePrivate)
+            {
+                member.Phone = phone;
+                member.PhoneE164 = Phones.ToE164(phone);
+            }
+            if (all || !member.EmailPrivate) member.Email = email;
             member.Notes = notes;
             member.PhotoId = photoId;
 
             await uow.SaveChangesAsync(cancellationToken);
             return envelope.Succeed(new SavedDto(member.Proxy, member.ModifiedDate.ToUnixTimeMilliseconds()));
         });
+
+    public Task<DSMEnvelope<MyPrivacyDoc>> GetMyPrivacyAsync(CancellationToken cancellationToken = default) =>
+        FacadeKit.Run<MyPrivacyDoc>(nameof(MembersFacade), async envelope =>
+        {
+            var mine = await MineAsync(cancellationToken);
+            return envelope.Succeed(Privacy(mine));
+        });
+
+    public Task<DSMEnvelope<MyPrivacyDoc>> SaveMyPrivacyAsync(MyPrivacyDoc doc, CancellationToken cancellationToken = default) =>
+        FacadeKit.Run<MyPrivacyDoc>(nameof(MembersFacade), async envelope =>
+        {
+            var mine = await MineAsync(cancellationToken, tracking: true);
+            if (mine.Count == 0) return envelope.NotFound("Member");
+            foreach (var m in mine)
+            {
+                m.PhonePrivate = doc.PhonePrivate;
+                m.EmailPrivate = doc.EmailPrivate;
+                m.AddressPrivate = doc.AddressPrivate;
+            }
+            await uow.SaveChangesAsync(cancellationToken);
+            return envelope.Succeed(Privacy(mine));
+        });
+
+    /// <summary>The active member records whose email is the signed-in (verified) email; none for someone not on the list.</summary>
+    private async Task<List<Member>> MineAsync(CancellationToken cancellationToken, bool tracking = false)
+    {
+        var email = MemberNotesFacade.NormalizeEmail(user.Email);
+        if (email is null || user.Role == Roles.None) return [];
+        return await uow.Members.Query(asNoTracking: !tracking)
+            .Where(m => m.IsActive && m.Email != null && m.Email.Trim().ToLower() == email)
+            .ToListAsync(cancellationToken);
+    }
+
+    private static MyPrivacyDoc Privacy(List<Member> mine) => mine.Count == 0
+        ? new MyPrivacyDoc { Found = false }
+        : new MyPrivacyDoc
+        {
+            Found = true,
+            Name = $"{(string.IsNullOrWhiteSpace(mine[0].PreferredName) ? mine[0].GivenNames : mine[0].PreferredName)} {mine[0].Surnames}".Trim(),
+            PhonePrivate = mine.Any(m => m.PhonePrivate),
+            EmailPrivate = mine.Any(m => m.EmailPrivate),
+            AddressPrivate = mine.Any(m => m.AddressPrivate),
+        };
 
     /// <summary>Whole years from <paramref name="born"/> to <paramref name="today"/>.</summary>
     public static int AgeOn(DateTime born, DateTime today)

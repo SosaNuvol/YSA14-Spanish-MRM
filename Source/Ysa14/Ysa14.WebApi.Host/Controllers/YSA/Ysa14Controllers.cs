@@ -49,6 +49,23 @@ public class MembersController(IMembersFacade facade, ILogger<MembersController>
         RespondAsync(nameof(MembersController), () => facade.DeleteAsync(id, ct));
 }
 
+/// <summary>
+/// The signed-in person's own privacy: keep their phone, email or address from other members (only the bishopric and
+/// the secretaries see it then). Matched by the verified sign-in email on their member record.
+/// </summary>
+[Authorize(Policy = Policies.SignedIn)]
+[Route("api/my-privacy")]
+public class MyPrivacyController(IMembersFacade facade, ILogger<MyPrivacyController> logger) : BaseApiController(logger)
+{
+    [HttpGet]
+    public Task<IActionResult> Get(CancellationToken ct) =>
+        RespondAsync(nameof(MyPrivacyController), () => facade.GetMyPrivacyAsync(ct));
+
+    [HttpPut]
+    public Task<IActionResult> Save([FromBody] MyPrivacyDoc body, CancellationToken ct) =>
+        RespondAsync(nameof(MyPrivacyController), () => facade.SaveMyPrivacyAsync(body, ct));
+}
+
 /// <summary>The callings board, and (for Members and Leaders) the current callings of the ward directory. Changes: SuperAdmin and Admin only.</summary>
 [Authorize(Policy = Policies.SignedIn)]
 [Route("api/callings")]

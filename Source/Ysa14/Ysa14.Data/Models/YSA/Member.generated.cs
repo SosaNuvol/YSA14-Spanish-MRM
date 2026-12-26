@@ -75,6 +75,15 @@ public partial class Member : HistoricalEntity
 	[Column("Notes", TypeName="nvarchar")]
 	public virtual string? Notes { get; set; }
 
+	[Column("PhonePrivate", TypeName="bit")]
+	public virtual bool PhonePrivate { get; set; }
+
+	[Column("EmailPrivate", TypeName="bit")]
+	public virtual bool EmailPrivate { get; set; }
+
+	[Column("AddressPrivate", TypeName="bit")]
+	public virtual bool AddressPrivate { get; set; }
+
 	[Column("BirthDate", TypeName="date")]
 	public virtual DateTime? BirthDate { get; set; }
 

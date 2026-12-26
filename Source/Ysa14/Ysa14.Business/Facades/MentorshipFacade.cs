@@ -314,8 +314,9 @@ public sealed class MentorshipFacade(IUnitOfWork uow, ICurrentUser user, IMemory
                     Kind = x.p.Kind,
                     MemberId = scope.All ? x.Member?.Proxy : null,
                     Name = NameOf(x.p, x.Member),
-                    Email = x.p.Email,
-                    Phone = x.p.Phone ?? x.Member?.Phone,
+                    // A member who keeps their phone or email private: only the bishopric (and the person) see it.
+                    Email = Hidden(scope, x.p, x.Member?.EmailPrivate) ? null : x.p.Email,
+                    Phone = Hidden(scope, x.p, x.Member?.PhonePrivate) ? null : x.p.Phone ?? x.Member?.Phone,
                     Gender = x.p.Gender,
                     MentorId = x.p.MentorId is { } mid ? proxyOf.GetValueOrDefault(mid) : null,
                     ManagerId = x.p.ManagerId is { } gid ? proxyOf.GetValueOrDefault(gid) : null,
@@ -379,6 +380,10 @@ public sealed class MentorshipFacade(IUnitOfWork uow, ICurrentUser user, IMemory
                 }).ToList();
             return envelope.Succeed(view);
         });
+
+    /// <summary>A member's phone or email they keep private: hidden from everyone in the program but the bishopric and themselves.</summary>
+    private static bool Hidden(Scope scope, MentorshipPerson p, bool? isPrivate) =>
+        isPrivate == true && !scope.Manage && scope.Me?.MentorshipPersonID != p.MentorshipPersonID;
 
     private static bool SeesReminders(Scope scope, MentorshipPerson p) => scope.All || scope.Me?.MentorshipPersonID == p.MentorshipPersonID;
 
