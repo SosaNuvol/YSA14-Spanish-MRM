@@ -24,6 +24,7 @@ public static partial class ProxyIds
     public const string MentorshipGoal = "YSMG";
     public const string MentorshipCheckIn = "YSMK";
     public const string MentorshipPost = "YSMS";
+    public const string MentorshipPlan = "YSMI";
     public const string BishopricMessage = "YSBM";
     public const string SyncRun = "YSSR";
 

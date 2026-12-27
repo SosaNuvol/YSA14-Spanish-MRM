@@ -117,6 +117,11 @@ public partial class Ysa14DbContext
         public virtual DbSet<MentorshipPost> MentorshipPosts { get; set; }
 
         /// <summary>
+        /// Gets or sets the MentorshipPlans DbSet.
+        /// </summary>
+        public virtual DbSet<MentorshipPlan> MentorshipPlans { get; set; }
+
+        /// <summary>
         /// Gets or sets the Members DbSet.
         /// </summary>
         public virtual DbSet<Member> Members { get; set; }

@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using NVL9.DSM.Core;
@@ -41,6 +42,8 @@ public sealed class MentorshipPersonDoc
     public string? Stage { get; set; }
     /// <summary>Answer only: the member's photo (YSA.Photos proxy) for the bishopric's view.</summary>
     public string? PhotoId { get; set; }
+    /// <summary>Answer only, for a PM whose ministering plan the person asking sees: when it was last saved (ms), 0 when there is none yet.</summary>
+    public long? PlanUpdated { get; set; }
     /// <summary>
     /// Weekly WhatsApp reminder of their active goals: true when they agreed. Saving: null leaves it as it is. Only the
     /// bishopric, the mission leader and the person themselves get it.
@@ -118,6 +121,47 @@ public sealed class MentorshipPostDoc
     public bool CanEdit { get; set; }
 }
 
+/// <summary>How a potential missionary is doing on one item of their ministering plan.</summary>
+public sealed class MentorshipPlanItemDoc
+{
+    /// <summary>good, working or help; empty when not looked at yet.</summary>
+    public string? Status { get; set; }
+    public string? Note { get; set; }
+}
+
+/// <summary>
+/// A potential missionary's individual ministering plan (Plan de Ministración Individual), GET and PUT
+/// /api/mentorship/plans/{personId}. Their mentor, their manager and the bishopric see and change it; the mission leader
+/// reads it without the private items (emotional health and illnesses); the PM does not see it.
+/// </summary>
+public sealed class MentorshipPlanDoc
+{
+    /// <summary>The PM (YSMP).</summary>
+    public string PersonId { get; set; } = "";
+    public string? Ward { get; set; }
+    public string? Stake { get; set; }
+    /// <summary>"yyyy-MM-dd" when each step was done, or null: visited and invited, parents/youth interviewed, ministering
+    /// brothers assigned, invited to the missionary brigade, enrolled in mission and temple prep.</summary>
+    public string? VisitedOn { get; set; }
+    public string? InterviewedOn { get; set; }
+    public string? MinistersOn { get; set; }
+    public string? BrigadeOn { get; set; }
+    public string? PrepClassOn { get; set; }
+    /// <summary>By item (see <see cref="MentorshipFacade.PlanItems"/>). Saving replaces them all.</summary>
+    public Dictionary<string, MentorshipPlanItemDoc> Progress { get; set; } = [];
+    public string? BiggestChallenge { get; set; }
+    public string? OtherChallenges { get; set; }
+    public string? MinisteringPlan { get; set; }
+    public string? FamilyGoals { get; set; }
+    /// <summary>Answer only: who saved it last, and when (ms). Null when there is no plan yet.</summary>
+    public string? UpdatedBy { get; set; }
+    public long? Updated { get; set; }
+    /// <summary>Answer only: may the person asking change it.</summary>
+    public bool CanEdit { get; set; }
+    /// <summary>Answer only: false when the private items were left out.</summary>
+    public bool Private { get; set; }
+}
+
 /// <summary>Who is asking, in the program.</summary>
 /// <param name="Role">bishopric (manages the program), leader (the mission leader: reads everything), mentor, pm, manager, or none.</param>
 /// <param name="PersonId">Their own YSA.MentorshipPeople id, when they are in the program.</param>
@@ -170,6 +214,10 @@ public interface IMentorshipFacade
     Task<DSMEnvelope<MentorshipPersonDoc>> SetMyRemindersAsync(MentorshipMyRemindersDoc doc, CancellationToken cancellationToken = default);
     /// <summary>Send a person's reminder now, to check it reaches them (bishopric). Answers sent, no-phone, no-goals, off or failed: ...</summary>
     Task<DSMEnvelope<string>> RemindNowAsync(string id, CancellationToken cancellationToken = default);
+    /// <summary>A PM's ministering plan (an empty one when none was saved yet).</summary>
+    Task<DSMEnvelope<MentorshipPlanDoc>> GetPlanAsync(string personId, CancellationToken cancellationToken = default);
+    /// <summary>Save a PM's ministering plan (their mentor, their manager or the bishopric).</summary>
+    Task<DSMEnvelope<MentorshipPlanDoc>> SavePlanAsync(string personId, MentorshipPlanDoc doc, CancellationToken cancellationToken = default);
 }
 
 /// <inheritdoc />
@@ -183,6 +231,21 @@ public sealed class MentorshipFacade(IUnitOfWork uow, ICurrentUser user, IMemory
     public static readonly string[] GoalStatuses = ["active", "done", "dropped"];
     public static readonly string[] PostKinds = ["thought", "scripture", "video", "picture"];
     public const int PostLimit = 200;
+
+    /// <summary>The ministering plan's progress items, by area, as on the paper form. Worthiness is left out: the form
+    /// leaves it to bishops and stake presidents.</summary>
+    public static readonly (string Area, string[] Items)[] PlanAreas =
+    [
+        ("spiritual", ["testimony", "scriptures", "recommend", "blessing"]),
+        ("financial", ["work", "sacrifice"]),
+        ("emotional", ["emotional", "anxiety"]),
+        ("social", ["social", "media", "studies", "friends"]),
+        ("physical", ["illness", "habits"]),
+    ];
+    public static readonly string[] PlanItems = PlanAreas.SelectMany(a => a.Items).ToArray();
+    /// <summary>Emotional health and illnesses: only the PM's mentor, their manager and the bishopric see these.</summary>
+    public static readonly string[] PrivatePlanItems = ["emotional", "anxiety", "illness"];
+    public static readonly string[] PlanStatuses = ["good", "working", "help"];
 
     /// <summary>What the person asking may see and do. Ids are YSA.MentorshipPeople keys.</summary>
     private sealed class Scope
@@ -207,6 +270,10 @@ public sealed class MentorshipFacade(IUnitOfWork uow, ICurrentUser user, IMemory
         public bool EditsGoalsOf(int id) => Manage || GoalEditors.Contains(id);
         public bool SeesGroup(int id) => All || Groups.Contains(id);
         public bool PostsTo(int id) => Manage || PostGroups.Contains(id);
+        /// <summary>A PM's ministering plan: their mentor, their manager and the bishopric (who change it) and the mission leader.</summary>
+        public bool SeesPlanOf(int id) => EditsGoalsOf(id) || Role == "leader";
+        /// <summary>The plan's private items (emotional health, illnesses): not the mission leader.</summary>
+        public bool SeesPrivatePlanOf(int id) => EditsGoalsOf(id);
     }
 
     private static DSMEnvelope<T> NotAllowed<T>(DSMEnvelope<T> envelope, string message) =>
@@ -305,6 +372,8 @@ public sealed class MentorshipFacade(IUnitOfWork uow, ICurrentUser user, IMemory
                 .Select(p => new { p, p.Member, PhotoProxy = p.Member != null && p.Member.Photo != null ? p.Member.Photo.Proxy : null })
                 .ToListAsync(cancellationToken);
             var proxyOf = people.ToDictionary(x => x.p.MentorshipPersonID, x => x.p.Proxy);
+            var plans = await uow.MentorshipPlans.Query().Where(p => p.IsActive)
+                .Select(p => new { p.PersonId, p.ModifiedDate }).ToDictionaryAsync(p => p.PersonId, p => p.ModifiedDate, cancellationToken);
             var stages = await uow.MissionaryCandidates.Query().Where(c => c.IsActive)
                 .Select(c => new { c.MissionaryCandidateID, c.Stage }).ToDictionaryAsync(c => c.MissionaryCandidateID, c => c.Stage, cancellationToken);
             view.People = people.Where(x => scope.SeesPerson(x.p.MentorshipPersonID))
@@ -324,6 +393,9 @@ public sealed class MentorshipFacade(IUnitOfWork uow, ICurrentUser user, IMemory
                     Notes = scope.All ? x.p.Notes : null,
                     Stage = scope.All && x.p.MissionaryCandidateId is { } cid ? stages.GetValueOrDefault(cid) : null,
                     PhotoId = scope.All ? x.PhotoProxy : null,
+                    PlanUpdated = x.p.Kind == Pm && scope.SeesPlanOf(x.p.MentorshipPersonID)
+                        ? plans.TryGetValue(x.p.MentorshipPersonID, out var planAt) ? FacadeKit.Ms(planAt) : 0
+                        : null,
                     WhatsApp = SeesReminders(scope, x.p) ? x.p.WhatsAppReminders : null,
                     LastReminderAt = SeesReminders(scope, x.p) && x.p.LastReminderAt is { } at ? FacadeKit.Ms(at) : null,
                     LastReminderResult = SeesReminders(scope, x.p) ? x.p.LastReminderResult : null,
@@ -585,6 +657,120 @@ public sealed class MentorshipFacade(IUnitOfWork uow, ICurrentUser user, IMemory
             var result = await reminders.SendAsync(row, cancellationToken);
             await uow.SaveChangesAsync(cancellationToken);
             return envelope.Succeed(result);
+        });
+
+    /// <summary>The plan's progress from its JSON, keeping only known items and statuses (and the private items only when asked).</summary>
+    public static Dictionary<string, MentorshipPlanItemDoc> ReadProgress(string? json, bool withPrivate)
+    {
+        var result = new Dictionary<string, MentorshipPlanItemDoc>();
+        if (string.IsNullOrWhiteSpace(json)) return result;
+        Dictionary<string, MentorshipPlanItemDoc>? stored;
+        try { stored = JsonSerializer.Deserialize<Dictionary<string, MentorshipPlanItemDoc>>(json, JsonOptions); }
+        catch (JsonException) { return result; }
+        foreach (var (key, item) in stored ?? [])
+        {
+            if (item is null || !PlanItems.Contains(key) || (!withPrivate && PrivatePlanItems.Contains(key))) continue;
+            result[key] = new MentorshipPlanItemDoc { Status = item.Status, Note = item.Note };
+        }
+        return result;
+    }
+
+    private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, PropertyNameCaseInsensitive = true };
+
+    private async Task<(MentorshipPerson? Pm, Scope Scope)> PlanOwnerAsync(string personId, CancellationToken ct)
+    {
+        var scope = await ScopeAsync(ct);
+        var pm = await uow.MentorshipPeople.Query().FirstOrDefaultAsync(p => p.Proxy == personId && p.IsActive && p.Kind == Pm, ct);
+        return (pm is null || !scope.SeesPlanOf(pm.MentorshipPersonID) ? null : pm, scope);
+    }
+
+    private static MentorshipPlanDoc PlanDoc(string personId, MentorshipPlan? row, bool canEdit, bool withPrivate) => new()
+    {
+        PersonId = personId,
+        Ward = row?.Ward,
+        Stake = row?.Stake,
+        VisitedOn = FacadeKit.Day(row?.VisitedOn),
+        InterviewedOn = FacadeKit.Day(row?.InterviewedOn),
+        MinistersOn = FacadeKit.Day(row?.MinistersOn),
+        BrigadeOn = FacadeKit.Day(row?.BrigadeOn),
+        PrepClassOn = FacadeKit.Day(row?.PrepClassOn),
+        Progress = ReadProgress(row?.Progress, withPrivate),
+        BiggestChallenge = row?.BiggestChallenge,
+        OtherChallenges = row?.OtherChallenges,
+        MinisteringPlan = row?.MinisteringPlan,
+        FamilyGoals = row?.FamilyGoals,
+        UpdatedBy = row?.UpdatedBy,
+        Updated = row is null ? null : FacadeKit.Ms(row.ModifiedDate),
+        CanEdit = canEdit,
+        Private = withPrivate,
+    };
+
+    public Task<DSMEnvelope<MentorshipPlanDoc>> GetPlanAsync(string personId, CancellationToken cancellationToken = default) =>
+        FacadeKit.Run<MentorshipPlanDoc>(nameof(MentorshipFacade), async envelope =>
+        {
+            var (pm, scope) = await PlanOwnerAsync(personId, cancellationToken);
+            if (pm is null) return envelope.NotFound("Plan");
+            var row = await uow.MentorshipPlans.Query().FirstOrDefaultAsync(p => p.IsActive && p.PersonId == pm.MentorshipPersonID, cancellationToken);
+            return envelope.Succeed(PlanDoc(pm.Proxy, row, scope.EditsGoalsOf(pm.MentorshipPersonID), scope.SeesPrivatePlanOf(pm.MentorshipPersonID)));
+        });
+
+    public Task<DSMEnvelope<MentorshipPlanDoc>> SavePlanAsync(string personId, MentorshipPlanDoc doc, CancellationToken cancellationToken = default) =>
+        FacadeKit.Run<MentorshipPlanDoc>(nameof(MentorshipFacade), async envelope =>
+        {
+            var (pm, scope) = await PlanOwnerAsync(personId, cancellationToken);
+            if (pm is null) return envelope.NotFound("Plan");
+            if (!scope.EditsGoalsOf(pm.MentorshipPersonID))
+                return NotAllowed(envelope, "Only their mentor, their manager or the bishopric change this plan.");
+
+            var errors = new ValidationErrorCollector();
+            string? Long(string? value, string field, int max) => errors.Text(value?.Replace("\r\n", "\n"), field, max);
+            var ward = errors.Text(doc.Ward, "ward", 100);
+            var stake = errors.Text(doc.Stake, "stake", 100);
+            var visited = errors.Date(doc.VisitedOn, "visitedOn");
+            var interviewed = errors.Date(doc.InterviewedOn, "interviewedOn");
+            var ministers = errors.Date(doc.MinistersOn, "ministersOn");
+            var brigade = errors.Date(doc.BrigadeOn, "brigadeOn");
+            var prep = errors.Date(doc.PrepClassOn, "prepClassOn");
+            var progress = new SortedDictionary<string, MentorshipPlanItemDoc>(StringComparer.Ordinal);
+            foreach (var (key, item) in doc.Progress ?? [])
+            {
+                if (!PlanItems.Contains(key)) { errors.AddError("progress", $"\"{key}\" is not an item of the plan."); continue; }
+                if (item is null) continue;
+                var status = string.IsNullOrWhiteSpace(item.Status) ? null : errors.OneOf(item.Status, "progress." + key, "", PlanStatuses);
+                var note = Long(item.Note, "progress." + key, 500);
+                if (status is null && note is null) continue;
+                progress[key] = new MentorshipPlanItemDoc { Status = status, Note = note };
+            }
+            var biggest = Long(doc.BiggestChallenge, "biggestChallenge", 2000);
+            var other = Long(doc.OtherChallenges, "otherChallenges", 2000);
+            var plan = Long(doc.MinisteringPlan, "ministeringPlan", 4000);
+            var goals = Long(doc.FamilyGoals, "familyGoals", 2000);
+            if (errors.HasErrors()) return envelope.Invalid(errors);
+
+            var row = await uow.MentorshipPlans.Query(asNoTracking: false)
+                .FirstOrDefaultAsync(p => p.IsActive && p.PersonId == pm.MentorshipPersonID, cancellationToken);
+            if (row is null)
+            {
+                var proxy = ProxyIds.New(ProxyIds.MentorshipPlan);
+                row = new MentorshipPlan { Proxy = proxy, PartKey = ProxyIds.PartKeyOf(proxy), PersonId = pm.MentorshipPersonID };
+                await uow.MentorshipPlans.AddAsync(row, cancellationToken);
+            }
+            row.Ward = ward;
+            row.Stake = stake;
+            row.VisitedOn = visited;
+            row.InterviewedOn = interviewed;
+            row.MinistersOn = ministers;
+            row.BrigadeOn = brigade;
+            row.PrepClassOn = prep;
+            row.Progress = progress.Count == 0 ? null : JsonSerializer.Serialize(progress, JsonOptions);
+            row.BiggestChallenge = biggest;
+            row.OtherChallenges = other;
+            row.MinisteringPlan = plan;
+            row.FamilyGoals = goals;
+            var name = await MyNameAsync(scope, cancellationToken);
+            row.UpdatedBy = name.Length > 200 ? name[..200] : name;
+            await uow.SaveChangesAsync(cancellationToken);
+            return envelope.Succeed(PlanDoc(pm.Proxy, row, true, true));
         });
 
     public Task<DSMEnvelope<bool>> RemovePersonAsync(string id, CancellationToken cancellationToken = default) =>

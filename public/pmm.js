@@ -31,6 +31,8 @@
       myGoals: 'Mis metas',
       groupOf: 'Grupo de',
       addGoal: '+ Meta',
+      plan: 'Plan de ministración',
+      planNew: 'Plan de ministración (sin llenar)',
       noGoals: 'Sin metas todavía.',
       cats: { scripture: 'Escrituras', pmg: 'Predicad Mi Evangelio', prayer: 'Oración', temple: 'Templo', church: 'Iglesia y llamamientos', health: 'Salud y ejercicio', papers: 'Papeles misionales', service: 'Servicio', other: 'Otra' },
       statuses: { active: 'En curso', done: 'Cumplida', dropped: 'Dejada' },
@@ -116,6 +118,8 @@
       myGoals: 'My goals',
       groupOf: 'Group of',
       addGoal: '+ Goal',
+      plan: 'Ministering plan',
+      planNew: 'Ministering plan (not filled in)',
       noGoals: 'No goals yet.',
       cats: { scripture: 'Scriptures', pmg: 'Preach My Gospel', prayer: 'Prayer', temple: 'Temple', church: 'Church and callings', health: 'Health and exercise', papers: 'Mission papers', service: 'Service', other: 'Other' },
       statuses: { active: 'In progress', done: 'Done', dropped: 'Dropped' },
@@ -341,7 +345,11 @@ ${show.map((c) => `<div class="ck"><span class="mut">${esc(fmtDay(c.date))} · $
   function ownerSection(p, heading) {
     const t = k();
     const gs = data.goals.filter((g) => g.personId === p.id);
-    return `<div class="who"><h3>${sx(p.gender)}${esc(heading || p.name)}</h3><span class="tag">${esc(t.kinds[p.kind])}</span><span style="flex:1"></span>${
+    // A PM's ministering plan: the API sends planUpdated only to who may see it (their mentor, manager, the bishopric, the mission leader).
+    const plan = p.kind === 'pm' && p.planUpdated != null && window.ysaMinisteringPlan
+      ? `<button class="sm" data-a="plan" data-person="${esc(p.id)}">${esc(p.planUpdated ? t.plan : t.planNew)}</button> `
+      : '';
+    return `<div class="who"><h3>${sx(p.gender)}${esc(heading || p.name)}</h3><span class="tag">${esc(t.kinds[p.kind])}</span><span style="flex:1"></span>${plan}${
       editsGoalsOf(p) ? `<button class="sm pri" data-a="newGoal" data-person="${esc(p.id)}">${esc(t.addGoal)}</button>` : ''
     }</div>${gs.length ? gs.map(goalCard).join('') : `<div class="mut small">${esc(t.noGoals)}</div>`}`;
   }
@@ -704,6 +712,10 @@ ${d.photoId ? `<img class="pic" alt="" src="${esc(d.photoPreview || '/api/mentor
     if (a === 'filter') {
       groupFilter = b.dataset.v;
       return render();
+    }
+    if (a === 'plan') {
+      const p = person(b.dataset.person);
+      return window.ysaMinisteringPlan.open({ personId: b.dataset.person, name: p ? p.name : '', lang, toast, onSaved: load });
     }
     if (a === 'newGoal') return openDialog({ type: 'goal', isNew: true, id: uid('YSMG'), personId: b.dataset.person, category: 'scripture', status: 'active' });
     if (a === 'editGoal') {

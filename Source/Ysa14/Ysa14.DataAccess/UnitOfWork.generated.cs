@@ -47,6 +47,7 @@ public partial class UnitOfWork : IUnitOfWork
     private IMentorshipGoalRepository? _mentorshipGoals;
     private IMentorshipCheckInRepository? _mentorshipCheckIns;
     private IMentorshipPostRepository? _mentorshipPosts;
+    private IMentorshipPlanRepository? _mentorshipPlans;
     private IMemberRepository? _members;
     private IMemberNoteRepository? _memberNotes;
     private IMissionaryCandidateRepository? _missionaryCandidates;
@@ -119,6 +120,9 @@ public partial class UnitOfWork : IUnitOfWork
 
     /// <inheritdoc />
     public IMentorshipPostRepository MentorshipPosts => _mentorshipPosts ??= new MentorshipPostRepository(_context);
+
+    /// <inheritdoc />
+    public IMentorshipPlanRepository MentorshipPlans => _mentorshipPlans ??= new MentorshipPlanRepository(_context);
 
     /// <inheritdoc />
     public IMemberRepository Members => _members ??= new MemberRepository(_context);

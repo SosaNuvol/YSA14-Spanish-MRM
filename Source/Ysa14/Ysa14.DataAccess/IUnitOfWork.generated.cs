@@ -116,6 +116,11 @@ public partial interface IUnitOfWork : IDisposable
     IMentorshipPostRepository MentorshipPosts { get; }
 
     /// <summary>
+    /// Gets the MentorshipPlan repository.
+    /// </summary>
+    IMentorshipPlanRepository MentorshipPlans { get; }
+
+    /// <summary>
     /// Gets the Member repository.
     /// </summary>
     IMemberRepository Members { get; }
