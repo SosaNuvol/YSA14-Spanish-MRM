@@ -229,6 +229,37 @@ public class ApiTests(ApiFixture api) : IClassFixture<ApiFixture>
     }
 
     [DbFact]
+    public async Task Callings_UnresponsiveFlag_AndHistory()
+    {
+        // 20261227_1700_AddYSA_CallingHistory: the flag stays in its column; each change is recorded with who made it.
+        var admin = api.ClientFor(api.AdminEmail);
+        var id = api.NewProxy(ProxyIds.Calling);
+        object Doc(string stage, bool? flag) => new { name = "Sin Contestar", position = "Secretario", org = "clerks", kind = "call", stage, unresponsive = flag };
+        (await admin.PutAsJsonAsync($"/api/callings/{id}", Doc("approved", false))).EnsureSuccessStatusCode();
+        (await admin.PutAsJsonAsync($"/api/callings/{id}", Doc("extended", true))).EnsureSuccessStatusCode();
+
+        var c = (await Data(await admin.GetAsync("/api/callings"))).AsArray().Single(x => (string?)x!["id"] == id)!;
+        Assert.True((bool)c["unresponsive"]!);
+        Assert.NotNull((string?)c["unresponsiveAt"]);
+
+        // A page that sends no flag keeps it.
+        (await admin.PutAsJsonAsync($"/api/callings/{id}", Doc("extended", null))).EnsureSuccessStatusCode();
+        c = (await Data(await admin.GetAsync("/api/callings"))).AsArray().Single(x => (string?)x!["id"] == id)!;
+        Assert.True((bool)c["unresponsive"]!);
+
+        var h = await Data(await admin.GetAsync($"/api/callings/{id}/history"));
+        var events = h["events"]!.AsArray();
+        Assert.Equal(new[] { "created", "stage", "flagged" }, events.Select(e => (string)e!["action"]!).ToArray());
+        Assert.Equal("approved", (string?)events[1]!["from"]);
+        Assert.Equal("extended", (string?)events[1]!["to"]);
+        Assert.All(events, e => Assert.False(string.IsNullOrEmpty((string?)e!["by"])));
+
+        // Members (and Leaders) do not see the callings board's history.
+        Assert.Equal(HttpStatusCode.Forbidden, (await api.ClientFor(api.MemberEmail).GetAsync($"/api/callings/{id}/history")).StatusCode);
+        (await admin.DeleteAsync($"/api/callings/{id}")).EnsureSuccessStatusCode();
+    }
+
+    [DbFact]
     public async Task Agenda_ChildrenFollowEachSave()
     {
         var admin = api.ClientFor(api.AdminEmail);

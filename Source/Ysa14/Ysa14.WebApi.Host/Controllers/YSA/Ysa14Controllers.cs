@@ -96,6 +96,12 @@ public class CallingsController(ICallingsFacade facade, ILogger<CallingsControll
     [HttpDelete("{id}")]
     public Task<IActionResult> Delete(string id, CancellationToken ct) =>
         RespondAsync(nameof(CallingsController), () => facade.DeleteAsync(id, ct));
+
+    /// <summary>What happened to the card and who did it, oldest first.</summary>
+    [Authorize(Policy = Policies.CallingsAdmin)]
+    [HttpGet("{id}/history")]
+    public Task<IActionResult> History(string id, CancellationToken ct) =>
+        RespondAsync(nameof(CallingsController), () => facade.HistoryAsync(id, ct));
 }
 
 /// <summary>

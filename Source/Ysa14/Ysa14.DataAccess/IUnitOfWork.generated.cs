@@ -121,6 +121,11 @@ public partial interface IUnitOfWork : IDisposable
     IMentorshipPlanRepository MentorshipPlans { get; }
 
     /// <summary>
+    /// Gets the CallingHistory repository.
+    /// </summary>
+    ICallingHistoryRepository CallingHistory { get; }
+
+    /// <summary>
     /// Gets the Member repository.
     /// </summary>
     IMemberRepository Members { get; }

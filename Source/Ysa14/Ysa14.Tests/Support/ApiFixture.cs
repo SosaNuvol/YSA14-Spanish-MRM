@@ -194,6 +194,8 @@ public class ApiFixture : WebApplicationFactory<Program>
                 DELETE x FROM YSA.AgendaActions x JOIN YSA.Agendas a ON a.AgendaID = x.AgendaId WHERE a.Proxy IN (SELECT Proxy FROM @p);
                 DELETE FROM YSA.Agendas WHERE Proxy IN (SELECT Proxy FROM @p);
                 UPDATE YSA.Callings SET LinkedCallingId = NULL WHERE Proxy IN (SELECT Proxy FROM @p);
+                IF OBJECT_ID(N'YSA.CallingHistory', N'U') IS NOT NULL
+                    DELETE h FROM YSA.CallingHistory h JOIN YSA.Callings c ON c.CallingID = h.CallingId WHERE c.Proxy IN (SELECT Proxy FROM @p);
                 DELETE FROM YSA.Callings WHERE Proxy IN (SELECT Proxy FROM @p);
                 DELETE FROM YSA.Talks WHERE Proxy IN (SELECT Proxy FROM @p)
                     OR MemberId IN (SELECT MemberID FROM YSA.Members WHERE Proxy IN (SELECT Proxy FROM @p))
@@ -237,6 +239,9 @@ public class ApiFixture : WebApplicationFactory<Program>
                 DELETE FROM YSA.AppUsers WHERE Email IN (@admin, @member, @super, @managed, @bishop);
                 DECLARE @n TABLE (Code varchar(40) PRIMARY KEY);
                 INSERT INTO @n SELECT value FROM OPENJSON(@nodes);
+                IF OBJECT_ID(N'YSA.CallingHistory', N'U') IS NOT NULL
+                    DELETE h FROM YSA.CallingHistory h JOIN YSA.Callings c ON c.CallingID = h.CallingId
+                    WHERE c.CallingNodeId IN (SELECT CallingNodeID FROM YSA.CallingNodes WHERE Code IN (SELECT Code FROM @n));
                 DELETE FROM YSA.Callings WHERE CallingNodeId IN (SELECT CallingNodeID FROM YSA.CallingNodes WHERE Code IN (SELECT Code FROM @n));
                 -- Appointment reasons and day changes made by this test class (codes from NewNodeCode, dates in 2099).
                 DELETE FROM YSA.Appointments WHERE AppointmentReasonId IN (SELECT AppointmentReasonID FROM YSA.AppointmentReasons WHERE Code IN (SELECT Code FROM @n));

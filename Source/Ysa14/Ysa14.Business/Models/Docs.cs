@@ -97,8 +97,25 @@ public sealed class CallingDoc
     /// <summary>For a release: the calling proxy being released.</summary>
     public string? Linked { get; set; }
     public string? Notes { get; set; }
+    /// <summary>Marked "Sin respuesta" on the card (we can not reach them, or no answer). Null keeps what it was.</summary>
+    public bool? Unresponsive { get; set; }
+    /// <summary>When it was marked (the server sets it).</summary>
+    public string? UnresponsiveAt { get; set; }
     public long? Updated { get; set; }
 }
+
+/// <summary>One event in a calling card's history (YSA.CallingHistory).</summary>
+/// <param name="At">When, in Unix milliseconds.</param>
+/// <param name="Action">created, stage, flagged, unflagged, completed, released, reopened or deleted.</param>
+/// <param name="From">The stage before (for stage).</param>
+/// <param name="To">The stage after (for created and stage).</param>
+/// <param name="By">Who did it: their name on the access list, else their email. Null when it was not recorded.</param>
+/// <param name="Recorded">False for the creation of a card from before the history was kept, taken from the card itself.</param>
+public sealed record CallingHistoryDto(long At, string Action, string? From, string? To, string? By, bool Recorded = true);
+
+/// <summary>A calling card's history, oldest first.</summary>
+/// <param name="Since">The day history started to be kept (yyyy-MM-dd): changes before it were not recorded.</param>
+public sealed record CallingHistoryList(List<CallingHistoryDto> Events, string Since);
 
 /// <summary>A future missionary (YSA.MissionaryCandidates).</summary>
 public sealed class MissionaryDoc

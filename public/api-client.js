@@ -5,6 +5,7 @@
 //   assets  photos (POST /api/photos, DELETE /api/photos/{id}); admins only. A member's photo: bishopric and secretaries only (user.memberPhotos)
 //   catalog   the calling catalog tree (GET /api/catalog for everyone; PUT /api/catalog/{code} admins)
 //   sync    the sync history (GET /api/sync-runs, GET/PUT /api/sync-runs/{id}); SuperAdmin and Admin only
+//   callingHistory  a calling card's history (GET /api/callings/{id}/history); SuperAdmin and Admin only
 //   speakers  talk and prayer suggestions (GET /api/talks/suggestions); admins only
 //   appts   the bishop's hours and appointment reasons (GET/PUT /api/appointment-schedule, /api/appointment-reasons); SuperAdmin and Admin only
 //   goals   the signed-in person's own goals, which the bishop shares with their email (GET /api/my-goals); anyone signed in.
@@ -350,6 +351,11 @@
     record: (id, run) => call('PUT', '/api/sync-runs/' + encodeURIComponent(id), JSON.stringify(run)),
   };
 
+  // A calling card's history (SuperAdmin and Admin): {events: [{at (ms), action, from, to, by, recorded}], since}.
+  const callingHistory = {
+    get: async (id) => (await call('GET', '/api/callings/' + encodeURIComponent(id) + '/history')) || { events: [], since: '' },
+  };
+
   // The bishop's hours and the reasons for an appointment (the appointments themselves are the 'appointments' collection).
   const appts = {
     // [{code, nameEs, nameEn, sort, minutes, active}], inactive ones too.
@@ -432,6 +438,7 @@
       if (name === 'access') return me.superAdmin ? access : null;
       if (name === 'catalog') return catalog;
       if (name === 'sync') return me.role === 'admin' && !me.leader ? sync : null;
+      if (name === 'callingHistory') return me.role === 'admin' && !me.leader ? callingHistory : null;
       if (name === 'goals') return goals;
       if (name === 'privacy') return privacy;
       if (name === 'addresses') return me.role === 'admin' && me.privateContact ? addresses : null;
