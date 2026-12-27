@@ -92,6 +92,10 @@ member has none). Only the bishopric and the secretaries see it:
   has not changed (`cita-same`). API: `POST /api/members/{id}/address-confirmed` `{how}` and
   `POST /api/members/{id}/lcr-updated`.
 
+### Callings board: Sin respuesta (Unresponsive)
+
+The **Llamamientos** board moves a calling through Propuesto, Aprobado (por extender), Extendido, Aceptado, Sostenido and Apartado. Beside them, with a dashed border, is **Sin respuesta** (*Unresponsive*, stage `noreply`, migration `20261227_1600_AlterYSA_CallingsNoReply`): people the bishopric can not reach or who do not answer. A card in **Aprobado** or **Extendido** has a **Sin respuesta** button; a card can also be dragged there or set in its dialog. In Sin respuesta, **←** takes it back to Aprobado, por extender. It is not a step: the arrows never move a card into it and it has no Completar. On an agenda, a callings item's "Del tablero" lists these people under their own heading when there are any.
+
 ### Sync with LCR (callings) and the sync history
 
 **Llamamientos → Sincronizar con LCR** (`public/lcr-sync.js`, view `#lcrsync`, SuperAdmin and Admin only, like the callings board) keeps the app's current callings in step with LCR (Leader and Clerk Resources). LCR has no export for its callings, so the page reads the page itself:

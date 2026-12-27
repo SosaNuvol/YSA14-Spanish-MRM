@@ -13,7 +13,7 @@ namespace Ysa14.Business.Facades;
 /// <summary>Allowed values, kept in step with the CHECK constraints in Database/Tables/YSA.</summary>
 public static class Stages
 {
-    public static readonly string[] Callings = ["proposed", "approved", "extended", "accepted", "sustained", "setapart"];
+    public static readonly string[] Callings = ["proposed", "approved", "extended", "accepted", "sustained", "setapart", "noreply"];
     public static readonly string[] Missionaries = ["interested", "preparing", "papers", "submitted", "called", "endowed", "field"];
     public static readonly string[] Converts = ["baptized", "confirmed", "aaronic", "limited", "serving", "melch", "prep", "endowed"];
     public static readonly string[] Kinds = ["call", "release"];

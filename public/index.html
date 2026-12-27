@@ -69,6 +69,7 @@ main.wide{max-width:none;padding-left:max(1.5vw,12px);padding-right:max(1.5vw,12
 .board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(190px,1fr);gap:12px;overflow-x:auto;padding-bottom:10px;scroll-snap-type:x proximity}
 .colm{background:var(--col);border-radius:12px;padding:10px;min-height:300px;scroll-snap-align:start;display:flex;flex-direction:column;gap:8px}
 @media(max-width:700px){.board{grid-auto-columns:minmax(250px,1fr)}}
+.colm.side{background:transparent;border:2px dashed var(--line)}
 .colm.over{outline:2px dashed var(--blue2)}
 .colm h3{font-size:14px;margin:2px 4px 4px;display:flex;justify-content:space-between;gap:6px}
 .colm h3 span{color:var(--mut);font-weight:600}
@@ -187,7 +188,7 @@ pgReady:'Marcar listo para revisión',pgApprove:'Aprobar',pgReopen:'Reabrir',pgB
  date:'Fecha',presiding:'Preside',conducting:'Dirige',attend:'Asistentes',op:'Oración inicial',cp:'Oración final',thought:'Pensamiento espiritual',
  items:'Temas',actions:'Asignaciones',addItem:'+ Tema',addAct:'+ Asignación',task:'Asignación',who:'Responsable',notes:'Notas',
  copy:'Copiar como texto',copied:'Copiado',del:'Eliminar',sure:'¿Seguro? Eliminar',noAg:'Aún no hay agendas. Crea la primera con los botones de arriba.',
- pickAg:'Elige una agenda o crea una nueva.',fromBoard:'Del tablero',toDiscuss:'Por considerar',toSustain:'Por sostener',toSetApart:'Por apartar',toExtend:'Por extender',
+ pickAg:'Elige una agenda o crea una nueva.',fromBoard:'Del tablero',toDiscuss:'Por considerar',toSustain:'Por sostener',toSetApart:'Por apartar',toExtend:'Por extender',noReplyFeed:'Sin respuesta (no los hemos podido contactar)',noReplyMv:'Sin respuesta',noReplyBack:'Volver a «Por extender»',
  add:'+ Agregar',search:'Buscar…',save:'Guardar',cancel:'Cancelar',edit:'Editar',name:'Nombre',member:'Miembro',stage:'Etapa',
  position:'Llamamiento',org:'Organización',kind:'Tipo',call:'Llamamiento',release:'Relevo',extender:'Quién lo extiende',target:'Fecha',
  complete:'Completar',restore:'Restaurar',archived:'Completados',mission:'Misión asignada',helper:'Quién le ayuda',baptism:'Fecha de bautismo',ministers:'Ministrantes / amigos',
@@ -226,7 +227,7 @@ pgReady:'Mark ready for review',pgApprove:'Approve',pgReopen:'Reopen',pgBackDraf
  date:'Date',presiding:'Presiding',conducting:'Conducting',attend:'Attending',op:'Opening prayer',cp:'Closing prayer',thought:'Spiritual thought',
  items:'Topics',actions:'Assignments',addItem:'+ Topic',addAct:'+ Assignment',task:'Assignment',who:'Who',notes:'Notes',
  copy:'Copy as text',copied:'Copied',del:'Delete',sure:'Sure? Delete',noAg:'No agendas yet. Start one with the buttons above.',
- pickAg:'Pick an agenda or start a new one.',fromBoard:'From the board',toDiscuss:'To discuss',toSustain:'To sustain',toSetApart:'To set apart',toExtend:'To extend',
+ pickAg:'Pick an agenda or start a new one.',fromBoard:'From the board',toDiscuss:'To discuss',toSustain:'To sustain',toSetApart:'To set apart',toExtend:'To extend',noReplyFeed:'Unresponsive (we could not reach them)',noReplyMv:'Unresponsive',noReplyBack:'Back to «To extend»',
  add:'+ Add',search:'Search…',save:'Save',cancel:'Cancel',edit:'Edit',name:'Name',member:'Member',stage:'Stage',
  position:'Calling',org:'Organization',kind:'Type',call:'Calling',release:'Release',extender:'Who extends it',target:'Date',
  complete:'Complete',restore:'Restore',archived:'Completed',mission:'Assigned mission',helper:'Who is helping',baptism:'Baptism date',ministers:'Ministers / friends',
@@ -241,7 +242,7 @@ pgReady:'Mark ready for review',pgApprove:'Approve',pgReopen:'Reopen',pgBackDraf
  pos:['Bishop','Bishopric first counselor','Bishopric second counselor','Ward clerk','Executive secretary','Assistant clerk','Elders quorum president','Elders quorum counselor','Elders quorum secretary','Relief Society president','Relief Society counselor','Relief Society secretary','Sunday School president','Sunday School teacher','Ward mission leader','Ward missionary','Temple and family history leader','Family history consultant','Music director','Pianist','Organist','Activities leader','FHE coordinator','Institute representative','Communication specialist']
 }};
 const BOARDS={
- callings:{stages:[['proposed','Propuesto','Proposed'],['approved','Aprobado, por extender','Approved, to extend'],['extended','Extendido','Extended'],['accepted','Aceptado','Accepted'],['sustained','Sostenido','Sustained'],['setapart','Apartado','Set apart']]},
+ callings:{stages:[['proposed','Propuesto','Proposed'],['approved','Aprobado, por extender','Approved, to extend'],['extended','Extendido','Extended'],['accepted','Aceptado','Accepted'],['sustained','Sostenido','Sustained'],['setapart','Apartado','Set apart'],['noreply','Sin respuesta','Unresponsive',1]]},
  missionaries:{stages:[['interested','Interesado','Interested'],['preparing','Preparándose','Preparing'],['papers','Papeles en proceso','Papers in progress'],['submitted','Papeles enviados','Papers submitted'],['called','Llamamiento recibido','Call received'],['endowed','Investido','Endowed'],['field','En el campo','In the field']]},
  converts:{stages:[['baptized','Bautizado','Baptized'],['confirmed','Confirmado','Confirmed'],['aaronic','Sacerdocio Aarónico','Aaronic Priesthood'],['limited','Recomendación de uso limitado','Limited-use recommend'],['serving','Con llamamiento','Serving in a calling'],['melch','Sacerdocio de Melquisedec','Melchizedek Priesthood'],['prep','Preparación para el templo','Temple preparation'],['endowed','Investido','Endowed']]}
 };
@@ -335,7 +336,7 @@ function feed(title,type){
  if(/llamamiento|calling/.test(low)){
   const g=st=>S.callings.filter(c=>!c.done&&st.includes(c.stage));
   const li=c=>`<li>${c.kind==='release'?`<span class="tag">${esc(t('release'))}</span> `:''}${nm(c)}: ${esc(posName(c))} <span class="mut">(${esc(stLabel('callings',c.stage))})</span></li>`;
-  return `<div class="feed"><b>${esc(t('fromBoard'))}</b><div class="small" style="margin-top:4px"><b>${esc(t('toDiscuss'))}</b>${feedList(g(['proposed']),li)}<b>${esc(t('toExtend'))}</b>${feedList(g(['approved','extended']),li)}<b>${esc(t('toSustain'))}</b>${feedList(g(['accepted']),li)}<b>${esc(t('toSetApart'))}</b>${feedList(g(['sustained']),li)}</div></div>`;
+  return `<div class="feed"><b>${esc(t('fromBoard'))}</b><div class="small" style="margin-top:4px"><b>${esc(t('toDiscuss'))}</b>${feedList(g(['proposed']),li)}<b>${esc(t('toExtend'))}</b>${feedList(g(['approved','extended']),li)}<b>${esc(t('toSustain'))}</b>${feedList(g(['accepted']),li)}<b>${esc(t('toSetApart'))}</b>${feedList(g(['sustained']),li)}${g(['noreply']).length?`<b>${esc(t('noReplyFeed'))}</b>${feedList(g(['noreply']),li)}`:''}</div></div>`;
  }
  const bd=/misioner|missionar/.test(low)?'missionaries':/convers|convert/.test(low)?'converts':null;
  if(bd){const arr=S[bd].filter(c=>!c.done);return `<div class="feed"><b>${esc(t('fromBoard'))}: ${esc(t(bd))}</b>${feedList(arr,c=>`<li>${nm(c)} <span class="mut">(${esc(stLabel(bd,c.stage))})</span></li>`)}</div>`}
@@ -376,7 +377,7 @@ function rBoard(b){
  const all=S[b].filter(c=>matches(c)&&inGroup(c,grp));
  const open=all.filter(c=>!c.done),arch=all.filter(c=>c.done&&b!=='callings');
  $('view').innerHTML=`<div class="bar"><h2>${esc(t(b))}</h2><input type="search" id="srch" data-b="${b}" placeholder="${esc(t('search'))}" value="${esc(q[b]||'')}">${b==='callings'?grpSelect(S.callings.filter(c=>!c.done&&matches(c)),grp):''}${canWrite&&b==='callings'?`<button data-act="gocat">${esc(t('catBtn'))}</button>`:''}${canWrite&&canCall&&b==='callings'&&window.ysaLcr?`<button data-act="golcr">${esc(t('lcrBtn'))}</button>`:''}${canWrite?`<button class="pri" data-act="newcard" data-b="${b}">${esc(t('add'))}</button>`:''}</div>
- <div class="board">${st.map(([k],si)=>{const cs=open.filter(c=>c.stage===k).sort((x,y)=>(y.updated||0)-(x.updated||0));return `<div class="colm" data-drop="${k}" data-b="${b}"><h3>${esc(stLabel(b,k))}<span>${cs.length}</span></h3>${cs.map(c=>card(b,c,si,st.length)).join('')}</div>`}).join('')}</div>
+ <div class="board">${st.map(([k,,,side],si)=>{const cs=open.filter(c=>c.stage===k).sort((x,y)=>(y.updated||0)-(x.updated||0));return `<div class="colm${side?' side':''}" data-drop="${k}" data-b="${b}"><h3>${esc(stLabel(b,k))}<span>${cs.length}</span></h3>${cs.map(c=>card(b,c,si,flowLen(b))).join('')}</div>`}).join('')}</div>
  ${arch.length?`<details class="arch"><summary>${esc(t('archived'))} (${arch.length})</summary><div class="grid" style="margin-top:10px">${arch.map(c=>`<div class="card"><b>${esc(c.memberId?mName(mById(c.memberId)):c.name)}</b><div class="meta">${esc(stLabel(b,c.stage))}</div>${canWrite?`<div class="acts"><button class="sm" data-act="restore" data-b="${b}" data-id="${esc(c.id)}">${esc(t('restore'))}</button></div>`:''}</div>`).join('')}</div></details>`:''}`;
  const s=$('srch');s.oninput=()=>{q[b]=s.value;const p=s.selectionStart;rBoard(b);const n=$('srch');n.focus();n.setSelectionRange(p,p)};
  if($('grp'))$('grp').onchange=e=>{q.grp=e.target.value;rBoard(b)};
@@ -396,16 +397,21 @@ function grpSelect(cs,grp){
  if(rv||grp==='-')rows.push(`<option value="-" ${grp==='-'?'selected':''}>${esc(t(canWrite?'needsReview':'otherCallings'))} (${rv})</option>`);
  return `<select id="grp" aria-label="${esc(t('byGroup'))}" title="${esc(t('byGroup'))}"><option value="">${esc(t('allGroups'))} (${cs.length})</option>${rows.join('')}</select>`;
 }
+// The stages in order (a card moves through them with ← →). A side stage (4th element set, like the callings'
+// "Sin respuesta") is a bucket beside the flow: cards go there and come back, it is never a step.
+const flow=b=>BOARDS[b].stages.filter(s=>!s[3]).map(s=>s[0]);
+const flowLen=b=>flow(b).length;
 function card(b,c,si,n){
+ const side=si>=n;
  const m=mById(c.memberId),nm=m?mName(m):c.name;
  let line='',meta=[];
  if(b==='callings'){line=`<div class="pos">${c.kind==='release'?`<span class="tag">${esc(t('release'))}</span> `:''}${esc(posName(c))}</div>${c.nodeCode?`<div class="path">${esc(nPathText(c.nodeCode))}</div>`:`<div><span class="tag warn">${esc(t('needsReview'))}</span></div>`}`;if(c.extender)meta.push(t('extender')+': '+c.extender)}
  if(b==='missionaries'){if(c.mission)line=`<div class="pos">${esc(c.mission)}</div>`;if(c.extender)meta.push(t('helper')+': '+c.extender)}
  if(b==='converts'&&c.date){const mo=Math.floor((Date.now()-new Date(c.date+'T12:00:00'))/2.63e9);line=`<div class="pos">${esc(mo)} ${esc(t('monthsAgo'))}</div>`;const y=new Date(c.date+'T12:00:00');y.setFullYear(y.getFullYear()+1);meta.push(t('yearOn')+': '+fmtD(y.toISOString().slice(0,10)));if(c.extender)meta.push(t('ministers')+': '+c.extender)}
  if(b!=='converts'&&c.date)meta.push(fmtD(c.date));
- const last=b==='callings'?(c.kind==='release'?si>=4:si===n-1):si===n-1;
+ const last=!side&&(b==='callings'?(c.kind==='release'?si>=4:si===n-1):si===n-1);
  return `<div class="card" ${canWrite?`draggable="true" ${openAttrs(c.id,nm)}`:''} data-card="${esc(c.id)}" data-b="${b}"><div class="who">${avatar(m,'',c.name)}<div><b>${esc(nm||'—')}</b>${line}</div></div>${meta.length?`<div class="meta">${esc(meta.join(' · '))}</div>`:''}${c.notes?`<div class="note">${esc(c.notes)}</div>`:''}
- ${canWrite?`<div class="acts">${si>0?`<button class="sm" data-act="mv" data-d="-1" data-b="${b}" data-id="${esc(c.id)}" aria-label="←">←</button>`:''}${si<n-1?`<button class="sm" data-act="mv" data-d="1" data-b="${b}" data-id="${esc(c.id)}" aria-label="→">→</button>`:''}<button class="sm ghost" data-act="editcard" data-b="${b}" data-id="${esc(c.id)}">${esc(t('edit'))}</button>${last?`<button class="sm pri" data-act="done" data-b="${b}" data-id="${esc(c.id)}">${esc(t('complete'))}</button>`:''}</div>`:''}</div>`;
+ ${canWrite?`<div class="acts">${side?`<button class="sm" data-act="tost" data-st="approved" data-b="${b}" data-id="${esc(c.id)}" title="${esc(t('noReplyBack'))}" aria-label="${esc(t('noReplyBack'))}">←</button>`:si>0?`<button class="sm" data-act="mv" data-d="-1" data-b="${b}" data-id="${esc(c.id)}" aria-label="←">←</button>`:''}${!side&&si<n-1?`<button class="sm" data-act="mv" data-d="1" data-b="${b}" data-id="${esc(c.id)}" aria-label="→">→</button>`:''}${b==='callings'&&(c.stage==='approved'||c.stage==='extended')?`<button class="sm ghost" data-act="tost" data-st="noreply" data-b="${b}" data-id="${esc(c.id)}">${esc(t('noReplyMv'))}</button>`:''}<button class="sm ghost" data-act="editcard" data-b="${b}" data-id="${esc(c.id)}">${esc(t('edit'))}</button>${last?`<button class="sm pri" data-act="done" data-b="${b}" data-id="${esc(c.id)}">${esc(t('complete'))}</button>`:''}</div>`:''}</div>`;
 }
 function setStage(b,id,stage){const c=S[b].find(x=>x.id===id);if(!c||c.stage===stage)return;c.stage=stage;c.updated=Date.now();put(b+'/'+id,strip(c));render()}
 function complete(b,id){
@@ -1890,7 +1896,8 @@ document.addEventListener('click',e=>{
  else if(a==='newcard')cardDlg(b);
  else if(a==='editcard')cardDlg(b,id);
  else if(a==='delcard'){if(el.dataset.sure){S[b]=S[b].filter(x=>x.id!==id);drop(b+'/'+id);closeDlg();render()}else{el.dataset.sure=1;el.textContent=t('sure')}}
- else if(a==='mv'){const st=BOARDS[b].stages.map(s=>s[0]),c=S[b].find(x=>x.id===id);const j=st.indexOf(c.stage)+(+el.dataset.d);if(j>=0&&j<st.length)setStage(b,id,st[j])}
+ else if(a==='mv'){const st=flow(b),c=S[b].find(x=>x.id===id);const i=st.indexOf(c.stage),j=i+(+el.dataset.d);if(i>=0&&j>=0&&j<st.length)setStage(b,id,st[j])}
+ else if(a==='tost')setStage(b,id,el.dataset.st);
  else if(a==='done')complete(b,id);
  else if(a==='restore'){const c=S[b].find(x=>x.id===id);c.done=false;c.updated=Date.now();put(b+'/'+id,strip(c));render()}
  else if(a==='addcur')cardDlg('callings',null,{stage:'setapart',done:true,since:today()});

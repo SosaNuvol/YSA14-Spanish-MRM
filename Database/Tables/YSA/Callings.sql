@@ -7,6 +7,7 @@ Dependencies: YSA.Members, YSA.Organizations, YSA.CallingNodes
 Author: Andres Sosa (with Claude)
 Created: 2026-11-30 (20261130_1610_AddYSA_Boards)
 Modified: 2026-12-05 (20261205_0900_AddYSA_CallingNodes: CallingNodeId; OrganizationId NULL-able)
+          2026-12-27 (20261227_1600_AlterYSA_CallingsNoReply: Stage noreply)
 */
 
 CREATE TABLE [YSA].[Callings]
@@ -26,7 +27,7 @@ CREATE TABLE [YSA].[Callings]
     [Position] [nvarchar](150) NOT NULL,
     -- call (extend a calling) or release.
     [Kind] [varchar](10) NOT NULL CONSTRAINT [DF_Callings_Kind] DEFAULT ('call'),
-    -- proposed, approved (to extend), extended, accepted, sustained, setapart.
+    -- proposed, approved (to extend), extended, accepted, sustained, setapart; noreply (Sin respuesta: can't reach them, or no answer).
     [Stage] [varchar](10) NOT NULL CONSTRAINT [DF_Callings_Stage] DEFAULT ('proposed'),
     [ExtendedBy] [nvarchar](150) NULL,
     [TargetDate] [date] NULL,
@@ -53,7 +54,7 @@ CREATE TABLE [YSA].[Callings]
     CONSTRAINT [FK_Callings_Callings] FOREIGN KEY ([LinkedCallingId]) REFERENCES [YSA].[Callings] ([CallingID]),
     CONSTRAINT [UQ_Callings_Proxy] UNIQUE ([Proxy]),
     CONSTRAINT [CK_Callings_Kind] CHECK ([Kind] IN ('call', 'release')),
-    CONSTRAINT [CK_Callings_Stage] CHECK ([Stage] IN ('proposed', 'approved', 'extended', 'accepted', 'sustained', 'setapart')),
+    CONSTRAINT [CK_Callings_Stage] CHECK ([Stage] IN ('proposed', 'approved', 'extended', 'accepted', 'sustained', 'setapart', 'noreply')),
     CONSTRAINT [CK_Callings_LinkedCallingId] CHECK ([LinkedCallingId] IS NULL OR [Kind] = 'release'),
     CONSTRAINT [CK_Callings_Placement] CHECK ([CallingNodeId] IS NOT NULL OR [OrganizationId] IS NOT NULL),
     CONSTRAINT [CK_Callings_Person] CHECK ([MemberId] IS NOT NULL OR [PersonName] IS NOT NULL)
