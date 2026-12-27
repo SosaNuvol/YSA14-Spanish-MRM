@@ -564,6 +564,15 @@ public class MentorshipController(IMentorshipFacade facade, ILogger<MentorshipCo
     public Task<IActionResult> SetMyReminders([FromBody] MentorshipMyRemindersDoc body, CancellationToken ct) =>
         RespondAsync(nameof(MentorshipController), () => facade.SetMyRemindersAsync(body, ct));
 
+    /// <summary>A potential missionary's individual ministering plan (their mentor, their manager, the bishopric; the mission leader reads it).</summary>
+    [HttpGet("plans/{personId}")]
+    public Task<IActionResult> GetPlan(string personId, CancellationToken ct) =>
+        RespondAsync(nameof(MentorshipController), () => facade.GetPlanAsync(personId, ct));
+
+    [HttpPut("plans/{personId}")]
+    public Task<IActionResult> SavePlan(string personId, [FromBody] MentorshipPlanDoc body, CancellationToken ct) =>
+        RespondAsync(nameof(MentorshipController), () => facade.SavePlanAsync(personId, body, ct));
+
     [HttpPut("goals/{id}")]
     public Task<IActionResult> SaveGoal(string id, [FromBody] MentorshipGoalDoc body, CancellationToken ct) =>
         RespondAsync(nameof(MentorshipController), () => facade.SaveGoalAsync(id, body, ct));

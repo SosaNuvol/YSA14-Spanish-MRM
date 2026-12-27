@@ -238,4 +238,71 @@ public class MentorshipTests(ApiFixture api) : IClassFixture<ApiFixture>
         await Payload(await pm.PutAsJsonAsync("/api/mentorship/me/reminders", new { on = false }));
         Assert.Equal(HttpStatusCode.BadRequest, (await super.PostAsync($"/api/mentorship/people/{g.Pm}/remind", null)).StatusCode);
     }
+
+    [DbFact]
+    public async Task MinisteringPlan_MentorManagerBishopricKeepIt_LeaderWithoutPrivateItems_PmAndOthersNever()
+    {
+        var g = await Group();
+        var other = await Group();
+        var super = api.ClientFor(api.SuperAdminEmail);
+        var mentor = api.ClientFor(g.MentorEmail);
+        var manager = api.ClientFor(g.ManagerEmail);
+        var pm = api.ClientFor(g.PmEmail);
+
+        // Nothing saved yet: an empty plan the mentor may fill.
+        var empty = await Payload(await mentor.GetAsync($"/api/mentorship/plans/{g.Pm}"));
+        Assert.True((bool)empty["canEdit"]!);
+        Assert.Null((long?)empty["updated"]);
+
+        await Payload(await mentor.PutAsJsonAsync($"/api/mentorship/plans/{g.Pm}", new
+        {
+            ward = "Barrio YSA 14",
+            visitedOn = "2026-12-20",
+            progress = new Dictionary<string, object>
+            {
+                ["scriptures"] = new { status = "working", note = "Lee 5 minutos" },
+                ["anxiety"] = new { status = "help", note = "Privado" },
+                ["habits"] = new { status = "", note = "" },
+            },
+            biggestChallenge = "Ahorrar para la misión",
+            ministeringPlan = "Visitarlo cada semana",
+        }));
+
+        // The manager sees it all and may change it; the PM's own view shows when it was saved.
+        var seen = await Payload(await manager.GetAsync($"/api/mentorship/plans/{g.Pm}"));
+        Assert.True((bool)seen["canEdit"]!);
+        Assert.Equal("help", (string?)seen["progress"]!["anxiety"]!["status"]);
+        Assert.Equal("2026-12-20", (string?)seen["visitedOn"]);
+        Assert.Null(seen["progress"]!["habits"]);
+        var view = await Payload(await super.GetAsync("/api/mentorship"));
+        Assert.True((long)view["people"]!.AsArray().Single(p => (string?)p!["id"] == g.Pm)!["planUpdated"]! > 0);
+
+        // Unknown items and statuses are refused.
+        Assert.Equal(HttpStatusCode.BadRequest, (await mentor.PutAsJsonAsync($"/api/mentorship/plans/{g.Pm}",
+            new { progress = new Dictionary<string, object> { ["worthiness"] = new { status = "good" } } })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await mentor.PutAsJsonAsync($"/api/mentorship/plans/{g.Pm}",
+            new { progress = new Dictionary<string, object> { ["habits"] = new { status = "great" } } })).StatusCode);
+
+        // The PM never sees their plan; another group's mentor neither.
+        Assert.Equal(HttpStatusCode.NotFound, (await pm.GetAsync($"/api/mentorship/plans/{g.Pm}")).StatusCode);
+        Assert.Null((await Payload(await pm.GetAsync("/api/mentorship")))["people"]!.AsArray()
+            .Single(p => (string?)p!["id"] == g.Pm)!["planUpdated"]);
+        var otherMentor = api.ClientFor(other.MentorEmail);
+        Assert.Equal(HttpStatusCode.NotFound, (await otherMentor.GetAsync($"/api/mentorship/plans/{g.Pm}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await otherMentor.PutAsJsonAsync($"/api/mentorship/plans/{g.Pm}", new { ward = "X" })).StatusCode);
+
+        // The mission leader reads it without the private items, and can not change it.
+        await Payload(await super.PutAsJsonAsync("/api/app-users",
+            new { email = api.ManagedEmail, displayName = "Líder misional", role = "Leader", active = true, mentorship = true }));
+        var leader = api.ClientFor(api.ManagedEmail);
+        var read = await Payload(await leader.GetAsync($"/api/mentorship/plans/{g.Pm}"));
+        Assert.False((bool)read["canEdit"]!);
+        Assert.False((bool)read["private"]!);
+        Assert.Null(read["progress"]!["anxiety"]);
+        Assert.Equal("working", (string?)read["progress"]!["scriptures"]!["status"]);
+        Assert.Equal(HttpStatusCode.Forbidden, (await leader.PutAsJsonAsync($"/api/mentorship/plans/{g.Pm}", new { ward = "X" })).StatusCode);
+
+        // A mentor has no plan of their own.
+        Assert.Equal(HttpStatusCode.NotFound, (await super.GetAsync($"/api/mentorship/plans/{g.Mentor}")).StatusCode);
+    }
 }

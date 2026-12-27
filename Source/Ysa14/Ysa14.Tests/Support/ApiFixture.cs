@@ -221,6 +221,8 @@ public class ApiFixture : WebApplicationFactory<Program>
                     WHERE c.Proxy IN (SELECT Proxy FROM @p) OR g.Proxy IN (SELECT Proxy FROM @p) OR mp.Proxy IN (SELECT Proxy FROM @p);
                 DELETE g FROM YSA.MentorshipGoals g JOIN YSA.MentorshipPeople mp ON mp.MentorshipPersonID = g.PersonId
                     WHERE g.Proxy IN (SELECT Proxy FROM @p) OR mp.Proxy IN (SELECT Proxy FROM @p);
+                DELETE x FROM YSA.MentorshipPlans x JOIN YSA.MentorshipPeople mp ON mp.MentorshipPersonID = x.PersonId
+                    WHERE x.Proxy IN (SELECT Proxy FROM @p) OR mp.Proxy IN (SELECT Proxy FROM @p);
                 DELETE x FROM YSA.MentorshipPosts x JOIN YSA.MentorshipPeople mp ON mp.MentorshipPersonID = x.GroupMentorId
                     WHERE x.Proxy IN (SELECT Proxy FROM @p) OR mp.Proxy IN (SELECT Proxy FROM @p);
                 INSERT INTO @p SELECT c.Proxy FROM YSA.MissionaryCandidates c

@@ -30,4 +30,24 @@ public class MentorshipRulesTests
     [InlineData("javascript:alert(1)", false)]
     [InlineData("youtube.com/watch", false)]
     public void Links(string url, bool ok) => Assert.Equal(ok, MentorshipFacade.IsHttpsLink(url));
+
+    [Fact]
+    public void PlanProgress_KeepsKnownItems_AndLeavesPrivateOnesOutWhenAsked()
+    {
+        const string json = """{"scriptures":{"status":"working","note":"5 min"},"anxiety":{"status":"help"},"worthiness":{"status":"good"}}""";
+        var all = MentorshipFacade.ReadProgress(json, withPrivate: true);
+        Assert.Equal(["anxiety", "scriptures"], all.Keys.Order());
+        Assert.Equal("5 min", all["scriptures"].Note);
+        Assert.Equal(["scriptures"], MentorshipFacade.ReadProgress(json, withPrivate: false).Keys);
+        Assert.Empty(MentorshipFacade.ReadProgress("not json", withPrivate: true));
+        Assert.Empty(MentorshipFacade.ReadProgress(null, withPrivate: true));
+    }
+
+    [Fact]
+    public void PlanItems_FollowThePaperForm_WithoutWorthiness()
+    {
+        Assert.Equal(14, MentorshipFacade.PlanItems.Length);
+        Assert.DoesNotContain("worthiness", MentorshipFacade.PlanItems);
+        Assert.All(MentorshipFacade.PrivatePlanItems, i => Assert.Contains(i, MentorshipFacade.PlanItems));
+    }
 }

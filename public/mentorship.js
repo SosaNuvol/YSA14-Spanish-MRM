@@ -52,6 +52,10 @@
       stage: 'En Futuros misioneros',
       stages: { interested: 'Interesado', preparing: 'Preparándose', papers: 'Papeles en proceso', submitted: 'Papeles enviados', called: 'Llamamiento recibido', endowed: 'Investido', field: 'En el campo' },
       goalsTitle: 'Metas',
+      planTitle: 'Plan de ministración individual',
+      planOpen: 'Abrir el plan',
+      planNone: 'Todavía no se ha llenado. Su mentor lo llena en la app PMM.',
+      planAt: 'Actualizado el',
       noGoals: 'Todavía no tiene metas. Su mentor o su manager las ponen en la app PMM.',
       statuses: { active: 'En curso', done: 'Cumplida', dropped: 'Dejada' },
       due: 'para el',
@@ -120,6 +124,10 @@
       stage: 'On Future missionaries',
       stages: { interested: 'Interested', preparing: 'Preparing', papers: 'Papers in progress', submitted: 'Papers submitted', called: 'Call received', endowed: 'Endowed', field: 'In the field' },
       goalsTitle: 'Goals',
+      planTitle: 'Individual ministering plan',
+      planOpen: 'Open the plan',
+      planNone: 'Not filled in yet. Their mentor fills it in the PMM app.',
+      planAt: 'Updated on',
       noGoals: 'No goals yet. Their mentor or manager sets them in the PMM app.',
       statuses: { active: 'In progress', done: 'Done', dropped: 'Dropped' },
       due: 'by',
@@ -351,6 +359,16 @@ ${managers.length ? `<div class="mm-group"><h3>${esc(k.managers)}</h3>${managers
     }`;
   }
 
+  // A PM's ministering plan (the API sends planUpdated only to who may see it).
+  function planHtml(p) {
+    const k = tx();
+    if (p.kind !== 'pm' || p.planUpdated == null || !window.ysaMinisteringPlan) return '';
+    const at = p.planUpdated
+      ? `${esc(k.planAt)} ${esc(new Date(p.planUpdated).toLocaleDateString((ctx && ctx.lang) === 'en' ? 'en' : 'es', { day: 'numeric', month: 'short', year: 'numeric' }))}`
+      : esc(k.planNone);
+    return `<h4 style="margin:16px 0 4px">${esc(k.planTitle)}</h4><div class="mm-head"><div class="mm-help" style="font-size:14px">${at}</div><button class="sm" data-mm="plan">${esc(k.planOpen)}</button></div>`;
+  }
+
   // "sent", "no-phone", "no-goals", "off" or "failed: ..." in words.
   function resultText(r) {
     const k = tx();
@@ -383,6 +401,7 @@ ${p.email || phone ? `<div>${esc(k.contact)}: ${p.email ? esc(p.email) : ''}${ph
 ${reminderHtml(p)}
 ${p.notes ? `<div class="mm-help" style="font-size:14px;white-space:pre-wrap">${esc(p.notes)}</div>` : ''}
 </div>
+${planHtml(p)}
 ${goalsHtml(p)}
 <div class="mm-acts">${manage() ? `<button class="sm" data-mm="edit">${esc(k.edit)}</button>${p.email ? `<button class="sm" data-mm="invite">${esc(k.invite)}</button>` : ''}${p.whatsApp && data.remindersOn ? `<button class="sm" data-mm="remind">${esc(k.remindNow)}</button>` : ''}` : ''}<span class="sp"></span><button data-mm="close">${esc(k.close)}</button></div>`;
   }
@@ -522,6 +541,8 @@ ${d.kind !== 'manager' ? `<label class="f" style="flex-direction:row;align-items
     if (a === 'edit' && p) return startEdit(p);
     if (a === 'invite' && p) return invite(p);
     if (a === 'remind' && p) return remind(p);
+    if (a === 'plan' && p)
+      return window.ysaMinisteringPlan.open({ personId: p.id, name: p.name, lang: ctx && ctx.lang, toast: ctx.toast, onSaved: load });
     if (a === 'save') return save();
     if (a === 'remove') return remove(b);
   }
