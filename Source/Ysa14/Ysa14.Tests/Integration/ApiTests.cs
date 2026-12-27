@@ -213,6 +213,22 @@ public class ApiTests(ApiFixture api) : IClassFixture<ApiFixture>
     }
 
     [DbFact]
+    public async Task Callings_NoReplyStage_RoundTrips()
+    {
+        // "Sin respuesta": people the bishopric can not reach, or who do not answer (20261227_1600_AlterYSA_CallingsNoReply).
+        var admin = api.ClientFor(api.AdminEmail);
+        var id = api.NewProxy(ProxyIds.Calling);
+        (await admin.PutAsJsonAsync($"/api/callings/{id}", new { name = "Sin Contestar", position = "Secretario", org = "clerks", kind = "call", stage = "noreply" })).EnsureSuccessStatusCode();
+        var c = (await Data(await admin.GetAsync("/api/callings"))).AsArray().Single(x => (string?)x!["id"] == id)!;
+        Assert.Equal("noreply", (string?)c["stage"]);
+
+        (await admin.PutAsJsonAsync($"/api/callings/{id}", new { name = "Sin Contestar", position = "Secretario", org = "clerks", kind = "call", stage = "approved" })).EnsureSuccessStatusCode();
+        c = (await Data(await admin.GetAsync("/api/callings"))).AsArray().Single(x => (string?)x!["id"] == id)!;
+        Assert.Equal("approved", (string?)c["stage"]);
+        (await admin.DeleteAsync($"/api/callings/{id}")).EnsureSuccessStatusCode();
+    }
+
+    [DbFact]
     public async Task Agenda_ChildrenFollowEachSave()
     {
         var admin = api.ClientFor(api.AdminEmail);
