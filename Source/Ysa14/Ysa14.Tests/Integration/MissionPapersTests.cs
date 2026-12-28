@@ -54,7 +54,7 @@ public class MissionPapersTests(ApiFixture api) : IClassFixture<ApiFixture>
         var clerk = api.ClientFor(api.AdminEmail);
         var pm = api.ClientFor(g.PmEmail);
         var mentor = api.ClientFor(g.MentorEmail);
-        var doctorEmail = NewEmail("md");
+        var doctorEmail = api.TrackProviderEmail(NewEmail("md"));
         var doctor = api.ClientFor(doctorEmail);
 
         // The public sign-up page: a doctor with two practices.
@@ -69,7 +69,7 @@ public class MissionPapersTests(ApiFixture api) : IClassFixture<ApiFixture>
         Assert.True((bool)(await Payload(await api.PublicClient().PostAsJsonAsync("/api/public/proveedores", signup with { }))));
         // Without a practice address it is refused; without the public key it does not exist.
         Assert.Equal(HttpStatusCode.BadRequest, (await api.PublicClient().PostAsJsonAsync("/api/public/proveedores",
-            new { kind = "doctor", name = "X", email = NewEmail("x") })).StatusCode);
+            new { kind = "doctor", name = "X", email = api.TrackProviderEmail(NewEmail("x")) })).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await api.PublicClient(key: false).PostAsJsonAsync("/api/public/proveedores", signup)).StatusCode);
 
         // Pending: the bishopric sees it; the PM does not; the doctor sees only their own sign-up.

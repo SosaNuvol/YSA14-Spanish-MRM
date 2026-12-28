@@ -139,6 +139,17 @@ public class ApiFixture : WebApplicationFactory<Program>
     private readonly List<string> _nodes = [];
     private readonly List<string> _days = [];
     private readonly List<string> _tokens = [];
+    private readonly List<string> _providerEmails = [];
+
+    /// <summary>
+    /// The email of a doctor or dentist this test class signed up on the public page (the API makes its proxy), deleted
+    /// at the end with what hangs off it. Only this class's own: another class's cleanup must never take it away mid-test.
+    /// </summary>
+    public string TrackProviderEmail(string email)
+    {
+        lock (_providerEmails) _providerEmails.Add(email);
+        return email;
+    }
 
     /// <summary>
     /// A day change (yyyy-MM-dd, in 2099) this test class made, deleted at the end. Only this class's own: the test
@@ -225,14 +236,14 @@ public class ApiFixture : WebApplicationFactory<Program>
                     WHERE g.Proxy IN (SELECT Proxy FROM @p) OR mp.Proxy IN (SELECT Proxy FROM @p);
                 DELETE x FROM YSA.MentorshipPlans x JOIN YSA.MentorshipPeople mp ON mp.MentorshipPersonID = x.PersonId
                     WHERE x.Proxy IN (SELECT Proxy FROM @p) OR mp.Proxy IN (SELECT Proxy FROM @p);
-                -- The mission papers: test providers (tracked, or signed up on the public page with a test email), and
+                -- The mission papers: this class's test providers (tracked proxies, or emails signed up on the public page), and
                 -- what hangs off them or off a tracked PM.
                 IF OBJECT_ID(N'YSA.MedicalProviders', N'U') IS NOT NULL
                 BEGIN
                     DECLARE @prov TABLE (ID int PRIMARY KEY);
                     DECLARE @pms TABLE (ID int PRIMARY KEY);
                     INSERT INTO @prov SELECT MedicalProviderID FROM YSA.MedicalProviders
-                        WHERE Proxy IN (SELECT Proxy FROM @p) OR Email LIKE N'ysa14-test-papers-%@example.test';
+                        WHERE Proxy IN (SELECT Proxy FROM @p) OR Email IN (SELECT value FROM OPENJSON(@providerEmails));
                     INSERT INTO @pms SELECT MentorshipPersonID FROM YSA.MentorshipPeople WHERE Proxy IN (SELECT Proxy FROM @p);
                     DELETE FROM YSA.MedicalProviderReviews WHERE Proxy IN (SELECT Proxy FROM @p)
                         OR ProviderId IN (SELECT ID FROM @prov) OR PersonId IN (SELECT ID FROM @pms);
@@ -284,6 +295,7 @@ public class ApiFixture : WebApplicationFactory<Program>
             cmd.Parameters.AddWithValue("@nodes", System.Text.Json.JsonSerializer.Serialize(_nodes));
             cmd.Parameters.AddWithValue("@days", System.Text.Json.JsonSerializer.Serialize(_days));
             cmd.Parameters.AddWithValue("@tokens", System.Text.Json.JsonSerializer.Serialize(_tokens));
+            cmd.Parameters.AddWithValue("@providerEmails", System.Text.Json.JsonSerializer.Serialize(_providerEmails));
             await cmd.ExecuteNonQueryAsync();
         }
         await base.DisposeAsync();

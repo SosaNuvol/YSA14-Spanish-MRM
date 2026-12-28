@@ -128,7 +128,7 @@ function Get-Applied {
 }
 
 Write-Host ''
-Write-Host "=== Ministering plans: $Environment ($ServerInstance / $Database) ===" -ForegroundColor Cyan
+Write-Host "=== Mission papers: $Environment ($ServerInstance / $Database) ===" -ForegroundColor Cyan
 
 # --- Pre-checks -----------------------------------------------------------------------------------------------
 $dbId = (Invoke-Query "SELECT DB_ID(N'$($Database.Replace("'", "''"))') AS Id;" 'master').Id
