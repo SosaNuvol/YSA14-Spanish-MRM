@@ -8,6 +8,7 @@ Author: Andres Sosa (with Claude)
 Created: 2026-11-30 (20261130_1610_AddYSA_Boards)
 Modified: 2026-12-05 (20261205_0900_AddYSA_CallingNodes: CallingNodeId; OrganizationId NULL-able)
           2026-12-27 (20261227_1600_AlterYSA_CallingsNoReply: Stage noreply)
+          2026-12-27 (20261227_1700_AddYSA_CallingHistory: IsUnresponsive, UnresponsiveDate)
 */
 
 CREATE TABLE [YSA].[Callings]
@@ -40,6 +41,10 @@ CREATE TABLE [YSA].[Callings]
     -- A release for this calling is in progress on the board.
     [IsReleasePending] [bit] NOT NULL CONSTRAINT [DF_Callings_IsReleasePending] DEFAULT ((0)),
     [Notes] [nvarchar](2000) NULL,
+    -- Marked "Sin respuesta" on its card (we can not reach them, or no answer), while it stays in its stage.
+    [IsUnresponsive] [bit] NOT NULL CONSTRAINT [DF_Callings_IsUnresponsive] DEFAULT ((0)),
+    -- When it was marked.
+    [UnresponsiveDate] [date] NULL,
     [IsActive]     [bit]               NOT NULL CONSTRAINT [DF_Callings_IsActive]     DEFAULT ((1)),
     [IsDeleted]    [bit]               NOT NULL CONSTRAINT [DF_Callings_IsDeleted]    DEFAULT ((0)),
     [ModifiedDate] [datetimeoffset](7) NOT NULL CONSTRAINT [DF_Callings_ModifiedDate] DEFAULT (SYSDATETIMEOFFSET()),

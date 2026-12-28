@@ -47,6 +47,8 @@ public interface ICallingsFacade
     Task<DSMEnvelope<List<CallingDoc>>> ListAsync(CancellationToken cancellationToken = default);
     Task<DSMEnvelope<SavedDto>> SaveAsync(string id, CallingDoc doc, CancellationToken cancellationToken = default);
     Task<DSMEnvelope<bool>> DeleteAsync(string id, CancellationToken cancellationToken = default);
+    /// <summary>SuperAdmins and Admins: what happened to a card and who did it, oldest first.</summary>
+    Task<DSMEnvelope<CallingHistoryList>> HistoryAsync(string id, CancellationToken cancellationToken = default);
 }
 
 /// <inheritdoc />
@@ -114,6 +116,8 @@ public sealed class CallingsFacade(IUnitOfWork uow, ICurrentUser user) : ICallin
                 RelPending = r.c.IsReleasePending,
                 Linked = r.c.LinkedCallingId is { } linked && proxies.TryGetValue(linked, out var lp) ? lp : null,
                 Notes = r.c.Notes,
+                Unresponsive = r.c.IsUnresponsive,
+                UnresponsiveAt = FacadeKit.Day(r.c.UnresponsiveDate),
                 Updated = FacadeKit.Ms(r.c.ModifiedDate),
             }).ToList());
         });
@@ -179,6 +183,7 @@ public sealed class CallingsFacade(IUnitOfWork uow, ICurrentUser user) : ICallin
             }
             if (errors.HasErrors()) return envelope.Invalid(errors);
 
+            var isNew = calling is null;
             if (calling is null)
             {
                 calling = new Calling { Proxy = id, PartKey = ProxyIds.PartKeyOf(id) };
@@ -188,6 +193,7 @@ public sealed class CallingsFacade(IUnitOfWork uow, ICurrentUser user) : ICallin
             {
                 return envelope.NotFound("Calling");
             }
+            var before = new CallingState(calling.Stage, calling.IsUnresponsive, calling.IsDone, calling.IsReleased);
 
             calling.MemberId = memberId;
             calling.PersonName = name;
@@ -206,6 +212,15 @@ public sealed class CallingsFacade(IUnitOfWork uow, ICurrentUser user) : ICallin
             calling.ReleasedDate = releasedAt;
             calling.IsReleasePending = doc.RelPending ?? false;
             calling.Notes = notes;
+            // An older page sends no flag: keep it as it was.
+            var unresponsive = doc.Unresponsive ?? calling.IsUnresponsive;
+            if (unresponsive && !calling.IsUnresponsive) calling.UnresponsiveDate = DateTime.Today;
+            if (!unresponsive) calling.UnresponsiveDate = null;
+            calling.IsUnresponsive = unresponsive;
+
+            var after = new CallingState(calling.Stage, calling.IsUnresponsive, calling.IsDone, calling.IsReleased);
+            foreach (var (action, from, to) in CallingHistoryRules.Events(isNew ? null : before, after))
+                await uow.CallingHistory.AddAsync(new CallingHistory { Calling = calling, Action = action, FromStage = from, ToStage = to, ByEmail = Who() }, cancellationToken);
 
             await uow.SaveChangesAsync(cancellationToken);
             return envelope.Succeed(new SavedDto(calling.Proxy, FacadeKit.Ms(calling.ModifiedDate)));
@@ -218,9 +233,78 @@ public sealed class CallingsFacade(IUnitOfWork uow, ICurrentUser user) : ICallin
             var calling = await uow.Callings.Query(asNoTracking: false).FirstOrDefaultAsync(c => c.Proxy == id && c.IsActive, cancellationToken);
             if (calling is null) return envelope.NotFound("Calling");
             calling.IsActive = false;
+            await uow.CallingHistory.AddAsync(new CallingHistory { CallingId = calling.CallingID, Action = "deleted", FromStage = calling.Stage, ByEmail = Who() }, cancellationToken);
             await uow.SaveChangesAsync(cancellationToken);
             return envelope.Succeed(true);
         });
+
+    public Task<DSMEnvelope<CallingHistoryList>> HistoryAsync(string id, CancellationToken cancellationToken = default) =>
+        FacadeKit.Run<CallingHistoryList>(nameof(CallingsFacade), async envelope =>
+        {
+            if (!user.CanManageCallings) return envelope.Forbidden();
+            var calling = await uow.Callings.Query().Where(c => c.Proxy == id)
+                .Select(c => new { c.CallingID, c.CreatedDate, c.CreatedById }).FirstOrDefaultAsync(cancellationToken);
+            if (calling is null) return envelope.NotFound("Calling");
+
+            var rows = await uow.CallingHistory.Query().Where(h => h.CallingId == calling.CallingID && h.IsActive)
+                .OrderBy(h => h.CreatedDate).ThenBy(h => h.CallingHistoryID)
+                .Select(h => new { h.CreatedDate, h.Action, h.FromStage, h.ToStage, h.ByEmail, h.CreatedById })
+                .ToListAsync(cancellationToken);
+
+            // Names from the access list, by the email they signed in with or by their UserKey.
+            var emails = rows.Where(r => r.ByEmail != null).Select(r => r.ByEmail!).Distinct().ToList();
+            var keys = rows.Select(r => r.CreatedById).Append(calling.CreatedById).Distinct().ToList();
+            var people = await uow.AppUsers.Query().Where(u => emails.Contains(u.Email) || keys.Contains(u.UserKey))
+                .Select(u => new { u.Email, u.UserKey, u.DisplayName }).ToListAsync(cancellationToken);
+            string? Name(string? email, Guid key)
+            {
+                var p = people.FirstOrDefault(u => email != null && string.Equals(u.Email, email, StringComparison.OrdinalIgnoreCase))
+                        ?? people.FirstOrDefault(u => u.UserKey == key);
+                return !string.IsNullOrWhiteSpace(p?.DisplayName) ? p!.DisplayName : p?.Email ?? email;
+            }
+
+            var events = rows.Select(r => new CallingHistoryDto(FacadeKit.Ms(r.CreatedDate), r.Action, r.FromStage, r.ToStage, Name(r.ByEmail, r.CreatedById))).ToList();
+            // A card from before the history was kept: its creation comes from the card itself (who, only when the
+            // app knew who was signed in then).
+            if (!rows.Any(r => r.Action == "created"))
+                events.Insert(0, new CallingHistoryDto(FacadeKit.Ms(calling.CreatedDate), "created", null, null,
+                    calling.CreatedById == CallingHistoryRules.SystemUserKey ? null : Name(null, calling.CreatedById), Recorded: false));
+            return envelope.Succeed(new CallingHistoryList(events, CallingHistoryRules.Since));
+        });
+
+    private string? Who() => string.IsNullOrWhiteSpace(user.Email) ? null : user.Email;
+}
+
+/// <summary>A calling card's state that its history follows.</summary>
+public sealed record CallingState(string Stage, bool Unresponsive, bool Done, bool Released);
+
+/// <summary>Which YSA.CallingHistory rows a save writes.</summary>
+public static class CallingHistoryRules
+{
+    /// <summary>The day YSA.CallingHistory started (20261227_1700_AddYSA_CallingHistory).</summary>
+    public const string Since = "2026-12-27";
+
+    /// <summary>The CreatedById of rows written without a signed-in person (the column default).</summary>
+    public static readonly Guid SystemUserKey = Guid.Parse("E6872B58-52B2-415C-A32B-45805F95A70A");
+
+    /// <summary>The events between two states, in order. <paramref name="before"/> null: a new card.</summary>
+    public static List<(string Action, string? From, string? To)> Events(CallingState? before, CallingState after)
+    {
+        var list = new List<(string, string?, string?)>();
+        if (before is null)
+        {
+            list.Add(("created", null, after.Stage));
+            if (after.Unresponsive) list.Add(("flagged", null, null));
+            if (after.Done) list.Add(("completed", null, after.Stage));
+            if (after.Released) list.Add(("released", null, null));
+            return list;
+        }
+        if (before.Stage != after.Stage) list.Add(("stage", before.Stage, after.Stage));
+        if (before.Unresponsive != after.Unresponsive) list.Add((after.Unresponsive ? "flagged" : "unflagged", null, null));
+        if (before.Done != after.Done) list.Add((after.Done ? "completed" : "reopened", null, after.Stage));
+        if (!before.Released && after.Released) list.Add(("released", null, null));
+        return list;
+    }
 }
 
 /// <summary>The future missionaries board (YSA.MissionaryCandidates). Admins only.</summary>

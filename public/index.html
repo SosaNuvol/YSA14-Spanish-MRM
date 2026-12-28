@@ -69,6 +69,9 @@ main.wide{max-width:none;padding-left:max(1.5vw,12px);padding-right:max(1.5vw,12
 .board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(190px,1fr);gap:12px;overflow-x:auto;padding-bottom:10px;scroll-snap-type:x proximity}
 .colm{background:var(--col);border-radius:12px;padding:10px;min-height:300px;scroll-snap-align:start;display:flex;flex-direction:column;gap:8px}
 @media(max-width:700px){.board{grid-auto-columns:minmax(250px,1fr)}}
+label.chk{display:flex;gap:8px;align-items:center;font-size:14px}
+label.chk input{width:auto;flex:none;margin:0}
+details.hist summary{cursor:pointer;font-weight:600;font-size:14px}
 .colm.side{background:transparent;border:2px dashed var(--line)}
 .colm.over{outline:2px dashed var(--blue2)}
 .colm h3{font-size:14px;margin:2px 4px 4px;display:flex;justify-content:space-between;gap:6px}
@@ -188,7 +191,7 @@ pgReady:'Marcar listo para revisión',pgApprove:'Aprobar',pgReopen:'Reabrir',pgB
  date:'Fecha',presiding:'Preside',conducting:'Dirige',attend:'Asistentes',op:'Oración inicial',cp:'Oración final',thought:'Pensamiento espiritual',
  items:'Temas',actions:'Asignaciones',addItem:'+ Tema',addAct:'+ Asignación',task:'Asignación',who:'Responsable',notes:'Notas',
  copy:'Copiar como texto',copied:'Copiado',del:'Eliminar',sure:'¿Seguro? Eliminar',noAg:'Aún no hay agendas. Crea la primera con los botones de arriba.',
- pickAg:'Elige una agenda o crea una nueva.',fromBoard:'Del tablero',toDiscuss:'Por considerar',toSustain:'Por sostener',toSetApart:'Por apartar',toExtend:'Por extender',noReplyFeed:'Sin respuesta (no los hemos podido contactar)',noReplyMv:'Sin respuesta',noReplyBack:'Volver a «Por extender»',
+ pickAg:'Elige una agenda o crea una nueva.',fromBoard:'Del tablero',toDiscuss:'Por considerar',toSustain:'Por sostener',toSetApart:'Por apartar',toExtend:'Por extender',noReplyFeed:'Sin respuesta (no los hemos podido contactar)',noReplyMv:'Sin respuesta',noReplyBack:'Volver a «Por extender»',flagNoReply:'🔕 Sin respuesta',flagNoReplyHelp:'Marcar: no los hemos podido contactar o no contestan',flagTag:'Sin respuesta',flagOff:'Quitar la marca «Sin respuesta»',flagMove:'Pasar a «Sin respuesta»',flagBox:'Sin respuesta: no los hemos podido contactar o no contestan',hist:'Historial',histLoading:'Cargando el historial…',histNone:'No se pudo cargar el historial.',histBefore:'Los cambios anteriores al {d} no quedaron registrados.',histWho:'por {n}',histUnknown:'no registrado',histA:{created:'Creado',stage:'Movido',flagged:'Marcado sin respuesta',unflagged:'Quitada la marca sin respuesta',completed:'Completado',released:'Relevado',reopened:'Reabierto',deleted:'Eliminado'},
  add:'+ Agregar',search:'Buscar…',save:'Guardar',cancel:'Cancelar',edit:'Editar',name:'Nombre',member:'Miembro',stage:'Etapa',
  position:'Llamamiento',org:'Organización',kind:'Tipo',call:'Llamamiento',release:'Relevo',extender:'Quién lo extiende',target:'Fecha',
  complete:'Completar',restore:'Restaurar',archived:'Completados',mission:'Misión asignada',helper:'Quién le ayuda',baptism:'Fecha de bautismo',ministers:'Ministrantes / amigos',
@@ -227,7 +230,7 @@ pgReady:'Mark ready for review',pgApprove:'Approve',pgReopen:'Reopen',pgBackDraf
  date:'Date',presiding:'Presiding',conducting:'Conducting',attend:'Attending',op:'Opening prayer',cp:'Closing prayer',thought:'Spiritual thought',
  items:'Topics',actions:'Assignments',addItem:'+ Topic',addAct:'+ Assignment',task:'Assignment',who:'Who',notes:'Notes',
  copy:'Copy as text',copied:'Copied',del:'Delete',sure:'Sure? Delete',noAg:'No agendas yet. Start one with the buttons above.',
- pickAg:'Pick an agenda or start a new one.',fromBoard:'From the board',toDiscuss:'To discuss',toSustain:'To sustain',toSetApart:'To set apart',toExtend:'To extend',noReplyFeed:'Unresponsive (we could not reach them)',noReplyMv:'Unresponsive',noReplyBack:'Back to «To extend»',
+ pickAg:'Pick an agenda or start a new one.',fromBoard:'From the board',toDiscuss:'To discuss',toSustain:'To sustain',toSetApart:'To set apart',toExtend:'To extend',noReplyFeed:'Unresponsive (we could not reach them)',noReplyMv:'Unresponsive',noReplyBack:'Back to «To extend»',flagNoReply:'🔕 Unresponsive',flagNoReplyHelp:'Flag: we could not reach them or they are not answering',flagTag:'Unresponsive',flagOff:'Remove the «Unresponsive» flag',flagMove:'Move to «Unresponsive»',flagBox:'Unresponsive: we could not reach them or they are not answering',hist:'History',histLoading:'Loading the history…',histNone:'Could not load the history.',histBefore:'Changes before {d} were not recorded.',histWho:'by {n}',histUnknown:'not recorded',histA:{created:'Created',stage:'Moved',flagged:'Flagged unresponsive',unflagged:'Unresponsive flag removed',completed:'Completed',released:'Released',reopened:'Reopened',deleted:'Deleted'},
  add:'+ Add',search:'Search…',save:'Save',cancel:'Cancel',edit:'Edit',name:'Name',member:'Member',stage:'Stage',
  position:'Calling',org:'Organization',kind:'Type',call:'Calling',release:'Release',extender:'Who extends it',target:'Date',
  complete:'Complete',restore:'Restore',archived:'Completed',mission:'Assigned mission',helper:'Who is helping',baptism:'Baptism date',ministers:'Ministers / friends',
@@ -405,39 +408,59 @@ function card(b,c,si,n){
  const side=si>=n;
  const m=mById(c.memberId),nm=m?mName(m):c.name;
  let line='',meta=[];
- if(b==='callings'){line=`<div class="pos">${c.kind==='release'?`<span class="tag">${esc(t('release'))}</span> `:''}${esc(posName(c))}</div>${c.nodeCode?`<div class="path">${esc(nPathText(c.nodeCode))}</div>`:`<div><span class="tag warn">${esc(t('needsReview'))}</span></div>`}`;if(c.extender)meta.push(t('extender')+': '+c.extender)}
+ if(b==='callings'){line=`<div class="pos">${c.kind==='release'?`<span class="tag">${esc(t('release'))}</span> `:''}${esc(posName(c))}</div>${c.nodeCode?`<div class="path">${esc(nPathText(c.nodeCode))}</div>`:`<div><span class="tag warn">${esc(t('needsReview'))}</span></div>`}${c.unresponsive&&!c.done&&c.stage!=='noreply'?`<div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap"><span class="tag warn">🔕 ${esc(t('flagTag'))}${c.unresponsiveAt?' · '+esc(fmtD(c.unresponsiveAt)):''}</span>${canWrite?` <button class="sm ghost" data-act="flag" data-on="" data-b="${b}" data-id="${esc(c.id)}" title="${esc(t('flagOff'))}" aria-label="${esc(t('flagOff'))}">✕</button>`:''}</div>`:''}`;if(c.extender)meta.push(t('extender')+': '+c.extender)}
  if(b==='missionaries'){if(c.mission)line=`<div class="pos">${esc(c.mission)}</div>`;if(c.extender)meta.push(t('helper')+': '+c.extender)}
  if(b==='converts'&&c.date){const mo=Math.floor((Date.now()-new Date(c.date+'T12:00:00'))/2.63e9);line=`<div class="pos">${esc(mo)} ${esc(t('monthsAgo'))}</div>`;const y=new Date(c.date+'T12:00:00');y.setFullYear(y.getFullYear()+1);meta.push(t('yearOn')+': '+fmtD(y.toISOString().slice(0,10)));if(c.extender)meta.push(t('ministers')+': '+c.extender)}
  if(b!=='converts'&&c.date)meta.push(fmtD(c.date));
  const last=!side&&(b==='callings'?(c.kind==='release'?si>=4:si===n-1):si===n-1);
  return `<div class="card" ${canWrite?`draggable="true" ${openAttrs(c.id,nm)}`:''} data-card="${esc(c.id)}" data-b="${b}"><div class="who">${avatar(m,'',c.name)}<div><b>${esc(nm||'—')}</b>${line}</div></div>${meta.length?`<div class="meta">${esc(meta.join(' · '))}</div>`:''}${c.notes?`<div class="note">${esc(c.notes)}</div>`:''}
- ${canWrite?`<div class="acts">${side?`<button class="sm" data-act="tost" data-st="approved" data-b="${b}" data-id="${esc(c.id)}" title="${esc(t('noReplyBack'))}" aria-label="${esc(t('noReplyBack'))}">←</button>`:si>0?`<button class="sm" data-act="mv" data-d="-1" data-b="${b}" data-id="${esc(c.id)}" aria-label="←">←</button>`:''}${!side&&si<n-1?`<button class="sm" data-act="mv" data-d="1" data-b="${b}" data-id="${esc(c.id)}" aria-label="→">→</button>`:''}${b==='callings'&&(c.stage==='approved'||c.stage==='extended')?`<button class="sm ghost" data-act="tost" data-st="noreply" data-b="${b}" data-id="${esc(c.id)}">${esc(t('noReplyMv'))}</button>`:''}<button class="sm ghost" data-act="editcard" data-b="${b}" data-id="${esc(c.id)}">${esc(t('edit'))}</button>${last?`<button class="sm pri" data-act="done" data-b="${b}" data-id="${esc(c.id)}">${esc(t('complete'))}</button>`:''}</div>`:''}</div>`;
+ ${canWrite?`<div class="acts">${side?`<button class="sm" data-act="tost" data-st="approved" data-b="${b}" data-id="${esc(c.id)}" title="${esc(t('noReplyBack'))}" aria-label="${esc(t('noReplyBack'))}">←</button>`:si>0?`<button class="sm" data-act="mv" data-d="-1" data-b="${b}" data-id="${esc(c.id)}" aria-label="←">←</button>`:''}${!side&&si<n-1?`<button class="sm" data-act="mv" data-d="1" data-b="${b}" data-id="${esc(c.id)}" aria-label="→">→</button>`:''}${b==='callings'&&!side?(c.unresponsive?`<button class="sm ghost" data-act="tost" data-st="noreply" data-b="${b}" data-id="${esc(c.id)}">${esc(t('flagMove'))}</button>`:`<button class="sm ghost" data-act="flag" data-on="1" data-b="${b}" data-id="${esc(c.id)}" title="${esc(t('flagNoReplyHelp'))}">${esc(t('flagNoReply'))}</button>`):''}<button class="sm ghost" data-act="editcard" data-b="${b}" data-id="${esc(c.id)}">${esc(t('edit'))}</button>${last?`<button class="sm pri" data-act="done" data-b="${b}" data-id="${esc(c.id)}">${esc(t('complete'))}</button>`:''}</div>`:''}</div>`;
 }
-function setStage(b,id,stage){const c=S[b].find(x=>x.id===id);if(!c||c.stage===stage)return;c.stage=stage;c.updated=Date.now();put(b+'/'+id,strip(c));render()}
+function setStage(b,id,stage){const c=S[b].find(x=>x.id===id);if(!c||c.stage===stage)return;
+ // Callings: the Sin respuesta bucket means they are unresponsive; back from it, they get a fresh try.
+ if(b==='callings'){if(stage==='noreply'&&!c.unresponsive){c.unresponsive=true;c.unresponsiveAt=today()}else if(c.stage==='noreply'&&stage!=='noreply'){c.unresponsive=false;delete c.unresponsiveAt}}
+ c.stage=stage;c.updated=Date.now();put(b+'/'+id,strip(c));render()}
+function setFlag(id,on){const c=S.callings.find(x=>x.id===id);if(!c||!!c.unresponsive===on)return;c.unresponsive=on;if(on)c.unresponsiveAt=today();else delete c.unresponsiveAt;c.updated=Date.now();put('callings/'+id,strip(c));render()}
 function complete(b,id){
  const c=S[b].find(x=>x.id===id);if(!c)return;c.done=true;c.doneAt=today();c.updated=Date.now();if(b==='callings'&&c.kind!=='release'&&!c.since)c.since=today();put(b+'/'+id,strip(c));
  if(b==='callings'&&c.kind==='release'&&c.linked){const o=S.callings.find(x=>x.id===c.linked);if(o){o.released=true;o.releasedAt=today();delete o.relPending;put('callings/'+o.id,strip(o))}}
 render();
 }
 /* card dialog */
+// A calling card's history: when it was created and each move, flag, completion or release, with who did it.
+async function loadHist(id){
+ const box=$('c-hist-body');if(!box)return;
+ try{
+  const h=await claude.use('callingHistory');const r=h?await h.get(id):null;if(!$('c-hist-body'))return;
+  if(!r){box.textContent=t('histNone');return}
+  const when=ms=>new Date(ms).toLocaleString(lang==='es'?'es':'en-US',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'});
+  const what=e=>{const a=t('histA')[e.action]||e.action;
+   if(e.action==='stage')return `${a}: ${stLabel('callings',e.from)} → ${stLabel('callings',e.to)}`;
+   if(e.action==='created'&&e.to)return `${a} (${stLabel('callings',e.to)})`;return a};
+  const rows=(r.events||[]).map(e=>`<li><b>${esc(what(e))}</b> <span class="mut">${esc(when(e.at))} · ${esc(e.by?t('histWho').replace('{n}',e.by):t('histUnknown'))}</span></li>`).join('');
+  const old=(r.events||[]).some(e=>e.recorded===false);
+  $('c-hist-body').innerHTML=`<ul style="margin:6px 0;padding-left:18px;display:grid;gap:4px;color:var(--ink)">${rows}</ul>${old&&r.since?`<div class="mut">${esc(t('histBefore').replace('{d}',fmtD(r.since)))}</div>`:''}`;
+ }catch(_){if($('c-hist-body'))$('c-hist-body').textContent=t('histNone')}
+}
 function cardDlg(b,id,preset){
  const c=id?S[b].find(x=>x.id===id):{id:uid(b),stage:BOARDS[b].stages[0][0],kind:'call',org:'other',...(preset||{})};
  if(!c)return;
  const m=mById(c.memberId),mv=m?mFull(m):(c.name||'');
  const opt=(arr,v)=>arr.map(([k,l])=>`<option value="${esc(k)}" ${k===v?'selected':''}>${esc(l)}</option>`).join('');
  let ex='';
- if(b==='callings')ex=`${needsReview(c)&&c.position?`<div class="small"><span class="tag warn">${esc(t('needsReview'))}</span> ${esc(c.position)}${c.org&&t('orgs')[c.org]?' · '+esc(t('orgs')[c.org]):''}<div class="mut">${esc(t('reviewHint'))}</div></div>`:''}${cascHtml()}<div class="f2" style="margin:0"><label class="f">${esc(t('kind'))}<select id="c-kind">${opt([['call',t('call')],['release',t('release')]],c.kind)}</select></label></div><label class="f">${esc(t('extender'))}<input id="c-ext" value="${esc(c.extender)}"></label>`;
+ if(b==='callings')ex=`${needsReview(c)&&c.position?`<div class="small"><span class="tag warn">${esc(t('needsReview'))}</span> ${esc(c.position)}${c.org&&t('orgs')[c.org]?' · '+esc(t('orgs')[c.org]):''}<div class="mut">${esc(t('reviewHint'))}</div></div>`:''}${cascHtml()}<div class="f2" style="margin:0"><label class="f">${esc(t('kind'))}<select id="c-kind">${opt([['call',t('call')],['release',t('release')]],c.kind)}</select></label></div><label class="f">${esc(t('extender'))}<input id="c-ext" value="${esc(c.extender)}"></label>${c.done?'':`<label class="chk"><input type="checkbox" id="c-flag" ${c.unresponsive?'checked':''}> 🔕 ${esc(t('flagBox'))}</label>`}`;
  if(b==='missionaries')ex=`<label class="f">${esc(t('mission'))}<input id="c-mis" value="${esc(c.mission)}"></label><label class="f">${esc(t('helper'))}<input id="c-ext" value="${esc(c.extender)}"></label>`;
  if(b==='converts')ex=`<label class="f">${esc(t('ministers'))}<input id="c-ext" value="${esc(c.extender)}"></label>`;
  const showStage=!(b==='callings'&&c.done);
  $('dlg').innerHTML=`<h3>${esc(t(b))}</h3><div style="display:grid;gap:10px">
  <label class="f">${esc(t('member'))}<input id="c-mem" list="dl-mem" value="${esc(mv)}" autocomplete="off"></label>${ex}
  <div class="f2" style="margin:0">${showStage?`<label class="f">${esc(t('stage'))}<select id="c-st">${opt(BOARDS[b].stages.map(s=>[s[0],lang==='es'?s[1]:s[2]]),c.stage)}</select></label>`:''}<label class="f">${esc(t(b==='converts'?'baptism':'target'))}<input id="c-date" type="date" value="${esc(b==='callings'&&c.done?c.since:c.date)}"></label></div>
- <label class="f">${esc(t('notes'))}<textarea id="c-notes" rows="3">${esc(c.notes)}</textarea></label></div>
+ <label class="f">${esc(t('notes'))}<textarea id="c-notes" rows="3">${esc(c.notes)}</textarea></label>${b==='callings'&&id?`<details class="hist" id="c-hist"><summary>${esc(t('hist'))}</summary><div class="small mut" id="c-hist-body">${esc(t('histLoading'))}</div></details>`:''}</div>
  <div class="row">${id?`<button class="danger" data-act="delcard" data-b="${b}" data-id="${esc(c.id)}">${esc(t('del'))}</button>`:''}<span class="sp"></span><button data-act="close">${esc(t('cancel'))}</button><button class="pri" id="c-save">${esc(t('save'))}</button></div>`;
  openDlg();
  let pickNode=b==='callings'?(c.nodeCode||''):'';
  if(b==='callings')cascMount(c.nodeCode,code=>{pickNode=code});
+ if($('c-hist'))$('c-hist').ontoggle=()=>{if($('c-hist').open&&!$('c-hist').dataset.done){$('c-hist').dataset.done=1;loadHist(c.id)}};
  $('c-save').onclick=()=>{
   if(b==='callings'&&!pickNode&&!(id&&c.position)){toast(t('pickCalling'));return}
   const nv=$('c-mem').value.trim(),mm=S.members.find(x=>mFull(x).toLowerCase()===nv.toLowerCase());
@@ -447,6 +470,7 @@ function cardDlg(b,id,preset){
   if(b==='missionaries')c.mission=g('c-mis');
   if($('c-ext'))c.extender=g('c-ext');
   if($('c-st'))c.stage=g('c-st');
+  if($('c-flag')){const on=$('c-flag').checked;if(on&&!c.unresponsive)c.unresponsiveAt=today();if(!on)delete c.unresponsiveAt;c.unresponsive=on}
   if(b==='callings'&&c.done)c.since=g('c-date');else c.date=g('c-date');
   c.notes=$('c-notes').value;c.updated=Date.now();
   if(!S[b].includes(c))S[b].push(c);
@@ -1898,6 +1922,7 @@ document.addEventListener('click',e=>{
  else if(a==='delcard'){if(el.dataset.sure){S[b]=S[b].filter(x=>x.id!==id);drop(b+'/'+id);closeDlg();render()}else{el.dataset.sure=1;el.textContent=t('sure')}}
  else if(a==='mv'){const st=flow(b),c=S[b].find(x=>x.id===id);const i=st.indexOf(c.stage),j=i+(+el.dataset.d);if(i>=0&&j>=0&&j<st.length)setStage(b,id,st[j])}
  else if(a==='tost')setStage(b,id,el.dataset.st);
+ else if(a==='flag')setFlag(id,!!el.dataset.on);
  else if(a==='done')complete(b,id);
  else if(a==='restore'){const c=S[b].find(x=>x.id===id);c.done=false;c.updated=Date.now();put(b+'/'+id,strip(c));render()}
  else if(a==='addcur')cardDlg('callings',null,{stage:'setapart',done:true,since:today()});

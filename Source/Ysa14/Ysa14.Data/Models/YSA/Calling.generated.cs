@@ -92,6 +92,12 @@ public partial class Calling : HistoricalEntity
 	[Column("CallingNodeId", TypeName="int")]
 	public virtual int? CallingNodeId { get; set; }
 
+	[Column("IsUnresponsive", TypeName="bit"), Required]
+	public virtual bool IsUnresponsive { get; set; }
+
+	[Column("UnresponsiveDate", TypeName="date")]
+	public virtual DateTime? UnresponsiveDate { get; set; }
+
 	#endregion Columns
 
 	#region Foreign Keys

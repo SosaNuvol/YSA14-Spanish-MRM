@@ -92,9 +92,12 @@ member has none). Only the bishopric and the secretaries see it:
   has not changed (`cita-same`). API: `POST /api/members/{id}/address-confirmed` `{how}` and
   `POST /api/members/{id}/lcr-updated`.
 
-### Callings board: Sin respuesta (Unresponsive)
+### Callings board: Sin respuesta (Unresponsive), the flag and each card's history
 
-The **Llamamientos** board moves a calling through Propuesto, Aprobado (por extender), Extendido, Aceptado, Sostenido and Apartado. Beside them, with a dashed border, is **Sin respuesta** (*Unresponsive*, stage `noreply`, migration `20261227_1600_AlterYSA_CallingsNoReply`): people the bishopric can not reach or who do not answer. A card in **Aprobado** or **Extendido** has a **Sin respuesta** button; a card can also be dragged there or set in its dialog. In Sin respuesta, **←** takes it back to Aprobado, por extender. It is not a step: the arrows never move a card into it and it has no Completar. On an agenda, a callings item's "Del tablero" lists these people under their own heading when there are any.
+The **Llamamientos** board moves a calling through Propuesto, Aprobado (por extender), Extendido, Aceptado, Sostenido and Apartado. Beside them, with a dashed border, is **Sin respuesta** (*Unresponsive*, stage `noreply`, migration `20261227_1600_AlterYSA_CallingsNoReply`): people the bishopric can not reach or who do not answer. It is not a step: the arrows never move a card into it and it has no Completar. On an agenda, a callings item's "Del tablero" lists these people under their own heading when there are any.
+
+- **The flag** (migration `20261227_1700_AddYSA_CallingHistory`, `YSA.Callings.IsUnresponsive`, `UnresponsiveDate`): **🔕 Sin respuesta** on a card marks the person as unresponsive while the card stays in its column (a 🔕 tag with the date; **✕** takes it off; the card's dialog has the same box). A flagged card gets **Pasar a «Sin respuesta»**. Moving a card into the bucket flags it too; **←** from the bucket takes it back to Aprobado, por extender and clears the flag. A page that sends no flag keeps it as it was.
+- **History** (`YSA.CallingHistory`, `GET /api/callings/{id}/history`, SuperAdmin and Admin): the API records each card's creation, every stage change (from and to), flag and unflag, completion, release, reopening and deletion, with who did it (their email, shown as their name on the access list). **Historial** at the bottom of the card's dialog lists them. Cards from before 27 Dec 2026 have no recorded changes: the history shows when they were created (from the card itself, with who only when the app knew who was signed in, from 7 Dec 2026 on) and says older changes were not recorded.
 
 ### Sync with LCR (callings) and the sync history
 
