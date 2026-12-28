@@ -38,7 +38,9 @@ Browser ──► /  and static files: public welcome page and link preview (no 
 | Leader, Admin and SuperAdmin | The **Calendario** tab with every event: they propose events; only a `SuperAdmin` approves or declines them |
 | Everyone signed in (Members included) | The **Mensajes** tab: the bishopric's published messages. Only a `SuperAdmin` writes, publishes, sends and deletes them, and sees drafts |
 | SuperAdmin, and whoever has **Líder misional (ve Mentoría)** in Accesos (`YSA.AppUsers.CanSeeMentorship`) | The **Mentoría** tab: the mentorship program. Only a SuperAdmin enrolls and pairs people; the mission leader reads it |
+| SuperAdmin, Admin (clerks) and the mission leader | The **Papeles** tab (mission papers): each future missionary's paperwork and forms, the doctors and dentists. Only a SuperAdmin approves providers; the mission leader never opens a medical form |
 | People in the mentorship program (by the email they sign in with) | The **PMM app** at `/pmm`, with only their part of the program (see below). Someone in it who is not on the roster and not on the access list (an external manager) is role `None` in the bishopric tool, never a Member |
+| Doctors and dentists of the mission papers the bishopric approved (by email) | The PMM app's **Papeles** tab only: the future missionaries who picked them, the blank forms, and uploading the completed ones. Role `None` in the bishopric tool |
 | Signed in but not on the list | With `Access:RequireListed` on: only a page that says to ask the bishopric. With it off: the directory, like a Member |
 
 The API filters the data before it is sent, so hiding it in the page is not what keeps it private.
@@ -128,6 +130,42 @@ The **Programa de Mentoría Misional** (Missionary Mentorship Program): returned
 - **Sharing**: mentors, managers and the bishopric share thoughts, scriptures (with the reference), videos (an `https` link) and pictures (stored in `YSA.Photos`, served at `/api/mentorship/photos/{id}` only to whoever sees the post) with a group. The app keeps them, and **Compartir por WhatsApp** opens the phone's share sheet with the text and the picture, so the person picks the group's WhatsApp chat (on a computer, `wa.me`). WhatsApp offers no way for a site to post into a group by itself, so posts are never sent from the server and cost nothing.
 - **The PMM app** (`/pmm`: `public/pmm.html`, `pmm.js`, `pmm.webmanifest`): its own installable app (scope `/pmm`, its own icon on the phone), with the same NOAH sign-in as the bishopric tool. Tabs: **Metas**, **Compartido**, **Mi grupo** (contacts with a WhatsApp link). Spanish and English. It only calls `/api/mentorship`, never `/api/me`, so its users do not show up as access requests in Accesos. The bishopric and the mission leader can open it too (**Abrir la app PMM**) and see every group.
 - **Weekly WhatsApp reminders** (migration `20261214_2000_AddYSA_MentorshipReminders`): every Monday at 15:00 UTC (8 AM in Denver in winter, 9 AM in summer) the Worker's cron (`wrangler.toml` `[triggers]`, `scheduled()` in `src/worker.js`) calls `POST /api/jobs/mentorship-reminders` with the job key. The API (`MentorshipReminders` in `Ysa14.Business/Services/WhatsApp.cs`) sends each PM and mentor who **agreed** a WhatsApp template with their first name, how many goals they have and the goals themselves (up to six, the rest counted as "y N más"): first the ones the bishop keeps for them in **Citas** (the member's **Metas** box, `YSA.MemberNotes` kind `goals`, one goal a line, when the person is a ward member), then their program goals in progress, without repeating one that is in both. They go only to the person's own phone, from the ward's WhatsApp business number through Meta's WhatsApp Cloud API (`WhatsAppCloudSender`). Nobody gets one until they agree: the person turns it on in the PMM app (**Mi grupo** → **Recordatorio semanal por WhatsApp**, with their number), or the bishopric checks it in the person's form with their permission. Nobody is reminded twice in 6 days; someone with no goals (in Citas or in progress in the program) or no valid number gets nothing. The bishopric sees on each person whether it is on and how the last one went (sent, no valid number, no goals in progress, or WhatsApp's error), and **Enviar recordatorio ahora** sends one right away to check it reaches them. Managers have no goals, so they get no reminders. Cost: Meta charges per utility message (about $0.0034 each in the US in December 2026), so a few dozen people a week cost well under $1 a month.
+
+#### Mission papers (Papeles misionales)
+
+Future missionaries (PMs) track their paperwork, pick a doctor and a dentist for their physical and dental exams, and
+review them afterwards; the doctor or dentist uploads the completed form to the PM's profile and the clerks collect it.
+Migration `20261228_2200_AddYSA_MissionPapers` (wrapper `Deploy_20261228_2200_YSA_MissionPapers.ps1`): tables
+`YSA.MedicalProviders` (`YSMD`), `YSA.MedicalPractices` (`YSMO`), `YSA.MissionPapers` (`YSMR`), `YSA.MedicalForms`
+(`YSMF`) and `YSA.MedicalProviderReviews` (`YSMV`). API `/api/mission-papers` (`MissionPapersFacade`), page
+`public/mission-papers.js`: the **Papeles** tab of the PMM app, and the **Papeles** tab of the bishopric tool for the
+bishopric, the clerks and the mission leader.
+
+- **Doctors and dentists sign up** at `https://ysa14.nuvol9.com/proveedor` (`public/proveedor.html`, no sign-in; the
+  Worker forwards `POST /proveedor/api` to `/api/public/proveedores` with `PUBLIC_KEY`, like `/cita`): doctor or dentist,
+  name, credentials, license number and state, email, phone, languages, a note, and **one to six practices** (offices).
+  The page says the same whether or not that email had already signed up. The bishopric and the clerks can also add one
+  with **+ Médico o dentista** (Papeles → Médicos y dentistas), and copy the sign-up page's link from there.
+- **The bishopric approves each one** (only a SuperAdmin): until then PMs do not see them. **Aprobar e invitar** emails
+  the NOAH sign-in invitation; **No aprobar** (with a note) or **Quitar** also clears them as anyone's pick. A provider who
+  is not on the access list is role `None` in the bishopric tool (never a Member) and only uses the PMM app.
+- **The PM picks** an approved doctor and dentist, and the practice they will go to, seeing each one's stars, reviews,
+  languages and offices. Their mentor and manager, the bishopric and the clerks can pick for them too.
+- **The paperwork steps**, each with a date and a note: account and recommendation in the missionary portal, physical
+  exam, dental exam, immunizations, photo, passport or ID, interviews with the bishop and the stake president,
+  recommendation submitted, call received. The PM, their mentor and manager, the bishopric and the clerks change them;
+  the mission leader reads them. An uploaded physical or dental form dates its step.
+- **The forms**: the bishopric or the clerks upload the **blank** physical and dental forms (Papeles → Formularios en
+  blanco); everyone in the program, providers included, downloads them. The provider sees **only the PMs who picked
+  them** (name and email, not the rest of their papers) and uploads the completed form of their kind (a doctor the
+  physical, a dentist the dental): a PDF, or a JPEG or PNG photo of the paper, up to 10 MB, stored in the database.
+  **Only the bishopric, the clerks, the PM and the provider who uploaded it open a completed form**; mentors, managers
+  and the mission leader only see that it arrived. A clerk's or the bishopric's first download marks it **Recogido**
+  (who and when); a provider can remove their own upload until then.
+- **Reviews**: a PM rates a provider they picked (1 to 5 stars and a comment), one each, and can change or delete it.
+  Others see reviews without the author; the bishopric and the clerks see who wrote it, and the bishopric can hide one.
+- **Turning it on**: deploy the migration (Dev, then Prod after the merge), then the API, then the Worker (`/proveedor`
+  is new in `run_worker_first`). `PUBLIC_KEY` and the NOAH invitation settings are already set in production.
 
 #### WhatsApp reminders: setting them up
 

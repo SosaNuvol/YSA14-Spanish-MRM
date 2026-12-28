@@ -13,7 +13,7 @@
   const L = {
     es: {
       sub: 'Programa de Mentoría Misional',
-      tabs: { goals: 'Metas', shared: 'Compartido', group: 'Mi grupo' },
+      tabs: { goals: 'Metas', shared: 'Compartido', group: 'Mi grupo', papers: 'Papeles' },
       out: 'Salir',
       hello: (n) => `Hola, <b>${n}</b>.`,
       roleLine: {
@@ -100,7 +100,7 @@
     },
     en: {
       sub: 'Missionary Mentorship Program',
-      tabs: { goals: 'Goals', shared: 'Shared', group: 'My group' },
+      tabs: { goals: 'Goals', shared: 'Shared', group: 'My group', papers: 'Papers' },
       out: 'Sign out',
       hello: (n) => `Hi, <b>${n}</b>.`,
       roleLine: {
@@ -195,6 +195,9 @@
     lang = localStorage.getItem('pmm-lang') === 'en' ? 'en' : 'es';
   } catch (_) {}
   let tab = 'goals';
+  // A doctor or dentist of the mission papers who is not in the program: the app is only the Papeles tab.
+  let providerOnly = false;
+  const papersRoot = document.createElement('div');
   let data = null;
   let loadErr = false;
   let groupFilter = '';
@@ -263,6 +266,12 @@
     try {
       data = await call('GET', '/api/mentorship');
       loadErr = false;
+      // Not in the program: maybe a doctor or dentist of the mission papers (approved, or waiting for the bishopric).
+      if (data && data.me && data.me.role === 'none' && window.ysaMissionPapers) {
+        const papers = await call('GET', '/api/mission-papers').catch(() => null);
+        providerOnly = !!(papers && (papers.me.role === 'provider' || (papers.providers || []).length));
+        if (providerOnly) tab = 'papers';
+      }
     } catch (e) {
       if (e && e.message === 'signin') return;
       loadErr = true;
@@ -310,8 +319,8 @@
     document.querySelectorAll('.lang button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
     const role = me().role;
     $('nav').innerHTML =
-      data && role !== 'none'
-        ? Object.keys(t.tabs).map((v) => `<button data-a="tab" data-v="${v}" class="${v === tab ? 'on' : ''}">${esc(t.tabs[v])}</button>`).join('')
+      data && (role !== 'none' || providerOnly)
+        ? Object.keys(t.tabs).filter((v) => !providerOnly || v === 'papers').map((v) => `<button data-a="tab" data-v="${v}" class="${v === tab ? 'on' : ''}">${esc(t.tabs[v])}</button>`).join('')
         : '';
     const main = $('main');
     if (!data) {
@@ -319,6 +328,13 @@
       return;
     }
     const outLink = `<p class="small" style="text-align:center;margin-top:30px"><a href="/auth/logout" style="color:var(--mut)">${esc(t.out)}</a></p>`;
+    if (tab === 'papers' && window.ysaMissionPapers && (role !== 'none' || providerOnly)) {
+      main.innerHTML = '';
+      main.appendChild(papersRoot);
+      main.insertAdjacentHTML('beforeend', outLink);
+      window.ysaMissionPapers.mount(papersRoot, { lang, toast });
+      return;
+    }
     if (role === 'none') {
       main.innerHTML = `<div class="empty">${esc(t.none)}</div>${outLink}`;
       return;

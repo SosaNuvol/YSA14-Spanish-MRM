@@ -122,6 +122,31 @@ public partial class Ysa14DbContext
         public virtual DbSet<MentorshipPlan> MentorshipPlans { get; set; }
 
         /// <summary>
+        /// Gets or sets the MedicalProviders DbSet.
+        /// </summary>
+        public virtual DbSet<MedicalProvider> MedicalProviders { get; set; }
+
+        /// <summary>
+        /// Gets or sets the MedicalPractices DbSet.
+        /// </summary>
+        public virtual DbSet<MedicalPractice> MedicalPractices { get; set; }
+
+        /// <summary>
+        /// Gets or sets the MissionPapers DbSet.
+        /// </summary>
+        public virtual DbSet<MissionPaper> MissionPapers { get; set; }
+
+        /// <summary>
+        /// Gets or sets the MedicalForms DbSet.
+        /// </summary>
+        public virtual DbSet<MedicalForm> MedicalForms { get; set; }
+
+        /// <summary>
+        /// Gets or sets the MedicalProviderReviews DbSet.
+        /// </summary>
+        public virtual DbSet<MedicalProviderReview> MedicalProviderReviews { get; set; }
+
+        /// <summary>
         /// Gets or sets the CallingHistory DbSet.
         /// </summary>
         public virtual DbSet<CallingHistory> CallingHistory { get; set; }

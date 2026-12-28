@@ -28,6 +28,11 @@ deployed**.
 | `YSBM` | `YSA.BishopricMessages` | `20261225_1600_AddYSA_BishopricMessages` |
 | `YSSR` | `YSA.SyncRuns` | `20261226_1600_AddYSA_SyncHistory` |
 | `YSMI` | `YSA.MentorshipPlans` | `20261227_1500_AddYSA_MentorshipPlans` |
+| `YSMD` | `YSA.MedicalProviders` | `20261228_2200_AddYSA_MissionPapers` |
+| `YSMO` | `YSA.MedicalPractices` | `20261228_2200_AddYSA_MissionPapers` |
+| `YSMR` | `YSA.MissionPapers` | `20261228_2200_AddYSA_MissionPapers` |
+| `YSMF` | `YSA.MedicalForms` | `20261228_2200_AddYSA_MissionPapers` |
+| `YSMV` | `YSA.MedicalProviderReviews` | `20261228_2200_AddYSA_MissionPapers` |
 
 No proxy: `YSA.AppUsers` (internal; looked up by email), `YSA.Organizations` (addressed by `Code`),
 `YSA.AgendaItems` and `YSA.AgendaActions` (children, addressed through their agenda), `YSA.SyncChanges` (children of a sync run),

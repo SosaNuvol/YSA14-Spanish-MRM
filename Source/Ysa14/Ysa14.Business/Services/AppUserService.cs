@@ -9,7 +9,8 @@ namespace Ysa14.Business.Services;
 /// Maps a signed-in email to its role through YSA.AppUsers. An email that is not listed (or is deactivated) comes back
 /// as an unlisted Member; the sign-in handler turns that into <see cref="Roles.None"/> when Access:RequireListed is on.
 /// An unlisted email that belongs to someone in the mentorship program who is not on the roster is always
-/// <see cref="Roles.None"/>: they use the PMM app (/api/mentorship), not the ward directory.
+/// <see cref="Roles.None"/>: they use the PMM app (/api/mentorship), not the ward directory. So is a doctor or dentist
+/// of the mission papers (YSA.MedicalProviders) who is not on the list.
 /// </summary>
 // A role change takes up to a minute to apply (the cache below).
 public interface IAppUserService
@@ -38,6 +39,9 @@ public sealed class AppUserService(Ysa14DbContext db, IMemoryCache cache) : IApp
         // from Llamados a Servir, say), only uses the PMM app: never the directory, even while Access:RequireListed is off.
         var programOnly = row is null && await db.MentorshipPeople.AsNoTracking()
             .AnyAsync(p => p.Email == normalized && p.IsActive && p.MemberId == null, cancellationToken);
+        // A doctor or dentist of the mission papers (YSA.MedicalProviders) likewise only uses the PMM app.
+        if (row is null && !programOnly)
+            programOnly = await db.MedicalProviders.AsNoTracking().AnyAsync(p => p.Email == normalized && p.IsActive, cancellationToken);
 
         var access = row is null
             ? new AppUserAccess(programOnly ? Roles.None : Roles.Member, null, Listed: false)
