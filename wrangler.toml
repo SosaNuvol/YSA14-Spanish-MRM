@@ -14,7 +14,7 @@ routes = [
 [assets]
 directory = "./public"
 binding = "ASSETS"
-run_worker_first = ["/api/*", "/_blob/*", "/", "/app", "/app/*", "/pmm", "/pmm/", "/cita", "/cita/*", "/mensaje", "/mensaje/*", "/auth/*"]
+run_worker_first = ["/api/*", "/_blob/*", "/", "/app", "/app/*", "/pmm", "/pmm/", "/cita", "/cita/*", "/proveedor", "/proveedor/*", "/mensaje", "/mensaje/*", "/auth/*"]
 
 # The weekly WhatsApp goal reminders of the mentorship program (PMM): Mondays at 15:00 UTC, which is 8 AM in Denver in
 # winter and 9 AM in summer. The Worker's scheduled() calls the API's /api/jobs/mentorship-reminders (secret JOB_KEY).

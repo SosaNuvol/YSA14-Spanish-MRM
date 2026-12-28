@@ -23,6 +23,7 @@
 <script src="/messages.js"></script>
 <script src="/ministering-plan.js"></script>
 <script src="/mentorship.js"></script>
+<script src="/mission-papers.js"></script>
 <script src="/lcr-sync.js"></script>
 <script src="/install.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -254,7 +255,8 @@ let VIEWS=['agendas','appts','programs','calendar','messages','callings','missio
 // Views that live in their own file (access-admin.js: the bishopric's access list, and the "not on the list" page;
 // calendar.js: the ward calendar, for everyone; Members see approved events only;
 // messages.js: bishopric messages to the ward, for everyone (published ones); only a SuperAdmin writes and sends them;
-// mentorship.js: the Missionary Mentorship Program, for the bishopric and the mission leader, added in boot()).
+// mentorship.js: the Missionary Mentorship Program, for the bishopric and the mission leader, added in boot();
+// mission-papers.js: the mission papers (Papeles), for the bishopric, the clerks and the mission leader, added in boot()).
 const EXT=window.ysaViews||{};
 // Leaders see and edit everything except callings: no Llamamientos tab, and the directory is read-only for callings.
 let canCall=true;
@@ -1998,6 +2000,8 @@ async function boot(){
  try{const u=await claude.use('user');if(u&&u.role==='member'){VIEWS=['calendar','messages','directory','memorize'];canWrite=false;route()}else if(u&&u.can){const w=await u.can('data.write');if(w===false)canWrite=false}}catch(_){}
  // The Mentoría tab: the bishopric (who enroll and pair) and the ward mission leader (read only), whatever their role.
  if(u0&&u0.mentorship&&EXT.mentorship){const i=VIEWS.indexOf('missionaries');VIEWS.splice(i>=0?i+1:VIEWS.length,0,'mentorship');if(location.hash==='#mentorship')route();else shell()}
+ // The Papeles tab (mission papers): the bishopric and the clerks (privateContact: SuperAdmin, Admin), and the mission leader.
+ if(u0&&(u0.privateContact||u0.mentorship)&&EXT.papers){const i=VIEWS.indexOf(VIEWS.includes('mentorship')?'mentorship':'missionaries');VIEWS.splice(i>=0?i+1:VIEWS.length,0,'papers');if(location.hash==='#papers')route();else shell()}
  try{assets=await claude.use('assets')}catch(_){assets=null}
  loadMyGoals();
  loadCatalog().then(()=>{if(!$('ov').classList.contains('show'))render()});

@@ -121,6 +121,31 @@ public partial interface IUnitOfWork : IDisposable
     IMentorshipPlanRepository MentorshipPlans { get; }
 
     /// <summary>
+    /// Gets the MedicalProvider repository.
+    /// </summary>
+    IMedicalProviderRepository MedicalProviders { get; }
+
+    /// <summary>
+    /// Gets the MedicalPractice repository.
+    /// </summary>
+    IMedicalPracticeRepository MedicalPractices { get; }
+
+    /// <summary>
+    /// Gets the MissionPaper repository.
+    /// </summary>
+    IMissionPaperRepository MissionPapers { get; }
+
+    /// <summary>
+    /// Gets the MedicalForm repository.
+    /// </summary>
+    IMedicalFormRepository MedicalForms { get; }
+
+    /// <summary>
+    /// Gets the MedicalProviderReview repository.
+    /// </summary>
+    IMedicalProviderReviewRepository MedicalProviderReviews { get; }
+
+    /// <summary>
     /// Gets the CallingHistory repository.
     /// </summary>
     ICallingHistoryRepository CallingHistory { get; }

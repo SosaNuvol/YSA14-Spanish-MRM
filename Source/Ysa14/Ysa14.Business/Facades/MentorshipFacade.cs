@@ -339,7 +339,7 @@ public sealed class MentorshipFacade(IUnitOfWork uow, ICurrentUser user, IMemory
         return scope;
     }
 
-    private static string NameOf(MentorshipPerson p, Member? m) =>
+    internal static string NameOf(MentorshipPerson p, Member? m) =>
         !string.IsNullOrWhiteSpace(p.PersonName) ? p.PersonName!
         : m is null ? ""
         : $"{(string.IsNullOrWhiteSpace(m.PreferredName) ? m.GivenNames : m.PreferredName)} {m.Surnames}".Trim();

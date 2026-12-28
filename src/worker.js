@@ -13,6 +13,8 @@
 //                 own (pmm.webmanifest, scope /pmm). Its data comes only from /api/mentorship.
 //   /auth/*       NOAH sign-in: /auth/login, /auth/callback, and /auth/logout ("Salir": this browser only).
 //   /cita         the public page where members ask for an appointment with the bishop (public/cita.html), no sign-in.
+//   /proveedor    the public sign-up page for doctors and dentists of the mission papers (public/proveedor.html); its
+//                 one call, POST /proveedor/api, goes to the API's /api/public/proveedores like /cita's (PUBLIC_KEY).
 //   /cita/api/*   its few calls, which this Worker forwards to the API's /api/public/citas with the Access service
 //                 token (ACCESS_CLIENT_ID, ACCESS_CLIENT_SECRET) and the key the API expects (PUBLIC_KEY). Only free
 //                 times go out, never who comes or why; each person sees only their own appointment by its link.
@@ -52,6 +54,8 @@ export default {
     if (url.pathname === '/pmm' || url.pathname === '/pmm/') return pmmPage(req, url, env);
     if (url.pathname.startsWith('/cita/api/') || url.pathname === '/cita/api') return citaApi(req, url, env);
     if (url.pathname === '/cita' || url.pathname === '/cita/') return citaPage(req, url, env);
+    if (url.pathname === '/proveedor/api') return proveedorApi(req, url, env);
+    if (url.pathname === '/proveedor' || url.pathname === '/proveedor/') return proveedorPage(req, url, env);
     if (url.pathname === '/mensaje' || url.pathname.startsWith('/mensaje/')) return mensajePage(req, url, env);
     return env.ASSETS.fetch(req);
   },
@@ -225,6 +229,37 @@ async function citaApi(req, url, env) {
   let res;
   try {
     res = await fetch(target, { method: req.method, headers, body, redirect: 'manual' });
+  } catch (e) {
+    return json({ error: 'unavailable' }, 502);
+  }
+  if (res.status >= 300 && res.status < 400) return json({ error: 'unavailable' }, 502);
+  return new Response(res.body, {
+    status: res.status,
+    headers: { 'Content-Type': res.headers.get('Content-Type') || 'application/json', 'Cache-Control': 'no-store' },
+  });
+}
+
+// The doctors' and dentists' sign-up page (public/proveedor.html), no sign-in.
+async function proveedorPage(req, url, env) {
+  if (url.pathname === '/proveedor/') return new Response(null, { status: 301, headers: { Location: '/proveedor' + url.search } });
+  const res = await env.ASSETS.fetch(new Request(new URL('/proveedor', url), req));
+  const out = new Headers(res.headers);
+  out.set('Cache-Control', 'no-store');
+  out.set('Referrer-Policy', 'no-referrer');
+  out.set('X-Robots-Tag', 'noindex');
+  return new Response(res.body, { status: res.status, headers: out });
+}
+
+// Its one call: POST a sign-up, which the API keeps pending for the bishopric (/api/public/proveedores, with PUBLIC_KEY).
+async function proveedorApi(req, url, env) {
+  if (!env.API_ORIGIN || !env.PUBLIC_KEY || req.method !== 'POST') return json({ error: 'not found' }, 404);
+  const body = await req.text();
+  if (body.length > 12000) return json({ error: 'too large' }, 413);
+  const headers = publicHeaders(req, url, env);
+  headers.set('Content-Type', 'application/json');
+  let res;
+  try {
+    res = await fetch(new URL('/api/public/proveedores', env.API_ORIGIN), { method: 'POST', headers, body, redirect: 'manual' });
   } catch (e) {
     return json({ error: 'unavailable' }, 502);
   }

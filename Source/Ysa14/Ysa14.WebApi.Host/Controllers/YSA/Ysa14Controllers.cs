@@ -625,6 +625,100 @@ public class MentorshipController(IMentorshipFacade facade, ILogger<MentorshipCo
     }
 }
 
+/// <summary>
+/// Mission papers in the mentorship program: each future missionary's paperwork, the doctors and dentists they pick
+/// from (the bishopric approves each one), their reviews, and the exam forms. Like /api/mentorship, anyone signed in
+/// may call it (approved doctors and dentists included, who are not on the access list): the facade gives each person
+/// only their part. Completed forms only open for the bishopric, the clerks, the future missionary and the provider
+/// who uploaded them.
+/// </summary>
+[Authorize(Policy = Policies.Authenticated)]
+[Route("api/mission-papers")]
+public class MissionPapersController(IMissionPapersFacade facade, ILogger<MissionPapersController> logger) : BaseApiController(logger)
+{
+    [HttpGet]
+    public Task<IActionResult> Get(CancellationToken ct) =>
+        RespondAsync(nameof(MissionPapersController), () => facade.GetAsync(ct));
+
+    /// <summary>A future missionary's steps and their doctor and dentist.</summary>
+    [HttpPut("people/{personId}")]
+    public Task<IActionResult> SavePaper(string personId, [FromBody] MissionPaperSaveDoc body, CancellationToken ct) =>
+        RespondAsync(nameof(MissionPapersController), () => facade.SavePaperAsync(personId, body ?? new(), ct));
+
+    /// <summary>Upload a completed form to a future missionary's profile: the raw PDF, JPEG or PNG as the body.</summary>
+    [HttpPost("people/{personId}/forms")]
+    [RequestSizeLimit(MissionPapersFacade.MaxFormBytes + 1024)]
+    public async Task<IActionResult> UploadForm(string personId, [FromQuery] string? kind, [FromQuery] string? name, CancellationToken ct)
+    {
+        var bytes = await ReadBodyAsync(ct);
+        return await RespondAsync(nameof(MissionPapersController), () => facade.UploadFormAsync(personId, kind, name, bytes, Request.ContentType, ct));
+    }
+
+    /// <summary>Upload a blank form for any doctor or dentist to download (the bishopric and the clerks).</summary>
+    [HttpPost("blank-forms")]
+    [RequestSizeLimit(MissionPapersFacade.MaxFormBytes + 1024)]
+    public async Task<IActionResult> UploadBlank([FromQuery] string? kind, [FromQuery] string? name, CancellationToken ct)
+    {
+        var bytes = await ReadBodyAsync(ct);
+        return await RespondAsync(nameof(MissionPapersController), () => facade.UploadFormAsync(null, kind, name, bytes, Request.ContentType, ct));
+    }
+
+    /// <summary>A form's file (not an envelope). A clerk's or the bishopric's first download marks it retrieved.</summary>
+    [HttpGet("forms/{id}")]
+    [Produces("application/pdf", "image/jpeg", "image/png")]
+    public async Task<IActionResult> OpenForm(string id, CancellationToken ct)
+    {
+        var result = await facade.OpenFormAsync(id, ct);
+        if (!result.IsSuccessful() || result.Value is null) return NotFound();
+        Response.Headers.CacheControl = "private, no-store";
+        Response.Headers["X-Content-Type-Options"] = "nosniff";
+        return File(result.Value.Content, result.Value.ContentType, result.Value.FileName);
+    }
+
+    [HttpDelete("forms/{id}")]
+    public Task<IActionResult> DeleteForm(string id, CancellationToken ct) =>
+        RespondAsync(nameof(MissionPapersController), () => facade.DeleteFormAsync(id, ct));
+
+    /// <summary>Add or change a provider (the bishopric and the clerks), or one's own profile and practices (the provider).</summary>
+    [HttpPut("providers/{id}")]
+    public Task<IActionResult> SaveProvider(string id, [FromBody] MedicalProviderDoc body, CancellationToken ct) =>
+        RespondAsync(nameof(MissionPapersController), () => facade.SaveProviderAsync(id, body ?? new(), ct));
+
+    /// <summary>Approve (and invite) or decline a provider (the bishopric).</summary>
+    [HttpPost("providers/{id}/decision")]
+    public Task<IActionResult> Decide(string id, [FromBody] ProviderDecisionDoc body, CancellationToken ct) =>
+        RespondAsync(nameof(MissionPapersController), () => facade.DecideProviderAsync(id, body ?? new(), ct));
+
+    [HttpPost("providers/{id}/invite")]
+    public Task<IActionResult> Invite(string id, CancellationToken ct) =>
+        RespondAsync(nameof(MissionPapersController), () => facade.InviteProviderAsync(id, ct));
+
+    [HttpDelete("providers/{id}")]
+    public Task<IActionResult> RemoveProvider(string id, CancellationToken ct) =>
+        RespondAsync(nameof(MissionPapersController), () => facade.RemoveProviderAsync(id, ct));
+
+    /// <summary>A future missionary's own review of a provider they picked.</summary>
+    [HttpPut("providers/{id}/review")]
+    public Task<IActionResult> SaveReview(string id, [FromBody] ProviderReviewSaveDoc body, CancellationToken ct) =>
+        RespondAsync(nameof(MissionPapersController), () => facade.SaveReviewAsync(id, body ?? new(), ct));
+
+    [HttpDelete("providers/{id}/review")]
+    public Task<IActionResult> DeleteReview(string id, CancellationToken ct) =>
+        RespondAsync(nameof(MissionPapersController), () => facade.DeleteReviewAsync(id, ct));
+
+    /// <summary>Hide a review from the list, or show it again (the bishopric).</summary>
+    [HttpPost("reviews/{id}/hide")]
+    public Task<IActionResult> HideReview(string id, [FromQuery] bool hidden, CancellationToken ct) =>
+        RespondAsync(nameof(MissionPapersController), () => facade.HideReviewAsync(id, hidden, ct));
+
+    private async Task<byte[]> ReadBodyAsync(CancellationToken ct)
+    {
+        using var buffer = new MemoryStream();
+        await Request.Body.CopyToAsync(buffer, ct);
+        return buffer.ToArray();
+    }
+}
+
 /// <summary>Who may use the app and with which role (YSA.AppUsers). SuperAdmins (the bishopric) only.</summary>
 [Authorize(Policy = Policies.SuperAdmin)]
 [Route("api/app-users")]
@@ -692,6 +786,22 @@ public class PublicCitasController(IPublicBookingFacade facade, ILogger<PublicCi
     [HttpPost("{token}/reason")]
     public Task<IActionResult> Reason(string token, [FromBody] PublicReasonAnswerDoc body, CancellationToken ct) =>
         RespondAsync(nameof(PublicCitasController), () => facade.SetReasonAsync(token, body ?? new(), ct));
+}
+
+/// <summary>
+/// The doctors' and dentists' sign-up page (/proveedor): no sign-in. Only the Worker reaches it (X-Ysa14-Public-Key),
+/// with the same rate limits as /cita. A sign-up waits for the bishopric's approval; nothing is shown back.
+/// </summary>
+[AllowAnonymous]
+[Route("api/public/proveedores")]
+[TypeFilter(typeof(RequirePublicKeyFilter))]
+[EnableRateLimiting(RateLimits.Public)]
+public class PublicProveedoresController(IMissionPapersFacade facade, ILogger<PublicProveedoresController> logger) : BaseApiController(logger)
+{
+    [HttpPost]
+    [EnableRateLimiting(RateLimits.PublicRequest)]
+    public Task<IActionResult> SignUp([FromBody] MedicalProviderDoc body, CancellationToken ct) =>
+        RespondAsync(nameof(PublicProveedoresController), () => facade.SignUpAsync(body ?? new(), ct));
 }
 
 /// <summary>

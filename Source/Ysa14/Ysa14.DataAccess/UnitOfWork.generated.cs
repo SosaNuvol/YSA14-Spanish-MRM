@@ -48,6 +48,11 @@ public partial class UnitOfWork : IUnitOfWork
     private IMentorshipCheckInRepository? _mentorshipCheckIns;
     private IMentorshipPostRepository? _mentorshipPosts;
     private IMentorshipPlanRepository? _mentorshipPlans;
+    private IMedicalProviderRepository? _medicalProviders;
+    private IMedicalPracticeRepository? _medicalPractices;
+    private IMissionPaperRepository? _missionPapers;
+    private IMedicalFormRepository? _medicalForms;
+    private IMedicalProviderReviewRepository? _medicalProviderReviews;
     private ICallingHistoryRepository? _callingHistory;
     private IMemberRepository? _members;
     private IMemberNoteRepository? _memberNotes;
@@ -124,6 +129,21 @@ public partial class UnitOfWork : IUnitOfWork
 
     /// <inheritdoc />
     public IMentorshipPlanRepository MentorshipPlans => _mentorshipPlans ??= new MentorshipPlanRepository(_context);
+
+    /// <inheritdoc />
+    public IMedicalProviderRepository MedicalProviders => _medicalProviders ??= new MedicalProviderRepository(_context);
+
+    /// <inheritdoc />
+    public IMedicalPracticeRepository MedicalPractices => _medicalPractices ??= new MedicalPracticeRepository(_context);
+
+    /// <inheritdoc />
+    public IMissionPaperRepository MissionPapers => _missionPapers ??= new MissionPaperRepository(_context);
+
+    /// <inheritdoc />
+    public IMedicalFormRepository MedicalForms => _medicalForms ??= new MedicalFormRepository(_context);
+
+    /// <inheritdoc />
+    public IMedicalProviderReviewRepository MedicalProviderReviews => _medicalProviderReviews ??= new MedicalProviderReviewRepository(_context);
 
     /// <inheritdoc />
     public ICallingHistoryRepository CallingHistory => _callingHistory ??= new CallingHistoryRepository(_context);

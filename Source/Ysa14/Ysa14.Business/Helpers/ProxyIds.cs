@@ -25,6 +25,11 @@ public static partial class ProxyIds
     public const string MentorshipCheckIn = "YSMK";
     public const string MentorshipPost = "YSMS";
     public const string MentorshipPlan = "YSMI";
+    public const string MedicalProvider = "YSMD";
+    public const string MedicalPractice = "YSMO";
+    public const string MissionPaper = "YSMR";
+    public const string MedicalForm = "YSMF";
+    public const string MedicalProviderReview = "YSMV";
     public const string BishopricMessage = "YSBM";
     public const string SyncRun = "YSSR";
 

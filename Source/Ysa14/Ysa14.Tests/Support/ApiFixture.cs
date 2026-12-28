@@ -225,6 +225,24 @@ public class ApiFixture : WebApplicationFactory<Program>
                     WHERE g.Proxy IN (SELECT Proxy FROM @p) OR mp.Proxy IN (SELECT Proxy FROM @p);
                 DELETE x FROM YSA.MentorshipPlans x JOIN YSA.MentorshipPeople mp ON mp.MentorshipPersonID = x.PersonId
                     WHERE x.Proxy IN (SELECT Proxy FROM @p) OR mp.Proxy IN (SELECT Proxy FROM @p);
+                -- The mission papers: test providers (tracked, or signed up on the public page with a test email), and
+                -- what hangs off them or off a tracked PM.
+                IF OBJECT_ID(N'YSA.MedicalProviders', N'U') IS NOT NULL
+                BEGIN
+                    DECLARE @prov TABLE (ID int PRIMARY KEY);
+                    DECLARE @pms TABLE (ID int PRIMARY KEY);
+                    INSERT INTO @prov SELECT MedicalProviderID FROM YSA.MedicalProviders
+                        WHERE Proxy IN (SELECT Proxy FROM @p) OR Email LIKE N'ysa14-test-papers-%@example.test';
+                    INSERT INTO @pms SELECT MentorshipPersonID FROM YSA.MentorshipPeople WHERE Proxy IN (SELECT Proxy FROM @p);
+                    DELETE FROM YSA.MedicalProviderReviews WHERE Proxy IN (SELECT Proxy FROM @p)
+                        OR ProviderId IN (SELECT ID FROM @prov) OR PersonId IN (SELECT ID FROM @pms);
+                    DELETE FROM YSA.MedicalForms WHERE Proxy IN (SELECT Proxy FROM @p)
+                        OR ProviderId IN (SELECT ID FROM @prov) OR PersonId IN (SELECT ID FROM @pms);
+                    DELETE FROM YSA.MissionPapers WHERE PersonId IN (SELECT ID FROM @pms)
+                        OR DoctorId IN (SELECT ID FROM @prov) OR DentistId IN (SELECT ID FROM @prov);
+                    DELETE FROM YSA.MedicalPractices WHERE ProviderId IN (SELECT ID FROM @prov);
+                    DELETE FROM YSA.MedicalProviders WHERE MedicalProviderID IN (SELECT ID FROM @prov);
+                END;
                 DELETE x FROM YSA.MentorshipPosts x JOIN YSA.MentorshipPeople mp ON mp.MentorshipPersonID = x.GroupMentorId
                     WHERE x.Proxy IN (SELECT Proxy FROM @p) OR mp.Proxy IN (SELECT Proxy FROM @p);
                 INSERT INTO @p SELECT c.Proxy FROM YSA.MissionaryCandidates c

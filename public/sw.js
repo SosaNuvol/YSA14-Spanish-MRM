@@ -1,7 +1,7 @@
 // Service worker for ysa14.nuvol9.com: makes the site installable as an app and shows a friendly page offline.
 //
 // What it never touches (the browser handles these exactly as without a service worker):
-//   /api/*, /cita/api/*, /auth/*, /cdn-cgi/*  sign-in, the session cookie and every member's data
+//   /api/*, /cita/api/*, /proveedor/api, /auth/*, /cdn-cgi/*  sign-in, the session cookie and every member's data
 //   anything that is not a GET, and anything on another host (fonts, the identity server)
 // It never stores a page: /app, /, /cita and /mensaje always come from the network, so nobody's data stays on the phone and a
 // sign-out takes effect at once. Only the static files (icons, page code) are kept, to open faster, and an offline page.
@@ -12,7 +12,7 @@ const VERSION = 'v1';
 const CACHE = 'ysa14-static-' + VERSION;
 const OFFLINE = '/offline'; // public/offline.html (the assets binding serves it without .html)
 const PRECACHE = [OFFLINE, '/favicon.svg', '/icon-192.png', '/brand/escudo_barrio14_ES_360.png'];
-const BYPASS = /^\/(api|cita\/api|auth|cdn-cgi|_blob)(\/|$)/;
+const BYPASS = /^\/(api|cita\/api|proveedor\/api|auth|cdn-cgi|_blob)(\/|$)/;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));

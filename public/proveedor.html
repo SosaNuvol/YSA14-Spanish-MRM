@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Médicos y dentistas · Barrio YSA 14</title>
+<meta name="description" content="Inscripción de médicos y dentistas para los exámenes de los futuros misioneros del Barrio YSA 14. Doctor and dentist sign-up.">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Barrio YSA 14 de Orem">
+<meta property="og:title" content="Médicos y dentistas · Barrio YSA 14">
+<meta property="og:description" content="Inscríbase para hacer los exámenes físico y dental de nuestros futuros misioneros.">
+<meta property="og:url" content="https://ysa14.nuvol9.com/proveedor">
+<meta property="og:image" content="https://ysa14.nuvol9.com/og-image.jpg">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#16264A">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<!--
+  The sign-up page for doctors and dentists who do the physical and dental exams of the ward's future missionaries
+  (/proveedor). No sign-in: the Worker forwards its one call to the API (/proveedor/api -> /api/public/proveedores).
+  A sign-up waits for the bishopric: once approved, the provider gets an email to create a password and signs in to the
+  PMM app (/pmm), where they see the future missionaries who picked them and upload the completed forms.
+  Nothing is shown back: the page says the same whether or not that email had already signed up.
+-->
+<style>
+:root{--navy:#16264A;--navy2:#22386a;--gold:#C9A23A;--cream:#F3EBD8;--ink:#15181d;--mut:#5b626d;--line:#dfe3ea;--bg:#f6f4ef;--ok:#1f7a4d;--warn:#a5531b;--err:#b3261e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif}
+header{background:radial-gradient(ellipse at 50% 0%,var(--navy2) 0%,var(--navy) 70%);color:var(--cream);padding:18px 16px 20px;text-align:center;border-bottom:3px solid var(--gold);position:relative}
+header img{width:64px;height:auto;filter:drop-shadow(0 4px 10px rgba(0,0,0,.35))}
+header h1{font-family:Cinzel,Georgia,serif;color:var(--gold);font-size:22px;letter-spacing:.05em;margin:6px 0 0;line-height:1.2}
+header p{margin:2px 0 0;font-size:14px;color:#cfd6e6}
+.lang{position:absolute;top:12px;right:12px;display:flex;border:1px solid rgba(255,255,255,.4);border-radius:8px;overflow:hidden}
+.lang button{background:transparent;color:#fff;border:0;padding:6px 10px;font:600 13px Manrope,sans-serif;cursor:pointer;min-height:32px}
+.lang button[aria-pressed=true]{background:#fff;color:var(--navy)}
+main{max-width:640px;margin:0 auto;padding:18px 16px 48px}
+section{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+h2{font-size:17px;margin:0 0 10px;display:flex;gap:8px;align-items:center}
+h2 .n{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;font-size:14px;flex:none}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:9px 12px;font:600 15px Manrope,sans-serif;color:var(--ink);cursor:pointer;min-height:44px;text-align:start}
+.opt small{display:block;font-weight:400;color:var(--mut);font-size:12.5px}
+.opt[aria-pressed=true]{border-color:var(--navy);background:var(--navy);color:#fff}
+.opt[aria-pressed=true] small{color:#cfd6e6}
+.opt:disabled{opacity:.45;cursor:default}
+.opt:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.reasons .opt{flex:1 1 100%}
+label{display:block;font-weight:600;font-size:14px;margin:10px 0 4px}
+input,textarea,select{width:100%;font:16px Manrope,sans-serif;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;color:var(--ink)}
+textarea{min-height:80px;resize:vertical}
+.hint{font-size:13px;color:var(--mut);margin:4px 0 0}
+.req{font-weight:400;color:var(--mut);font-size:12.5px}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.pri{display:block;width:100%;background:var(--gold);color:var(--navy);border:0;border-radius:10px;padding:14px;font:800 17px Manrope,sans-serif;cursor:pointer;min-height:48px;margin-top:6px}
+.pri:disabled{opacity:.6;cursor:default}
+.sec{background:#fff;color:var(--navy);border:1.5px solid var(--navy);border-radius:10px;padding:10px 14px;font:700 15px Manrope,sans-serif;cursor:pointer;min-height:44px}
+.danger{color:var(--err);border-color:var(--err)}
+.err{color:var(--err);font-weight:600;font-size:14px;margin:8px 0 0}
+.empty{color:var(--mut);font-size:14px}
+.summary{background:var(--cream);border-radius:10px;padding:10px 12px;font-size:15px;margin-bottom:10px}
+.status{font-size:20px;font-weight:800;margin:4px 0}
+.st-requested,.st-proposed{color:var(--warn)}.st-scheduled,.st-done{color:var(--ok)}.st-cancelled,.st-declined,.st-noshow{color:var(--err)}
+.big{font-size:18px;font-weight:700}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.link{word-break:break-all;font-size:14px;background:var(--bg);border-radius:8px;padding:8px 10px;margin:8px 0}
+.mine a{color:var(--navy);font-weight:700}
+footer{text-align:center;font-size:12.5px;color:var(--mut);padding:0 16px 24px}
+@media(prefers-reduced-motion:no-preference){.opt{transition:background .12s,border-color .12s}}
+fieldset{border:1px solid var(--line);border-radius:12px;padding:6px 12px 12px;margin:10px 0}
+legend{font-weight:700;padding:0 4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+@media(max-width:480px){.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="lang"><button type="button" data-lang="es" aria-pressed="true">ES</button><button type="button" data-lang="en" aria-pressed="false">EN</button></div>
+  <img src="/brand/escudo_barrio14_ES_360.png" width="64" height="110" alt="">
+  <h1 id="h-title">Médicos y dentistas</h1>
+  <p id="h-sub">Barrio YSA 14 de Orem</p>
+</header>
+<main id="app" aria-live="polite"><p class="empty">…</p></main>
+<footer id="foot"></footer>
+<script>
+(function () {
+  var L = {
+    es: {
+      title: 'Médicos y dentistas', sub: 'Barrio YSA 14 de Orem',
+      intro: 'Nuestros futuros misioneros necesitan un examen físico de un médico con licencia y un examen dental de un dentista. Si usted puede atenderlos, inscríbase aquí. El obispado revisa cada inscripción; cuando lo aprueben recibirá un correo para crear su contraseña y entrar a la app, donde verá a los futuros misioneros que lo elijan y subirá el formulario lleno.',
+      kind: 'Usted es', doctor: 'Médico', doctorHint: 'Examen físico (médico, DO, NP o PA con licencia)', dentist: 'Dentista', dentistHint: 'Examen dental',
+      name: 'Nombre completo', credentials: 'Título (MD, DO, DDS, DMD, NP, PA…)', license: 'Número de licencia', licenseState: 'Estado de la licencia',
+      email: 'Correo electrónico', emailHint: 'Con este correo entrará a la app.', phone: 'Teléfono', languages: 'Idiomas en que atiende', languagesHint: 'Ej.: Español, English',
+      about: 'Algo que los futuros misioneros deban saber (opcional)', practices: 'Consultorios', practice: 'Consultorio', practiceName: 'Nombre del consultorio',
+      street: 'Dirección', city: 'Ciudad', state: 'Estado', zip: 'Código postal', practicePhone: 'Teléfono del consultorio (opcional)',
+      add: '+ Otro consultorio', remove: 'Quitar este consultorio', send: 'Enviar inscripción', sending: 'Enviando…', req: '(obligatorio)',
+      need: 'Falta llenar: ', fail: 'No se pudo enviar. Revise su conexión e inténtelo otra vez.', many: 'Demasiados intentos. Inténtelo más tarde.',
+      thanks: '¡Gracias!', thanksText: 'Recibimos su inscripción. El obispado la revisará y, cuando lo aprueben, le llegará un correo para entrar a la app.',
+      foot: 'Barrio YSA 14 · La Iglesia de Jesucristo de los Santos de los Últimos Días. Sus datos solo los ve el obispado y, una vez aprobado, los futuros misioneros que lo elijan (su nombre, consultorios, teléfono e idiomas).',
+    },
+    en: {
+      title: 'Doctors and dentists', sub: 'Orem YSA 14th Ward',
+      intro: 'Our future missionaries need a physical exam by a licensed physician and a dental exam by a dentist. If you can see them, please sign up here. The bishopric reviews each sign-up; once you are approved you will get an email to create your password and sign in to the app, where you will see the future missionaries who pick you and upload the completed form.',
+      kind: 'You are a', doctor: 'Doctor', doctorHint: 'Physical exam (licensed MD, DO, NP or PA)', dentist: 'Dentist', dentistHint: 'Dental exam',
+      name: 'Full name', credentials: 'Credentials (MD, DO, DDS, DMD, NP, PA…)', license: 'License number', licenseState: 'License state',
+      email: 'Email', emailHint: 'You will sign in to the app with this email.', phone: 'Phone', languages: 'Languages you see patients in', languagesHint: 'E.g. English, Español',
+      about: 'Anything future missionaries should know (optional)', practices: 'Offices', practice: 'Office', practiceName: 'Office name',
+      street: 'Address', city: 'City', state: 'State', zip: 'ZIP code', practicePhone: 'Office phone (optional)',
+      add: '+ Another office', remove: 'Remove this office', send: 'Send sign-up', sending: 'Sending…', req: '(required)',
+      need: 'Missing: ', fail: 'Could not send. Check your connection and try again.', many: 'Too many tries. Please try again later.',
+      thanks: 'Thank you!', thanksText: 'We received your sign-up. The bishopric will review it and, once you are approved, you will get an email to sign in to the app.',
+      foot: 'YSA 14th Ward · The Church of Jesus Christ of Latter-day Saints. Only the bishopric sees your details and, once approved, the future missionaries who pick you (your name, offices, phone and languages).',
+    },
+  };
+  var lang = (navigator.language || 'es').toLowerCase().indexOf('es') === 0 ? 'es' : 'en';
+  if (/[?&]lang=en/.test(location.search)) lang = 'en';
+  var f = { kind: 'doctor', practices: [{}] };
+  var done = false, busy = false, error = '';
+  function t() { return L[lang]; }
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function $(id) { return document.getElementById(id); }
+  function read() {
+    ['name', 'credentials', 'licenseNumber', 'licenseState', 'email', 'phone', 'languages', 'about', 'website'].forEach(function (k) { if ($('f-' + k)) f[k] = $('f-' + k).value; });
+    f.practices = f.practices.map(function (x, i) {
+      var r = {};
+      ['name', 'street', 'city', 'state', 'zip', 'phone'].forEach(function (k) { var e = $('x-' + i + '-' + k); r[k] = e ? e.value : x[k]; });
+      return r;
+    });
+  }
+  function field(k, label, attrs, hint) {
+    return '<label for="f-' + k + '">' + esc(label) + '</label><input id="f-' + k + '" value="' + esc(f[k] || '') + '" ' + (attrs || '') + '>' + (hint ? '<p class="hint">' + esc(hint) + '</p>' : '');
+  }
+  function render() {
+    var x = t();
+    document.documentElement.lang = lang;
+    document.title = x.title + ' · ' + x.sub;
+    $('h-title').textContent = x.title;
+    $('h-sub').textContent = x.sub;
+    $('foot').textContent = x.foot;
+    document.querySelectorAll('.lang button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.lang === lang)); });
+    if (done) { $('app').innerHTML = '<section><p class="status st-done">' + esc(x.thanks) + '</p><p>' + esc(x.thanksText) + '</p></section>'; return; }
+    var req = ' <span class="req">' + esc(x.req) + '</span>';
+    var html = '<section><p style="margin:0">' + esc(x.intro) + '</p></section><section><h2>' + esc(x.kind) + '</h2><div class="opts">' +
+      ['doctor', 'dentist'].map(function (k) { return '<button type="button" class="opt" data-kind="' + k + '" aria-pressed="' + (f.kind === k) + '">' + esc(x[k]) + '<small>' + esc(x[k + 'Hint']) + '</small></button>'; }).join('') + '</div>' +
+      field('name', x.name, 'maxlength="200" autocomplete="name"') +
+      '<div class="two"><div>' + field('credentials', x.credentials, 'maxlength="50"') + '</div><div>' + field('languages', x.languages, 'maxlength="100"', x.languagesHint) + '</div></div>' +
+      '<div class="two"><div>' + field('licenseNumber', x.license, 'maxlength="50"') + '</div><div>' + field('licenseState', x.licenseState, 'maxlength="30"') + '</div></div>' +
+      '<div class="two"><div>' + field('email', x.email, 'type="email" maxlength="254" autocomplete="email"', x.emailHint) + '</div><div>' + field('phone', x.phone, 'type="tel" maxlength="40" autocomplete="tel"') + '</div></div>' +
+      '<label for="f-about">' + esc(x.about) + '</label><textarea id="f-about" maxlength="1000">' + esc(f.about || '') + '</textarea>' +
+      '<div class="hp" aria-hidden="true"><label for="f-website">Website</label><input id="f-website" tabindex="-1" autocomplete="off" value=""></div>' +
+      '</section><section><h2>' + esc(x.practices) + '</h2>' +
+      f.practices.map(function (p, i) {
+        var g = function (k, label, attrs) { return '<label for="x-' + i + '-' + k + '">' + esc(label) + '</label><input id="x-' + i + '-' + k + '" value="' + esc(p[k] || '') + '" ' + (attrs || '') + '>'; };
+        return '<fieldset><legend>' + esc(x.practice) + ' ' + (i + 1) + '</legend>' + g('name', x.practiceName, 'maxlength="200"') + g('street', x.street, 'maxlength="200" autocomplete="street-address"') +
+          '<div class="two"><div>' + g('city', x.city, 'maxlength="100"') + '</div><div>' + g('state', x.state, 'maxlength="30" placeholder="UT"') + '</div></div>' +
+          '<div class="two"><div>' + g('zip', x.zip, 'maxlength="20" inputmode="numeric"') + '</div><div>' + g('phone', x.practicePhone, 'type="tel" maxlength="40"') + '</div></div>' +
+          (f.practices.length > 1 ? '<div class="row"><button type="button" class="sec danger" data-drop="' + i + '">' + esc(x.remove) + '</button></div>' : '') + '</fieldset>';
+      }).join('') +
+      (f.practices.length < 6 ? '<button type="button" class="sec" data-add="1">' + esc(x.add) + '</button>' : '') + '</section>' +
+      (error ? '<p class="err" role="alert">' + esc(error) + '</p>' : '') +
+      '<button type="button" class="pri" data-send="1"' + (busy ? ' disabled' : '') + '>' + esc(busy ? x.sending : x.send) + '</button>';
+    $('app').innerHTML = html;
+  }
+  function missing() {
+    var x = t(), m = [];
+    if (!(f.name || '').trim()) m.push(x.name);
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test((f.email || '').trim())) m.push(x.email);
+    f.practices.forEach(function (p, i) {
+      if (!(p.street || '').trim()) m.push(x.practice + ' ' + (i + 1) + ': ' + x.street);
+      if (!(p.city || '').trim()) m.push(x.practice + ' ' + (i + 1) + ': ' + x.city);
+    });
+    return m;
+  }
+  async function send() {
+    read();
+    var x = t(), m = missing();
+    if (m.length) { error = x.need + m.join(', '); render(); return; }
+    busy = true; error = ''; render();
+    var body = {
+      kind: f.kind, name: f.name, credentials: f.credentials, licenseNumber: f.licenseNumber, licenseState: f.licenseState, email: f.email,
+      phone: f.phone, languages: f.languages, about: f.about, website: f.website,
+      practices: f.practices.map(function (p) { return { name: p.name, street: p.street, city: p.city, state: p.state, zip: p.zip, phone: p.phone }; }),
+    };
+    try {
+      var r = await fetch('/proveedor/api', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store' });
+      if (r.ok) { done = true; }
+      else if (r.status === 429) { error = x.many; }
+      else {
+        var env = null; try { env = await r.json(); } catch (_) {}
+        var v = env && env.validationErrors, msg = null;
+        if (Array.isArray(v) && v.length) msg = v[0].message; else if (v && typeof v === 'object') msg = (Object.values(v)[0] || [])[0];
+        error = msg || x.fail;
+      }
+    } catch (_) { error = x.fail; }
+    busy = false; render();
+  }
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest('button');
+    if (!b) return;
+    if (b.dataset.lang) { read(); lang = b.dataset.lang; render(); return; }
+    if (b.dataset.kind) { read(); f.kind = b.dataset.kind; render(); return; }
+    if (b.dataset.add) { read(); f.practices.push({}); render(); return; }
+    if (b.dataset.drop) { read(); f.practices.splice(Number(b.dataset.drop), 1); render(); return; }
+    if (b.dataset.send) send();
+  });
+  render();
+})();
+</script>
+</body>
+</html>
