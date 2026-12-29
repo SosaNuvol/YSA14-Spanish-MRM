@@ -44,6 +44,9 @@ header{background:var(--blue);color:#fff;padding:12px max(4vw,16px) 0;padding-to
 .lang button{background:none;border:0;border-radius:0;color:#fff;min-height:32px;padding:3px 10px}
 .lang button[aria-pressed=true]{background:#fff;color:var(--blue)}
 a.out{color:#fff;font-size:13px;opacity:.85}
+/* The way back to the bishopric tool (/app), above the crest. Hidden until the person's role is known. */
+a.back{display:inline-flex;align-items:center;gap:4px;color:#fff;font-size:13px;font-weight:700;text-decoration:none;opacity:.9;min-height:28px;margin-bottom:4px}
+a.back[hidden]{display:none}
 nav{display:flex;gap:4px;margin-top:10px;overflow-x:auto}
 nav button{background:none;border:0;border-radius:8px 8px 0 0;color:#fff;opacity:.8;padding:8px 14px;min-height:40px}
 nav button.on{background:var(--bg);color:var(--ink);opacity:1}
@@ -103,6 +106,7 @@ label.chk input{width:auto}
 </head>
 <body>
 <header>
+  <a class="back" id="back" href="/app" hidden></a>
   <div class="top">
     <img src="/favicon.svg" alt="">
     <h1>PMM<small id="sub">Programa de Mentoría Misional</small></h1>

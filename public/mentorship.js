@@ -267,7 +267,7 @@ ${p.stage ? `<span class="mm-stage">${esc(k.stages[p.stage] || p.stage)}</span>`
   function draw() {
     if (!el || !el.isConnected) return;
     const k = tx();
-    const bar = `<div class="bar"><h2>${esc(k.title)}</h2>${manage() ? `<button class="pri" data-mm="new">${esc(k.add)}</button>` : ''}<a class="abtn" href="/pmm" target="_blank" rel="noopener">${esc(k.openApp)}</a></div>`;
+    const bar = `<div class="bar"><h2>${esc(k.title)}</h2>${manage() ? `<button class="pri" data-mm="new">${esc(k.add)}</button>` : ''}<a class="abtn" href="/pmm">${esc(k.openApp)}</a></div>`;
     if (!data) {
       el.innerHTML = bar;
       return;
