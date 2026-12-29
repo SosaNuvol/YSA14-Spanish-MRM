@@ -40,7 +40,7 @@ Browser ──► /  and static files: public welcome page and link preview (no 
 | SuperAdmin, and whoever has **Líder misional (ve Mentoría)** in Accesos (`YSA.AppUsers.CanSeeMentorship`) | The **Mentoría** tab: the mentorship program. Only a SuperAdmin enrolls and pairs people; the mission leader reads it |
 | SuperAdmin, Admin (clerks) and the mission leader | The **Papeles** tab (mission papers): each future missionary's paperwork and forms, the doctors and dentists. Only a SuperAdmin approves providers; the mission leader never opens a medical form |
 | People in the mentorship program (by the email they sign in with) | The **PMM app** at `/pmm`, with only their part of the program (see below). Someone in it who is not on the roster and not on the access list (an external manager) is role `None` in the bishopric tool, never a Member |
-| Doctors and dentists of the mission papers the bishopric approved (by email) | The PMM app's **Papeles** tab only: the future missionaries who picked them, the blank forms, and uploading the completed ones. Role `None` in the bishopric tool |
+| Doctors and dentists of the mission papers the bishopric approved (by email) | The PMM app's **Papeles** tab only: the future missionaries who picked them, the blank forms, and uploading the completed ones and their invoices. Role `None` in the bishopric tool |
 | Signed in but not on the list | With `Access:RequireListed` on: only a page that says to ask the bishopric. With it off: the directory, like a Member |
 
 The API filters the data before it is sent, so hiding it in the page is not what keeps it private.
@@ -162,6 +162,10 @@ bishopric, the clerks and the mission leader.
   **Only the bishopric, the clerks, the PM and the provider who uploaded it open a completed form**; mentors, managers
   and the mission leader only see that it arrived. A clerk's or the bishopric's first download marks it **Recogido**
   (who and when); a provider can remove their own upload until then.
+- **Invoices**: the doctor or dentist a PM picked can also upload their **invoice** (Factura) to that PM's profile, the
+  same way as a form (migration `20261229_1300_AlterYSA_MedicalFormsInvoice`, `Kind` `invoice` in `YSA.MedicalForms`).
+  **Only the bishopric, the clerks and the provider who uploaded it see an invoice**: the PM, their mentor and manager
+  and the mission leader do not even see that it exists. It does not date a step of the papers.
 - **Reviews**: a PM rates a provider they picked (1 to 5 stars and a comment), one each, and can change or delete it.
   Others see reviews without the author; the bishopric and the clerks see who wrote it, and the bishopric can hide one.
 - **Turning it on**: deploy the migration (Dev, then Prod after the merge), then the API, then the Worker (`/proveedor`

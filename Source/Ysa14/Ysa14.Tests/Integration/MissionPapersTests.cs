@@ -11,7 +11,8 @@ namespace Ysa14.Tests.Integration;
 /// <summary>
 /// Mission papers: doctors and dentists sign up and wait for the bishopric; future missionaries only see approved ones,
 /// pick one, and review them; the provider sees only who picked them and uploads the form; only the bishopric, the
-/// clerks, the future missionary and the uploader open a completed form; a clerk's download marks it retrieved.
+/// clerks, the future missionary and the uploader open a completed form; a clerk's download marks it retrieved; only the
+/// bishopric, the clerks and the uploader see a provider's invoice.
 /// </summary>
 public class MissionPapersTests(ApiFixture api) : IClassFixture<ApiFixture>
 {
@@ -116,7 +117,7 @@ public class MissionPapersTests(ApiFixture api) : IClassFixture<ApiFixture>
         Assert.Equal("provider", (string?)docView["me"]!["role"]);
         var mine = docView["people"]!.AsArray().Single()!;
         Assert.Equal(g.Pm, (string?)mine["id"]);
-        Assert.Equal(["physical"], mine["canUpload"]!.AsArray().Select(x => (string)x!));
+        Assert.Equal(["physical", "invoice"], mine["canUpload"]!.AsArray().Select(x => (string)x!));
         Assert.Empty(mine["steps"]!.AsObject());
         Assert.Equal(HttpStatusCode.Forbidden, (await doctor.PostAsync($"/api/mission-papers/people/{g.Pm}/forms?kind=dental&name=x.pdf", Pdf())).StatusCode);
         // Only PDF, JPEG or PNG.
@@ -144,6 +145,27 @@ public class MissionPapersTests(ApiFixture api) : IClassFixture<ApiFixture>
         var retrieved = afterClerk["people"]!.AsArray().Single(p => (string?)p!["id"] == g.Pm)!["forms"]![0]!;
         Assert.NotNull((long?)retrieved["retrieved"]);
         Assert.Equal(HttpStatusCode.Forbidden, (await doctor.DeleteAsync($"/api/mission-papers/forms/{formId}")).StatusCode);
+
+        // The doctor's invoice: the bishopric, the clerks and the doctor see it; the PM and the mentor do not even see it
+        // exists, and can not open it. It does not date a step. There is no blank invoice.
+        Assert.Equal(HttpStatusCode.BadRequest, (await clerk.PostAsync("/api/mission-papers/blank-forms?kind=invoice&name=f.pdf", Pdf())).StatusCode);
+        var invoice = await Payload(await doctor.PostAsync($"/api/mission-papers/people/{g.Pm}/forms?kind=invoice&name=Factura 001.pdf", Pdf("invoice")));
+        var invoiceId = (string)invoice["id"]!;
+        Assert.Equal("invoice", (string?)invoice["kind"]);
+        Assert.Equal("Factura 001.pdf", (string?)invoice["fileName"]);
+        Assert.True((bool)invoice["canOpen"]!);
+        foreach (var who in new[] { pm, mentor })
+        {
+            var hidden = (await Payload(await who.GetAsync("/api/mission-papers")))["people"]!.AsArray().Single(p => (string?)p!["id"] == g.Pm)!;
+            Assert.DoesNotContain(hidden["forms"]!.AsArray(), x => (string?)x!["kind"] == "invoice");
+            Assert.Null(hidden["steps"]!["invoice"]);
+            Assert.Equal(HttpStatusCode.NotFound, (await who.GetAsync($"/api/mission-papers/forms/{invoiceId}")).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await who.DeleteAsync($"/api/mission-papers/forms/{invoiceId}")).StatusCode);
+        }
+        Assert.Contains((await Payload(await doctor.GetAsync("/api/mission-papers")))["people"]![0]!["forms"]!.AsArray(), x => (string?)x!["id"] == invoiceId);
+        var onStaff = (await Payload(await super.GetAsync("/api/mission-papers")))["people"]!.AsArray().Single(p => (string?)p!["id"] == g.Pm)!;
+        Assert.Contains(onStaff["forms"]!.AsArray(), x => (string?)x!["id"] == invoiceId && (bool)x!["canOpen"]!);
+        Assert.Equal(HttpStatusCode.OK, (await clerk.GetAsync($"/api/mission-papers/forms/{invoiceId}")).StatusCode);
 
         // Reviews: the PM who went reviews; the mentor can not; others see it without who wrote it; the bishopric sees who.
         Assert.Equal(HttpStatusCode.BadRequest, (await pm.PutAsJsonAsync($"/api/mission-papers/providers/{id}/review", new { rating = 6 })).StatusCode);

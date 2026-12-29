@@ -21,11 +21,13 @@ public sealed class PaperStepDoc
     public string? Note { get; set; }
 }
 
-/// <summary>An exam form: a blank one any doctor or dentist downloads, or a completed one on a future missionary's profile.</summary>
+/// <summary>An exam form: a blank one any doctor or dentist downloads, or a completed one on a future missionary's profile.
+/// Also a provider's invoice for a future missionary (kind invoice), which only the bishopric, the clerks and the provider
+/// who uploaded it see: never the future missionary, their mentor or manager.</summary>
 public sealed class MedicalFormDoc
 {
     public string Id { get; set; } = "";
-    /// <summary>physical or dental.</summary>
+    /// <summary>physical, dental or invoice.</summary>
     public string Kind { get; set; } = "";
     /// <summary>Only for whoever may open it.</summary>
     public string? FileName { get; set; }
@@ -121,7 +123,7 @@ public sealed class MissionPaperPersonDoc
     public List<MedicalFormDoc> Forms { get; set; } = [];
     /// <summary>May change the steps and the doctor and dentist (the PM, their mentor and manager, the bishopric, the clerks).</summary>
     public bool CanEdit { get; set; }
-    /// <summary>The kinds of form the person asking may upload for them (physical, dental).</summary>
+    /// <summary>The kinds of file the person asking may upload for them (physical, dental, invoice).</summary>
     public List<string> CanUpload { get; set; } = [];
     public string? UpdatedBy { get; set; }
     public long? Updated { get; set; }
@@ -197,8 +199,12 @@ public sealed class MissionPapersFacade(IUnitOfWork uow, ICurrentUser user, IIde
 {
     public const string Doctor = "doctor", Dentist = "dentist";
     public const string Physical = "physical", Dental = "dental";
+    /// <summary>A provider's invoice for a future missionary: only the bishopric, the clerks and the provider who uploaded it.</summary>
+    public const string Invoice = "invoice";
     public static readonly string[] ProviderKinds = [Doctor, Dentist];
     public static readonly string[] FormKinds = [Physical, Dental];
+    /// <summary>What may be uploaded to a future missionary's profile: the exam forms and invoices.</summary>
+    public static readonly string[] UploadKinds = [Physical, Dental, Invoice];
     public const string Pending = "pending", Approved = "approved", Declined = "declined";
 
     /// <summary>The paperwork steps, in order. Uploading a physical or dental form dates its step when it is still empty.</summary>
@@ -368,13 +374,17 @@ public sealed class MissionPapersFacade(IUnitOfWork uow, ICurrentUser user, IIde
             UploadedBy = f.UploadedBy, RetrievedBy = f.RetrievedBy, RetrievedDate = f.RetrievedDate,
         });
 
-    /// <summary>A completed form: the bishopric, the clerks, the PM themselves, and the provider who uploaded it.</summary>
+    /// <summary>A completed form: the bishopric, the clerks, the PM themselves, and the provider who uploaded it.
+    /// An invoice: the bishopric, the clerks and the provider who uploaded it (not the PM).</summary>
     private static bool OpensForm(Scope s, FormRow f) =>
         f.PersonId is null
             ? s.Role != "none"
             : s.Staff
-              || (s.Role == PmKind && s.Me?.MentorshipPersonID == f.PersonId)
+              || (f.Kind != Invoice && s.Role == PmKind && s.Me?.MentorshipPersonID == f.PersonId)
               || (s.Provider is { } p && s.Role == "provider" && f.ProviderId == p.MedicalProviderID);
+
+    /// <summary>Whether the file shows up in the list at all: an invoice only for those who may open it.</summary>
+    private static bool ListsForm(Scope s, FormRow f) => f.Kind != Invoice || OpensForm(s, f);
 
     private static bool DeletesForm(Scope s, FormRow f) =>
         s.Staff || (f.PersonId is not null && f.RetrievedDate is null && s.Provider is { } p && s.Role == "provider" && f.ProviderId == p.MedicalProviderID);
@@ -507,12 +517,13 @@ public sealed class MissionPapersFacade(IUnitOfWork uow, ICurrentUser user, IIde
     {
         var isProvider = s.Role == "provider";
         var canUpload = new List<string>();
-        if (s.Staff) canUpload.AddRange(FormKinds);
+        if (s.Staff) canUpload.AddRange(UploadKinds);
         else if (isProvider && paper is not null)
         {
             var me = s.Provider!.MedicalProviderID;
             if (paper.DoctorId == me) canUpload.Add(Physical);
             if (paper.DentistId == me) canUpload.Add(Dental);
+            if (paper.DoctorId == me || paper.DentistId == me) canUpload.Add(Invoice);
         }
         return new MissionPaperPersonDoc
         {
@@ -526,7 +537,7 @@ public sealed class MissionPapersFacade(IUnitOfWork uow, ICurrentUser user, IIde
             DoctorPracticeId = isProvider ? null : paper?.DoctorPractice is { IsActive: true } dp ? dp.Proxy : null,
             DentistId = isProvider ? null : paper?.Dentist is { IsActive: true } t ? t.Proxy : null,
             DentistPracticeId = isProvider ? null : paper?.DentistPractice is { IsActive: true } tp ? tp.Proxy : null,
-            Forms = forms.Select(f => FormDoc(s, f)).ToList(),
+            Forms = forms.Where(f => ListsForm(s, f)).Select(f => FormDoc(s, f)).ToList(),
             CanEdit = s.EditsPm(pm.MentorshipPersonID),
             CanUpload = canUpload,
             UpdatedBy = isProvider ? null : paper?.UpdatedBy,
@@ -629,7 +640,7 @@ public sealed class MissionPapersFacade(IUnitOfWork uow, ICurrentUser user, IIde
         var ext = contentType switch { "application/pdf" => ".pdf", "image/png" => ".png", _ => ".jpg" };
         var n = Path.GetFileNameWithoutExtension((name ?? "").Replace('\\', '/').Split('/').Last());
         n = new string(n.Where(c => !char.IsControl(c) && !"<>:\"/\\|?*;".Contains(c)).ToArray()).Trim(' ', '.');
-        if (n.Length == 0) n = kind == Dental ? "examen-dental" : "examen-fisico";
+        if (n.Length == 0) n = kind switch { Dental => "examen-dental", Invoice => "factura", _ => "examen-fisico" };
         if (n.Length > 120) n = n[..120];
         return n + ext;
     }
@@ -639,7 +650,8 @@ public sealed class MissionPapersFacade(IUnitOfWork uow, ICurrentUser user, IIde
         FacadeKit.Run<MedicalFormDoc>(nameof(MissionPapersFacade), async envelope =>
         {
             var s = await ScopeAsync(cancellationToken);
-            if (kind is null || !FormKinds.Contains(kind)) return envelope.Invalid("kind", "kind must be physical or dental.");
+            if (kind is null || !UploadKinds.Contains(kind)) return envelope.Invalid("kind", "kind must be physical, dental or invoice.");
+            if (kind == Invoice && personId is null) return envelope.Invalid("kind", "An invoice goes on a future missionary's profile.");
             if (content.Length == 0) return envelope.Invalid("file", "The file is empty.");
             if (content.Length > MaxFormBytes) return envelope.Invalid("file", "The file is larger than 10 MB.");
             var sniffed = SniffFormType(content);
@@ -663,8 +675,9 @@ public sealed class MissionPapersFacade(IUnitOfWork uow, ICurrentUser user, IIde
                         : null;
                     var me = s.Provider?.MedicalProviderID;
                     var mayUpload = paper is not null && me is not null
-                        && ((kind == Physical && paper.DoctorId == me) || (kind == Dental && paper.DentistId == me));
-                    if (!mayUpload) return NotAllowed(envelope, "Only the doctor or dentist they picked, the bishopric and the clerks upload their forms.");
+                        && ((kind == Physical && paper.DoctorId == me) || (kind == Dental && paper.DentistId == me)
+                            || (kind == Invoice && (paper.DoctorId == me || paper.DentistId == me)));
+                    if (!mayUpload) return NotAllowed(envelope, "Only the doctor or dentist they picked, the bishopric and the clerks upload their forms and invoices.");
                 }
             }
 
@@ -678,8 +691,8 @@ public sealed class MissionPapersFacade(IUnitOfWork uow, ICurrentUser user, IIde
             };
             await uow.MedicalForms.AddAsync(row, cancellationToken);
 
-            // The exam's step of the papers is done the day its form arrives (unless someone already dated it).
-            if (pm is not null)
+            // The exam's step of the papers is done the day its form arrives (unless someone already dated it). Not for an invoice.
+            if (pm is not null && kind != Invoice)
             {
                 var paper = await PaperRowAsync(pm.MentorshipPersonID, cancellationToken);
                 var steps = ReadSteps(paper.Steps);

@@ -34,6 +34,7 @@ public class MissionPapersRulesTests
     [InlineData("<script>\";.pdf", "physical", "application/pdf", "script.pdf")]
     [InlineData(null, "dental", "image/png", "examen-dental.png")]
     [InlineData("   ", "physical", "application/pdf", "examen-fisico.pdf")]
+    [InlineData(null, "invoice", "application/pdf", "factura.pdf")]
     public void FileNames_AreSafe(string? name, string kind, string type, string expected) =>
         Assert.Equal(expected, MissionPapersFacade.SafeFileName(name, kind, type));
 

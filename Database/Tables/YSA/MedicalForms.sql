@@ -6,10 +6,12 @@ Description: The physical and dental exam forms. A blank form (PersonId NULL) is
   in; a completed form (PersonId set) is what the doctor or dentist (or the clerks) uploaded to a future
   missionary's profile, for the clerks to retrieve. Bytes are stored here (no file storage). Only the bishopric, the
   clerks, the future missionary and the provider who uploaded it open a completed form.
+  An invoice (Kind invoice) is a provider's bill for a future missionary: only the bishopric, the clerks and the
+  provider who uploaded it see it, never the future missionary.
 Dependencies: YSA.MentorshipPeople, YSA.MedicalProviders
 Author: Andres Sosa (with Claude)
 Created: 2026-12-28 (20261228_2200_AddYSA_MissionPapers)
-Modified: 2026-12-28
+Modified: 2026-12-29 (20261229_1300_AlterYSA_MedicalFormsInvoice)
 */
 CREATE TABLE [YSA].[MedicalForms]
 (
@@ -20,7 +22,7 @@ CREATE TABLE [YSA].[MedicalForms]
     [PersonId] [int] NULL,
     -- The doctor or dentist who uploaded it; NULL when the clerks or the bishopric did.
     [ProviderId] [int] NULL,
-    -- physical or dental.
+    -- physical, dental or invoice.
     [Kind] [varchar](10) NOT NULL,
     [FileName] [nvarchar](200) NOT NULL,
     [ContentType] [varchar](50) NOT NULL,
@@ -43,7 +45,7 @@ CREATE TABLE [YSA].[MedicalForms]
     CONSTRAINT [UQ_MedicalForms_Proxy] UNIQUE ([Proxy]),
     CONSTRAINT [FK_MedicalForms_Person] FOREIGN KEY ([PersonId]) REFERENCES [YSA].[MentorshipPeople] ([MentorshipPersonID]),
     CONSTRAINT [FK_MedicalForms_Provider] FOREIGN KEY ([ProviderId]) REFERENCES [YSA].[MedicalProviders] ([MedicalProviderID]),
-    CONSTRAINT [CK_MedicalForms_Kind] CHECK ([Kind] IN ('physical', 'dental')),
+    CONSTRAINT [CK_MedicalForms_Kind] CHECK ([Kind] IN ('physical', 'dental', 'invoice')),
     CONSTRAINT [CK_MedicalForms_ContentType] CHECK ([ContentType] IN ('application/pdf', 'image/jpeg', 'image/png')),
     CONSTRAINT [CK_MedicalForms_SizeBytes] CHECK ([SizeBytes] > 0 AND [SizeBytes] <= 10485760)
 );

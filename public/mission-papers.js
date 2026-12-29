@@ -29,7 +29,7 @@
         leader: 'Los papeles de todos los futuros misioneros (solo lectura). Los formularios médicos solo los abren el obispado y los secretarios.',
         bishopric: 'Los papeles de cada futuro misionero, los médicos y dentistas (tú los apruebas) y los formularios.',
         clerk: 'Los papeles de cada futuro misionero y sus formularios médicos para recoger.',
-        provider: 'Aquí ves a los futuros misioneros que te eligieron. Descarga el formulario en blanco, llénalo después del examen y súbelo a su perfil.',
+        provider: 'Aquí ves a los futuros misioneros que te eligieron. Descarga el formulario en blanco, llénalo después del examen y súbelo a su perfil. También puedes subir tu factura; solo la ven el obispado y los secretarios.',
       },
       sections: { people: 'Futuros misioneros', providers: 'Médicos y dentistas', blanks: 'Formularios en blanco' },
       steps: {
@@ -49,7 +49,7 @@
       doctor: 'Médico',
       dentist: 'Dentista',
       kinds: { doctor: 'Médico', dentist: 'Dentista' },
-      formKinds: { physical: 'Examen físico', dental: 'Examen dental' },
+      formKinds: { physical: 'Examen físico', dental: 'Examen dental', invoice: 'Factura' },
       pick: 'Elegir',
       change: 'Cambiar',
       noPick: 'Sin elegir',
@@ -66,7 +66,8 @@
       open: 'Descargar',
       del: 'Quitar',
       sure: '¿Seguro? Toca otra vez',
-      upload: (k) => `Subir ${k === 'dental' ? 'examen dental' : 'examen físico'}`,
+      upload: (k) => `Subir ${k === 'invoice' ? 'factura' : k === 'dental' ? 'examen dental' : 'examen físico'}`,
+      invoiceHelp: 'Las facturas solo las ven el obispado, los secretarios y quien la subió; el futuro misionero no.',
       uploadHelp: 'PDF, o una foto (JPEG o PNG) del formulario, hasta 10 MB.',
       uploading: 'Subiendo…',
       uploaded: 'Formulario subido.',
@@ -154,7 +155,7 @@
         leader: "Every potential missionary's papers (read only). Only the bishopric and the clerks open the medical forms.",
         bishopric: "Each potential missionary's papers, the doctors and dentists (you approve them) and the forms.",
         clerk: "Each potential missionary's papers and their medical forms to collect.",
-        provider: 'Here you see the potential missionaries who picked you. Download the blank form, fill it in after the exam and upload it to their profile.',
+        provider: 'Here you see the potential missionaries who picked you. Download the blank form, fill it in after the exam and upload it to their profile. You can also upload your invoice; only the bishopric and the clerks see it.',
       },
       sections: { people: 'Potential missionaries', providers: 'Doctors and dentists', blanks: 'Blank forms' },
       steps: {
@@ -174,7 +175,7 @@
       doctor: 'Doctor',
       dentist: 'Dentist',
       kinds: { doctor: 'Doctor', dentist: 'Dentist' },
-      formKinds: { physical: 'Physical exam', dental: 'Dental exam' },
+      formKinds: { physical: 'Physical exam', dental: 'Dental exam', invoice: 'Invoice' },
       pick: 'Pick',
       change: 'Change',
       noPick: 'Not picked',
@@ -191,7 +192,8 @@
       open: 'Download',
       del: 'Remove',
       sure: 'Sure? Tap again',
-      upload: (k) => `Upload ${k === 'dental' ? 'dental exam' : 'physical exam'}`,
+      upload: (k) => `Upload ${k === 'invoice' ? 'invoice' : k === 'dental' ? 'dental exam' : 'physical exam'}`,
+      invoiceHelp: 'Only the bishopric, the clerks and whoever uploaded it see an invoice; the potential missionary does not.',
       uploadHelp: 'A PDF, or a photo (JPEG or PNG) of the form, up to 10 MB.',
       uploading: 'Uploading…',
       uploaded: 'Form uploaded.',
@@ -478,7 +480,7 @@
       }${f.canDelete ? `<button data-mp="delForm" data-id="${esc(f.id)}">${esc(confirmAt === f.id ? t.sure : t.del)}</button>` : ''}</div>`;
     });
     return `<div style="margin-top:10px"><b>${esc(t.forms)}</b>${rows.length ? rows.join('') : `<div class="mp-mut">${esc(t.noForms)}</div>`}${
-      up ? `<div class="mp-acts">${up}</div><div class="mp-mut">${esc(t.uploadHelp)}</div>` : ''
+      up ? `<div class="mp-acts">${up}</div><div class="mp-mut">${esc(t.uploadHelp)}${(p.canUpload || []).includes('invoice') ? ' ' + esc(t.invoiceHelp) : ''}</div>` : ''
     }</div>`;
   }
 
