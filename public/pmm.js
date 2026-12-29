@@ -15,6 +15,7 @@
       sub: 'Programa de Mentoría Misional',
       tabs: { goals: 'Metas', shared: 'Compartido', group: 'Mi grupo', papers: 'Papeles' },
       out: 'Salir',
+      back: '← Volver a la app del obispado',
       hello: (n) => `Hola, <b>${n}</b>.`,
       roleLine: {
         pm: 'Aquí ves tus metas y lo que comparten tu mentor y tu manager.',
@@ -102,6 +103,7 @@
       sub: 'Missionary Mentorship Program',
       tabs: { goals: 'Goals', shared: 'Shared', group: 'My group', papers: 'Papers' },
       out: 'Sign out',
+      back: '← Back to the bishopric app',
       hello: (n) => `Hi, <b>${n}</b>.`,
       roleLine: {
         pm: 'Here you see your goals and what your mentor and manager share.',
@@ -318,6 +320,13 @@
     $('sub').textContent = t.sub;
     document.querySelectorAll('.lang button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
     const role = me().role;
+    // The way back to the bishopric tool, for everyone in the ward who uses this app. Not for the external managers,
+    // the doctors and dentists, or someone not in the program: they don't use /app, and opening it would only file an
+    // access request in the bishopric's Accesos tab. The bishopric and the mission leader land on their Mentoría tab.
+    const back = $('back');
+    back.hidden = !data || providerOnly || role === 'none' || role === 'manager';
+    back.textContent = t.back;
+    back.href = all() ? '/app#mentorship' : '/app';
     $('nav').innerHTML =
       data && (role !== 'none' || providerOnly)
         ? Object.keys(t.tabs).filter((v) => !providerOnly || v === 'papers').map((v) => `<button data-a="tab" data-v="${v}" class="${v === tab ? 'on' : ''}">${esc(t.tabs[v])}</button>`).join('')
