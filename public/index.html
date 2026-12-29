@@ -41,6 +41,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system
 button,input,select,textarea{font:inherit;color:inherit}
 input,select,textarea{font-size:16px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 11px;width:100%}
 textarea{resize:vertical;min-height:44px}
+input[type=checkbox],input[type=radio]{width:auto}
 /* iPad/iPhone Safari: native date/time inputs ignore width:100%, grow taller than selects and centre their value. Drop the native look so they fit their column, match the select height and align left like every other field. */
 @supports (-webkit-touch-callout:none){input[type=date],input[type=time],input[type=datetime-local],input[type=month]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;height:calc(1.5em + 20px);line-height:1.5;text-align:left}input::-webkit-date-and-time-value{text-align:left;margin:0;min-height:1.5em}}
 input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--blue2);outline-offset:1px}
@@ -1259,7 +1260,7 @@ function rApHours(head){
  const names=[0,1,2,3,4,5,6].map(i=>{const d=new Date(2026,1,1+i);return d.toLocaleDateString(lang==='es'?'es':'en-US',{weekday:'long'})});
  const rows=[0,1,2,3,4,5,6].map(i=>{const w=AP.weekly.find(x=>x.weekday===i)||{weekday:i,active:false,start:'',end:''};const ro=canWrite?'':'disabled';
   return `<div class="catrow${w.active?'':' off'}"><label class="small" style="min-width:150px"><input type="checkbox" ${ro} data-wk="${i}" data-k="active" ${w.active?'checked':''}> <b>${esc(names[i].charAt(0).toUpperCase()+names[i].slice(1))}</b></label>
-  <span class="catbtns"><label class="small">${esc(t('apStart'))} <input type="time" step="300" ${ro} data-wk="${i}" data-k="start" value="${esc(w.start||'')}" style="width:auto"></label><label class="small">${esc(t('apEnd'))} <input type="time" step="300" ${ro} data-wk="${i}" data-k="end" value="${esc(w.end||'')}" style="width:auto"></label></span></div>`}).join('');
+  <span class="catbtns"><label class="small">${esc(t('apStart'))} <input type="time" step="300" ${ro} data-wk="${i}" data-k="start" value="${esc(w.start||'')}" style="width:9em"></label><label class="small">${esc(t('apEnd'))} <input type="time" step="300" ${ro} data-wk="${i}" data-k="end" value="${esc(w.end||'')}" style="width:9em"></label></span></div>`}).join('');
  const td=today(),ch=AP.days.filter(d=>d.date>=td).sort((a,b)=>a.date.localeCompare(b.date));
  $('view').innerHTML=`${head()}<h3 class="org">${esc(t('apWeekly'))}</h3><p class="small mut">${esc(t('apWeeklyHelp'))}</p><div class="cattree">${rows}</div>
  <div class="bar" style="margin-top:22px"><h3 class="org" style="flex:1;margin:0">${esc(t('apDays'))}</h3>${canWrite?`<button data-act="apdayedit">${esc(t('apAddDay'))}</button>`:''}</div>
