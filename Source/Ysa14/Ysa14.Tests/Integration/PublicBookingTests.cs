@@ -166,6 +166,66 @@ public class PublicBookingTests(ApiFixture api) : IClassFixture<ApiFixture>
     }
 
     [DbFact]
+    public async Task ABlockedDay_IsShownClosed_AndCancelsWhoWasComing()
+    {
+        var date = await OpenWednesdayAsync();
+        var admin = api.ClientFor(api.AdminEmail);
+        var visitor = api.PublicClient();
+
+        // Two people are coming: one asked on the page, one the secretaries booked. A third was already cancelled.
+        var phone = Phone();
+        var token = api.TrackToken((string)(await Payload(await visitor.PostAsJsonAsync("/api/public/citas", new
+        {
+            name = "Día Cerrado", phone, email = Email(), channel = "whatsapp", reason = "temple", date, time = "15:00",
+        })))["token"]!);
+        var booked = api.NewProxy(ProxyIds.Appointment);
+        await Payload(await admin.PutAsJsonAsync($"/api/appointments/{booked}", new { name = "Reservada Prueba", date, time = "15:30", status = "scheduled", notified = "scheduled", notes = "Trae su recomendación" }));
+        var gone = api.NewProxy(ProxyIds.Appointment);
+        await Payload(await admin.PutAsJsonAsync($"/api/appointments/{gone}", new { name = "Ya Cancelada", date, time = "15:45", status = "cancelled" }));
+        var list = (await Payload(await admin.GetAsync("/api/appointments"))).AsArray();
+        var asked = (string)list.Single(x => (string?)x!["token"] == token)!["id"]!;
+        api.Track(asked);
+
+        // The bishop blocks the day, cancelling both (and the one already cancelled stays as it was).
+        await Payload(await admin.PutAsJsonAsync($"/api/appointment-schedule/days/{date}", new { closed = true, notes = "Nochevieja", cancel = new[] { asked, booked, gone } }));
+        list = (await Payload(await admin.GetAsync("/api/appointments"))).AsArray();
+        JsonNode A(string id) => list.Single(x => (string?)x!["id"] == id)!;
+        Assert.Equal("cancelled", (string?)A(asked)["status"]);
+        Assert.Equal("cancelled", (string?)A(booked)["status"]);
+        // Nobody was told yet: they wait in Por avisar.
+        Assert.Equal("scheduled", (string?)A(booked)["notified"]);
+        Assert.NotEqual("cancelled", (string?)A(asked)["notified"]);
+        Assert.Contains("Trae su recomendación", (string?)A(booked)["notes"]);
+        Assert.Contains("día sin citas (Nochevieja)", (string?)A(booked)["notes"]);
+        Assert.DoesNotContain("día sin citas", (string?)A(gone)["notes"] ?? "");
+
+        // The page lists the day as closed (without the note) and refuses a request for it.
+        var slots = await Payload(await visitor.GetAsync($"/api/public/citas/slots?from={date}"));
+        Assert.Null(Day(slots, date));
+        Assert.Contains(slots["closed"]!.AsArray(), d => (string?)d == date);
+        Assert.DoesNotContain("Nochevieja", slots.ToJsonString());
+        var e = await Errors(await api.PublicClient().PostAsJsonAsync("/api/public/citas", new
+        {
+            name = "Otra Persona", phone = Phone(), email = Email(), channel = "sms", reason = "temple", date, time = "15:00",
+        }));
+        Assert.Contains("no appointments", e["date"]!.ToJsonString());
+
+        // The person's link says the day is blocked.
+        var status = await Payload(await visitor.GetAsync($"/api/public/citas/{token}"));
+        Assert.Equal("cancelled", (string?)status["status"]);
+        Assert.True((bool)status["dayClosed"]!);
+        Assert.False((bool)status["canAccept"]!);
+
+        // Back to the usual hours: open again, and the page no longer calls it closed.
+        await Payload(await admin.PutAsJsonAsync($"/api/appointment-schedule/days/{date}", new { start = "15:00", end = "16:00", closed = false }));
+        slots = await Payload(await visitor.GetAsync($"/api/public/citas/slots?from={date}"));
+        Assert.NotNull(Day(slots, date));
+        Assert.DoesNotContain(slots["closed"]!.AsArray(), d => (string?)d == date);
+        status = await Payload(await visitor.GetAsync($"/api/public/citas/{token}"));
+        Assert.False((bool)status["dayClosed"]!);
+    }
+
+    [DbFact]
     public async Task APersonMayHaveTwoRequestsWaiting()
     {
         var date = await OpenWednesdayAsync();

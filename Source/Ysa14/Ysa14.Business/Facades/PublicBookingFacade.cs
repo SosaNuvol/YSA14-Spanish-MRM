@@ -47,7 +47,9 @@ public sealed record PublicDayDto(string Date, string Start, string End, List<Pu
 /// <summary>A reason members may pick.</summary>
 public sealed record PublicReasonDto(string Code, string NameEs, string NameEn, int Minutes);
 
-public sealed record PublicSlotsDto(List<PublicReasonDto> Reasons, List<PublicDayDto> Days);
+/// <param name="Closed">Dates in the same weeks that the bishopric blocked ("yyyy-MM-dd"), so the page
+/// can say there are no appointments then. Never the day's note.</param>
+public sealed record PublicSlotsDto(List<PublicReasonDto> Reasons, List<PublicDayDto> Days, List<string>? Closed = null);
 
 /// <summary>What a person sends from the public page.</summary>
 public sealed class PublicRequestDoc
@@ -92,11 +94,12 @@ public sealed class PublicReasonAnswerDoc
 /// <param name="CanSetReason">The person may say (or change) what it is for: a coming appointment whose reason is
 /// empty or one members may pick (a reason only the bishopric gives, like a calling interview, stays theirs).</param>
 /// <param name="Reasons">The reasons to pick from, when <paramref name="CanSetReason"/>.</param>
+/// <param name="DayClosed">The bishopric blocked the appointment's date (no appointments that day).</param>
 public sealed record PublicStatusDto(
     string Name, string Date, string Time, int Minutes, string? ReasonEs, string? ReasonEn, string Status,
     bool CanAccept, bool CanCancel,
     string? Reason = null, string? ReasonDetail = null, bool ReasonAnswered = false, bool CanSetReason = false,
-    List<PublicReasonDto>? Reasons = null);
+    List<PublicReasonDto>? Reasons = null, bool DayClosed = false);
 
 /// <summary>
 /// The public request page (/cita), for anyone with the link or the QR code, without signing in. It shows only the
@@ -146,6 +149,13 @@ public sealed partial class PublicBookingFacade(IUnitOfWork uow, BookingOptions 
     private static string Hm(TimeSpan t) => t.ToString(@"hh\:mm", CultureInfo.InvariantCulture);
 
     private static DSMEnvelope<T> Off<T>(DSMEnvelope<T> envelope) => envelope.NotFound("Page");
+
+    /// <summary>What the API answers (field date) for a day the bishopric blocked.</summary>
+    public const string ClosedDayError = "The bishop has no appointments that day.";
+
+    /// <summary>The bishopric blocked this date (YSA.AppointmentDays.IsClosed).</summary>
+    private Task<bool> IsClosedAsync(DateTime date, CancellationToken ct) =>
+        uow.AppointmentDays.Query().AnyAsync(d => d.IsActive && d.IsClosed && d.DayDate == date, ct);
 
     // ---------------------------------------------------------------------------------------------- free times
 
@@ -212,12 +222,17 @@ public sealed partial class PublicBookingFacade(IUnitOfWork uow, BookingOptions 
             if (last > lastAllowed) last = lastAllowed;
 
             var reasons = await PublicReasonsAsync(cancellationToken);
+            // Blocked dates, so the page can say there are no appointments then instead of just leaving them out.
+            List<string> closed = first > last ? [] : (await uow.AppointmentDays.Query()
+                    .Where(d => d.IsActive && d.IsClosed && d.DayDate >= first && d.DayDate <= last)
+                    .Select(d => d.DayDate).OrderBy(d => d).ToListAsync(cancellationToken))
+                .Select(d => FacadeKit.Day(d)!).ToList();
             List<PublicDayDto> days = first > last ? [] : (await FreeAsync(first, last, cancellationToken))
                 .OrderBy(kv => kv.Key)
                 .Select(kv => new PublicDayDto(FacadeKit.Day(kv.Key)!, Hm(kv.Value.Start), Hm(kv.Value.End),
                     kv.Value.Free.Select(g => new PublicGapDto(Hm(g.From), Hm(g.To))).ToList()))
                 .ToList();
-            return envelope.Succeed(new PublicSlotsDto(reasons, days));
+            return envelope.Succeed(new PublicSlotsDto(reasons, days, closed));
         });
 
     // ---------------------------------------------------------------------------------------------- a request
@@ -269,6 +284,7 @@ public sealed partial class PublicBookingFacade(IUnitOfWork uow, BookingOptions 
             var first = DateTime.Today.AddDays(options.MinDaysAhead);
             var last = DateTime.Today.AddDays(options.MaxDaysAhead);
             if (date < first || date > last) return envelope.Invalid("date", "That day can not be asked for here.");
+            if (await IsClosedAsync(date!.Value, cancellationToken)) return envelope.Invalid("date", ClosedDayError);
 
             // The time must still be free for the reason's length.
             var minutes = reason!.Minutes;
@@ -374,7 +390,11 @@ public sealed partial class PublicBookingFacade(IUnitOfWork uow, BookingOptions 
     private async Task<PublicStatusDto> FullStatusAsync(Appointment a, CancellationToken ct)
     {
         var dto = ToStatus(a);
-        return dto.CanSetReason ? dto with { Reasons = await PublicReasonsAsync(ct) } : dto;
+        if (dto.CanSetReason) dto = dto with { Reasons = await PublicReasonsAsync(ct) };
+        // A blocked day: say so, and do not offer to accept a time on it.
+        if (a.AppointmentDate >= DateTime.Today && await IsClosedAsync(a.AppointmentDate, ct))
+            dto = dto with { DayClosed = true, CanAccept = false };
+        return dto;
     }
 
     public Task<DSMEnvelope<PublicStatusDto>> StatusAsync(string token, CancellationToken cancellationToken = default) =>
@@ -392,6 +412,7 @@ public sealed partial class PublicBookingFacade(IUnitOfWork uow, BookingOptions 
             var row = await ByTokenAsync(token, true, cancellationToken);
             if (row is null) return envelope.NotFound("Appointment");
             if (!ToStatus(row).CanAccept) return envelope.Invalid("status", "There is no new time to accept.");
+            if (await IsClosedAsync(row.AppointmentDate, cancellationToken)) return envelope.Invalid("date", ClosedDayError);
             row.Status = "scheduled";
             // The person already knows: nothing to tell them.
             row.NotifiedStatus = "scheduled";

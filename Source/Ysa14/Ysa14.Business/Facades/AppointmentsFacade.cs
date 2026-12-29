@@ -114,6 +114,10 @@ public sealed class AppointmentDayDoc
     /// <summary>The bishop does not see anyone that day.</summary>
     public bool Closed { get; set; }
     public string? Notes { get; set; }
+    /// <summary>When <see cref="Closed"/>: the appointments on that date (ids) to cancel with it. Only the ones still on
+    /// (requested, proposed or scheduled) change; each keeps the status the person was last told about, so it waits in
+    /// Solicitudes › Por avisar until the secretaries send the notice. Empty: none is cancelled.</summary>
+    public List<string>? Cancel { get; set; }
 }
 
 /// <summary>The bishop's hours: the weekly ones and the changes on single dates (recent and future).</summary>
@@ -153,6 +157,8 @@ public sealed partial class AppointmentsFacade(IUnitOfWork uow, ICurrentUser use
     : IAppointmentsFacade
 {
     public static readonly string[] Statuses = ["requested", "proposed", "scheduled", "done", "noshow", "cancelled", "declined"];
+    /// <summary>Statuses of an appointment that is still on: it can be cancelled.</summary>
+    public static readonly string[] OpenStatuses = ["requested", "proposed", "scheduled"];
     /// <summary>Statuses that do not take the bishop's time.</summary>
     public static readonly string[] FreeStatuses = ["cancelled", "declined"];
     public static readonly string[] Channels = ["whatsapp", "sms", "email"];
@@ -549,6 +555,23 @@ public sealed partial class AppointmentsFacade(IUnitOfWork uow, ICurrentUser use
             row.EndTime = end;
             row.Notes = notes;
             row.IsActive = true;
+
+            // Closing a day can cancel the appointments on it, in the same save. The person is not told here: the
+            // appointment waits in Por avisar (status cancelled, not yet notified) for the secretaries' one-tap notice.
+            if (doc.Closed && doc.Cancel is { Count: > 0 } ids)
+            {
+                var proxies = ids.Where(i => !string.IsNullOrWhiteSpace(i)).Distinct().Take(500).ToList();
+                var cancel = await uow.Appointments.Query(asNoTracking: false)
+                    .Where(a => a.IsActive && a.AppointmentDate == day!.Value && proxies.Contains(a.Proxy) && OpenStatuses.Contains(a.Status))
+                    .ToListAsync(cancellationToken);
+                foreach (var a in cancel)
+                {
+                    a.Status = "cancelled";
+                    var why = "Cancelada: día sin citas" + (notes is null ? "." : $" ({notes}).");
+                    var all = string.IsNullOrWhiteSpace(a.Notes) ? why : a.Notes + "\n" + why;
+                    a.Notes = all.Length > 2000 ? all[..2000] : all;
+                }
+            }
 
             await uow.SaveChangesAsync(cancellationToken);
             return envelope.Succeed(true);
