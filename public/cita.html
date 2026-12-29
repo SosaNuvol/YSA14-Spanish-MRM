@@ -86,7 +86,7 @@ footer{text-align:center;font-size:12.5px;color:var(--mut);padding:0 16px 24px}
 const T={
  es:{title:'Cita con el obispo',sub:'Barrio YSA 14 de Orem',loading:'Cargando…',
   s1:'¿Para qué es la cita?',s2:'Escoge el día',s3:'Escoge la hora',s4:'Tus datos',
-  full:'Lleno',noDays:'Por ahora no hay horarios libres. Vuelve a revisar en unos días o habla con la secretaría.',
+  full:'Lleno',closed:'Sin citas',closedNote:'El obispo no tendrá citas el {d}. Escoge otro día.',closedNoteN:'El obispo no tendrá citas estos días: {d}. Escoge otro día.',noDays:'Por ahora no hay horarios libres. Vuelve a revisar en unos días o habla con la secretaría.',
   pickReason:'Escoge primero para qué es la cita.',pickDay:'Escoge un día.',noTimes:'Ese día ya no tiene horas libres para esta cita.',
   min:'min',name:'Tu nombre',phone:'Teléfono',email:'Correo electrónico',req:'obligatorio',
   addrQ:'¿Tenemos tu dirección actual?',addrSame:'Sí, no me he mudado',addrNew:'Me mudé o no estoy seguro',addrHint:'Escribe tu dirección actual. La secretaría la actualiza en los registros del barrio.',street1:'Calle y número',street2:'Apto / unidad (opcional)',city:'Ciudad',state:'Estado',postal:'Código postal',channel:'¿Cómo te avisamos?',
@@ -99,17 +99,17 @@ const T={
   yourCita:'Tu cita',when:'Cuándo',
   st:{requested:'Pendiente de confirmar',proposed:'Te proponemos otro horario',scheduled:'Confirmada',done:'Atendida',noshow:'No asististe',cancelled:'Cancelada',declined:'No se pudo dar'},
   stBody:{requested:'La secretaría la revisa y te avisa pronto.',proposed:'El obispo no puede a la hora que pediste. ¿Te sirve esta?',scheduled:'Te esperamos. Si no puedes llegar, cancélala aquí para darle el espacio a alguien más.',done:'',noshow:'',cancelled:'Si quieres, pide otra cita.',declined:'Pide otro horario, por favor.'},
-  accept:'Sí, me sirve',cancel:'Cancelar mi cita',sure:'Toca otra vez para cancelar',another:'Pedir otra cita',
+  dayClosed:'El obispo no tendrá entrevistas ese día, así que esta cita quedó cancelada. Disculpa la molestia: por favor pide otro horario.',dayClosedOpen:'El obispo no tendrá entrevistas ese día. La secretaría te va a avisar para cambiar tu cita; si quieres, cancélala aquí y pide otro horario.',accept:'Sí, me sirve',cancel:'Cancelar mi cita',sure:'Toca otra vez para cancelar',another:'Pedir otra cita',
   notFound:'No encontramos esa cita. Revisa el enlace o pide una nueva.',
   mine:'Tus solicitudes en este teléfono',
   rTitle:'¿Para qué es tu cita?',rHelp:'Así el obispado puede prepararse. Solo el obispado y la secretaría lo ven.',rPick:'— Escoge una opción —',
   rOther:'Cuéntanos para qué es',rOtherPh:'Por ejemplo: quiero hablar de mi llamamiento',rSave:'Enviar',rSaving:'Enviando…',
   rThanks:'¡Gracias! Ya sabemos para qué es tu cita.',rChange:'Cambiar',
-  e:{detail:'Cuéntanos para qué es la cita.',status:'Ya no se puede cambiar el motivo de esta cita.',name:'Escribe tu nombre.',phone:'Escribe un teléfono válido.',phoneWait:'Ya tienes solicitudes pendientes. La secretaría te va a contactar.',email:'Escribe un correo válido.',addr:'Dinos si tenemos tu dirección actual.','address.street1':'Escribe la calle y el número de tu dirección.','address.city':'Escribe la ciudad de tu dirección.',channel:'Escoge cómo te avisamos.',reason:'Escoge para qué es la cita.',time:'Esa hora ya no está libre. Escoge otra.',date:'Ese día no se puede pedir aquí.',busy:'Hay muchas solicitudes pendientes. Intenta en unos días.',many:'Demasiados intentos. Intenta más tarde.',net:'No se pudo conectar. Revisa tu internet e intenta otra vez.',generic:'Algo salió mal. Intenta otra vez.'},
+  e:{detail:'Cuéntanos para qué es la cita.',status:'Ya no se puede cambiar el motivo de esta cita.',name:'Escribe tu nombre.',phone:'Escribe un teléfono válido.',phoneWait:'Ya tienes solicitudes pendientes. La secretaría te va a contactar.',email:'Escribe un correo válido.',addr:'Dinos si tenemos tu dirección actual.','address.street1':'Escribe la calle y el número de tu dirección.','address.city':'Escribe la ciudad de tu dirección.',channel:'Escoge cómo te avisamos.',reason:'Escoge para qué es la cita.',time:'Esa hora ya no está libre. Escoge otra.',closed:'Ese día el obispo no tiene citas. Escoge otro día.',date:'Ese día no se puede pedir aquí.',busy:'Hay muchas solicitudes pendientes. Intenta en unos días.',many:'Demasiados intentos. Intenta más tarde.',net:'No se pudo conectar. Revisa tu internet e intenta otra vez.',generic:'Algo salió mal. Intenta otra vez.'},
   foot:'Barrio YSA 14 de Orem'},
  en:{title:'Appointment with the bishop',sub:'Orem YSA 14th Ward',loading:'Loading…',
   s1:'What is it for?',s2:'Pick a day',s3:'Pick a time',s4:'Your details',
-  full:'Full',noDays:'There are no open times right now. Check again in a few days or talk to the secretaries.',
+  full:'Full',closed:'No appointments',closedNote:'The bishop has no appointments on {d}. Pick another day.',closedNoteN:'The bishop has no appointments on these days: {d}. Pick another day.',noDays:'There are no open times right now. Check again in a few days or talk to the secretaries.',
   pickReason:'First pick what the appointment is for.',pickDay:'Pick a day.',noTimes:'That day has no open time left for this appointment.',
   min:'min',name:'Your name',phone:'Phone',email:'Email',req:'required',
   addrQ:'Do we have your current address?',addrSame:'Yes, I have not moved',addrNew:'I moved, or I am not sure',addrHint:'Write your current address. The secretaries update it in the ward’s records.',street1:'Street and number',street2:'Apt / unit (optional)',city:'City',state:'State',postal:'Postal code',channel:'How should we tell you?',
@@ -122,13 +122,13 @@ const T={
   yourCita:'Your appointment',when:'When',
   st:{requested:'Waiting for confirmation',proposed:'We propose another time',scheduled:'Confirmed',done:'Done',noshow:'Missed',cancelled:'Cancelled',declined:'Could not be given'},
   stBody:{requested:'The secretaries review it and tell you soon.',proposed:'The bishop cannot meet at the time you asked. Does this one work?',scheduled:'See you then. If you cannot come, cancel it here so someone else can have the time.',done:'',noshow:'',cancelled:'Ask for another one if you like.',declined:'Please ask for another time.'},
-  accept:'Yes, that works',cancel:'Cancel my appointment',sure:'Tap again to cancel',another:'Ask for another appointment',
+  dayClosed:'The bishop will not hold interviews that day, so this appointment was cancelled. Sorry for the trouble: please ask for another time.',dayClosedOpen:'The bishop will not hold interviews that day. The secretaries will contact you to move it; or cancel it here and ask for another time.',accept:'Yes, that works',cancel:'Cancel my appointment',sure:'Tap again to cancel',another:'Ask for another appointment',
   notFound:'We could not find that appointment. Check the link or ask for a new one.',
   mine:'Your requests on this phone',
   rTitle:'What is your appointment for?',rHelp:'So the bishopric can prepare. Only the bishopric and the secretaries see it.',rPick:'— Pick one —',
   rOther:'Tell us what it is for',rOtherPh:'For example: I want to talk about my calling',rSave:'Send',rSaving:'Sending…',
   rThanks:'Thank you! We know what your appointment is for.',rChange:'Change',
-  e:{detail:'Tell us what the appointment is for.',status:'The reason of this appointment can no longer be changed.',name:'Type your name.',phone:'Type a valid phone number.',phoneWait:'You already have requests waiting. The secretaries will contact you.',email:'Type a valid email.',addr:'Tell us whether we have your current address.','address.street1':'Type the street and number of your address.','address.city':'Type the city of your address.',channel:'Pick how we should tell you.',reason:'Pick what the appointment is for.',time:'That time is no longer open. Pick another.',date:'That day cannot be asked for here.',busy:'Many requests are waiting. Try again in a few days.',many:'Too many tries. Try again later.',net:'Could not connect. Check your internet and try again.',generic:'Something went wrong. Try again.'},
+  e:{detail:'Tell us what the appointment is for.',status:'The reason of this appointment can no longer be changed.',name:'Type your name.',phone:'Type a valid phone number.',phoneWait:'You already have requests waiting. The secretaries will contact you.',email:'Type a valid email.',addr:'Tell us whether we have your current address.','address.street1':'Type the street and number of your address.','address.city':'Type the city of your address.',channel:'Pick how we should tell you.',reason:'Pick what the appointment is for.',time:'That time is no longer open. Pick another.',closed:'The bishop has no appointments that day. Pick another day.',date:'That day cannot be asked for here.',busy:'Many requests are waiting. Try again in a few days.',many:'Too many tries. Try again later.',net:'Could not connect. Check your internet and try again.',generic:'Something went wrong. Try again.'},
   foot:'Orem YSA 14th Ward'}
 };
 let lang='es';try{lang=localStorage.getItem('bp-lang')||'es'}catch(_){}
@@ -169,6 +169,7 @@ function errText(e){
   const msg=[].concat(v).join(' ');
   if(k==='phone'&&/waiting/i.test(msg))out.push(E.phoneWait);
   else if(k==='date'&&/many requests/i.test(msg))out.push(E.busy);
+  else if(k==='date'&&/no appointments/i.test(msg))out.push(E.closed);
   else out.push(E[k]||msg);
  }
  return out.length?[...new Set(out)].join(' '):E.generic;
@@ -193,7 +194,9 @@ function rAsk(){
  const s=st.slots;
  if(!s){$('app').innerHTML=st.err?`<p class="err">${esc(st.err)}</p>`:`<p class="empty">${esc(t('loading'))}</p>`;return}
  const r=s.reasons.find(x=>x.code===st.reason),len=r?r.minutes:15;
- const days=s.days.map(d=>({d,n:starts(d,len).length})).filter(x=>x.d.free.length);
+ const closed=(s.closed||[]).filter(c=>!s.days.some(d=>d.date===c));
+ const days=s.days.map(d=>({d,n:starts(d,len).length})).filter(x=>x.d.free.length).concat(closed.map(c=>({d:{date:c},n:0,off:true}))).sort((a,b)=>a.d.date.localeCompare(b.d.date));
+ const offNote=closed.length?`<p class="hint" style="margin:0 0 8px">🚫 ${esc(t(closed.length>1?'closedNoteN':'closedNote').replace('{d}',closed.map(c=>dOf(c).toLocaleDateString(loc(),{weekday:'long',day:'numeric',month:'long'})).join(', ')))}</p>`:'';
  const day=s.days.find(d=>d.date===st.date);
  const times=day?starts(day,len):[];
  if(st.time&&!times.includes(tMin(st.time)))st.time='';
@@ -202,7 +205,7 @@ function rAsk(){
  $('app').innerHTML=`
  ${my.length?`<section class="mine"><h2>${esc(t('mine'))}</h2>${my.map(x=>`<div><a href="/cita?t=${esc(x.t)}">${esc(fmtDay(x.d))} · ${esc(fmtT(x.h))}</a></div>`).join('')}</section>`:''}
  <section><h2><span class="n">1</span>${esc(t('s1'))}</h2><div class="opts reasons">${s.reasons.map(x=>`<button type="button" class="opt" data-reason="${esc(x.code)}" aria-pressed="${x.code===st.reason}">${esc(rName(x))}<small>${esc(x.minutes)} ${esc(t('min'))}</small></button>`).join('')}</div></section>
- <section><h2><span class="n">2</span>${esc(t('s2'))}</h2>${!r?`<p class="empty">${esc(t('pickReason'))}</p>`:days.length?`<div class="opts">${days.map(({d,n})=>{const [w,dm]=fmtChip(d.date);return `<button type="button" class="opt" data-date="${esc(d.date)}" aria-pressed="${d.date===st.date}" ${n?'':'disabled'}>${esc(w)} ${esc(dm)}<small>${n?esc(fmtT(d.start)+' – '+fmtT(d.end)):esc(t('full'))}</small></button>`}).join('')}</div>`:`<p class="empty">${esc(t('noDays'))}</p>`}</section>
+ <section><h2><span class="n">2</span>${esc(t('s2'))}</h2>${!r?`<p class="empty">${esc(t('pickReason'))}</p>`:days.length?`${offNote}<div class="opts">${days.map(({d,n,off})=>{const [w,dm]=fmtChip(d.date);return `<button type="button" class="opt" ${off?'':`data-date="${esc(d.date)}"`} aria-pressed="${d.date===st.date}" ${n?'':'disabled'}>${esc(w)} ${esc(dm)}<small>${off?esc(t('closed')):n?esc(fmtT(d.start)+' – '+fmtT(d.end)):esc(t('full'))}</small></button>`}).join('')}</div>`:`<p class="empty">${esc(t('noDays'))}</p>`}</section>
  <section id="s-time"><h2><span class="n">3</span>${esc(t('s3'))}</h2>${!r||!day?`<p class="empty">${esc(t(r?'pickDay':'pickReason'))}</p>`:times.length?`<div class="opts">${times.map(n=>`<button type="button" class="opt" data-time="${minT(n)}" aria-pressed="${minT(n)===st.time}">${esc(fmtT(minT(n)))}</button>`).join('')}</div>`:`<p class="empty">${esc(t('noTimes'))}</p>`}</section>
  <section id="s-form"><h2><span class="n">4</span>${esc(t('s4'))}</h2>
   ${r&&day&&st.time?`<div class="summary"><b>${esc(rName(r))}</b><br>${esc(fmtDay(st.date))} · ${esc(fmtT(st.time))}</div>`:''}
@@ -309,7 +312,7 @@ async function rStatus(token,sent){
  <div class="status st-${esc(s.status)}">${esc(t('st')[s.status]||s.status)}</div>
  <div class="big">${esc(fmtDay(s.date))} · ${esc(fmtT(s.time))}</div>
  ${s.reasonEs?`<div class="hint">${esc(lang==='es'?s.reasonEs:(s.reasonEn||s.reasonEs))} · ${esc(s.minutes)} ${esc(t('min'))}</div>`:''}
- ${t('stBody')[s.status]?`<p>${esc(t('stBody')[s.status])}</p>`:''}
+ ${s.dayClosed&&s.status==='cancelled'?`<p>${esc(t('dayClosed'))}</p>`:s.dayClosed&&s.canCancel?`<p>${esc(t('dayClosedOpen'))}</p>`:t('stBody')[s.status]?`<p>${esc(t('stBody')[s.status])}</p>`:''}
  <p class="err" id="st-err" role="alert"></p>
  <div class="row">${s.canAccept?`<button type="button" class="sec" id="acc" style="background:var(--navy);color:#fff">${esc(t('accept'))}</button>`:''}${s.canCancel?`<button type="button" class="sec danger" id="can">${esc(t('cancel'))}</button>`:''}</div>
  <div class="row"><a class="sec" style="text-decoration:none;display:inline-block" href="/cita">${esc(t('another'))}</a></div></section>
