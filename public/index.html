@@ -58,9 +58,30 @@ header{background:var(--blue);color:#fff;padding:14px max(4vw,16px) 0;border-bot
 .lang{display:flex;border:1px solid rgba(255,255,255,.5);border-radius:8px;overflow:hidden}
 .lang button{background:none;border:0;border-radius:0;color:#fff;min-height:34px;padding:4px 12px}
 .lang button[aria-pressed=true]{background:#fff;color:var(--blue)}
-nav{display:flex;gap:2px;overflow-x:auto;margin-top:12px}
-nav a{flex:none;color:#fff;text-decoration:none;padding:10px 14px;border-radius:8px 8px 0 0;font-weight:600;opacity:.85;white-space:nowrap}
-nav a.on{background:var(--bg);color:var(--ink);opacity:1}
+nav{display:flex;gap:2px;margin-top:12px;position:relative;flex-wrap:wrap}
+nav a,nav .ng>button,nav .nmb{flex:none;color:#fff;text-decoration:none;padding:10px 14px;border-radius:8px 8px 0 0;font-weight:600;opacity:.85;white-space:nowrap;background:none;border:0;min-height:0;font-size:16px;line-height:1.5}
+nav a.on,nav .ng.on>button{background:var(--bg);color:var(--ink);opacity:1}
+nav .ng{position:relative}
+nav .ng>button::after{content:'';display:inline-block;width:6px;height:6px;margin-left:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-3px) rotate(45deg)}
+nav .ng.open>button{opacity:1;background:rgba(255,255,255,.14)}nav .ng.on.open>button{background:var(--bg)}
+nav .nmenu{display:none;position:absolute;left:0;top:100%;z-index:15;min-width:220px;background:var(--card);border:1px solid var(--line);border-radius:0 10px 10px 10px;box-shadow:0 12px 30px rgba(0,0,0,.18);padding:6px}
+nav .ng.open .nmenu{display:block}
+nav .nmenu a{display:block;color:var(--ink);border-radius:8px;opacity:1;padding:9px 12px}
+nav .nmenu a:hover{background:var(--col)}nav .nmenu a.on{background:var(--col);box-shadow:inset 3px 0 0 var(--gold);font-weight:800}
+nav .nmb{display:none}
+nav .nmb span{opacity:.75;font-weight:600}
+nav .nmb svg{vertical-align:-4px;margin-right:8px}
+nav .npanel{display:none}
+@media(max-width:760px){
+ nav .ng,nav>a{display:none}
+ nav .nmb{display:block;opacity:1;width:100%;text-align:left;border-radius:8px 8px 0 0}
+ nav.open .nmb{background:var(--bg);color:var(--ink)}
+ nav.open .npanel{display:block;position:absolute;left:0;right:0;top:100%;z-index:15;background:var(--bg);border-radius:0 0 12px 12px;box-shadow:0 14px 30px rgba(0,0,0,.25);padding:4px 14px 14px;max-height:calc(100vh - 140px);overflow:auto}
+ nav .npanel h4{margin:12px 0 4px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+ nav .npanel .nl{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+ nav .npanel a{display:block;color:var(--ink);opacity:1;border:1px solid var(--line);border-radius:8px;padding:10px 12px;white-space:normal;background:var(--card)}
+ nav .npanel a.on{border-color:var(--gold);box-shadow:inset 3px 0 0 var(--gold);font-weight:800}
+}
 main{padding:20px max(4vw,16px) 60px;max-width:1500px;margin:0 auto}
 main.wide{max-width:none;padding-left:max(1.5vw,12px);padding-right:max(1.5vw,12px)}
 .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
@@ -297,19 +318,54 @@ const stLabel=(b,k)=>{const s=BOARDS[b].stages.find(x=>x[0]===k);return s?(lang=
 function activeCallings(mid){return S.callings.filter(c=>c.kind!=='release'&&c.done&&!c.released&&c.memberId===mid)}
 
 /* ---------- shell ---------- */
+// The top menu: the tabs grouped into a few menus, so they fit on one line on a computer and behind one Menu button on a phone.
+// A group with one tab the person can see is a plain tab; with six tabs or fewer in all, every tab is a plain tab.
+const NAV_GROUPS=[
+ ['meet',{es:'Reuniones',en:'Meetings'},['agendas','programs','talks']],
+ ['intv',{es:'Entrevistas',en:'Interviews'},['appts','notes','goals']],
+ ['people',{es:'Personas',en:'People'},['members','directory','callings','converts','birthdays']],
+ ['mission',{es:'Misión',en:'Mission'},['missionaries','mentorship','papers']],
+ ['ward',{es:'Barrio',en:'Ward'},['calendar','messages','memorize']],
+ ['admin',{es:'Administración',en:'Admin'},['access']]
+];
+let navOpen=null;
+function navLabel(v){return EXT[v]?EXT[v].label(lang):t(v)}
+function navView(){return view==='catalog'||view==='lcrsync'?'callings':view}
+function navGroups(){
+ const seen=new Set(),out=[];
+ for(const [id,lb,vs] of NAV_GROUPS){const items=vs.filter(v=>VIEWS.includes(v));items.forEach(v=>seen.add(v));if(items.length)out.push({id,label:lb[lang]||lb.es,items})}
+ for(const v of VIEWS)if(!seen.has(v))out.push({id:'v-'+v,label:navLabel(v),items:[v]});
+ return out
+}
+function renderNav(){
+ const cur=navView(),flat=VIEWS.length<=6,groups=navGroups();
+ const link=(v,cls)=>`<a href="#${v}" class="${[cls,v===cur?'on':''].filter(Boolean).join(' ')}"${v===cur?' aria-current="page"':''}>${esc(navLabel(v))}</a>`;
+ const top=flat?VIEWS.map(v=>link(v)).join(''):groups.map(g=>g.items.length===1?link(g.items[0]):
+  `<div class="ng${g.items.includes(cur)?' on':''}${navOpen===g.id?' open':''}"><button type="button" data-ng="${g.id}" aria-expanded="${navOpen===g.id}">${esc(g.label)}</button><div class="nmenu">${g.items.map(v=>link(v)).join('')}</div></div>`).join('');
+ const menu=lang==='es'?'Menú':'Menu';
+ const panel=flat?`<div class="nl">${VIEWS.map(v=>link(v)).join('')}</div>`:groups.map(g=>`${g.id.startsWith('v-')?'':`<h4>${esc(g.label)}</h4>`}<div class="nl">${g.items.map(v=>link(v)).join('')}</div>`).join('');
+ $('nav').className=navOpen==='all'?'open':'';
+ $('nav').innerHTML=top+`<button type="button" class="nmb" data-ng="all" aria-expanded="${navOpen==='all'}"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 4h14M2 9h14M2 14h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>${menu} <span>· ${esc(navLabel(cur))}</span></button><div class="npanel">${panel}</div>`;
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest&&e.target.closest('#nav [data-ng]');
+ if(b){navOpen=navOpen===b.dataset.ng?null:b.dataset.ng;renderNav();return}
+ if(navOpen&&(!e.target.closest||!e.target.closest('#nav .nmenu,#nav .npanel')||e.target.closest('#nav a'))){navOpen=null;renderNav()}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&navOpen){const g=navOpen;navOpen=null;renderNav();const b=document.querySelector(`#nav [data-ng="${g}"]`);if(b)b.focus()}});
 function shell(){
  document.documentElement.lang=lang;
  if(window.ysaHeader)window.ysaHeader.render(lang);
  if(window.ysaInstall)window.ysaInstall.render(lang);
  $('ttl').innerHTML=`${lang==='es'?'Obispado':'Bishopric'}<small>${esc(t('sub'))}</small>`;
  $('l-es').setAttribute('aria-pressed',lang==='es');$('l-en').setAttribute('aria-pressed',lang==='en');
- $('nav').innerHTML=VIEWS.map(v=>`<a href="#${v}" class="${v===view?'on':''}">${esc(EXT[v]?EXT[v].label(lang):t(v))}</a>`).join('');
+ renderNav();
  $('dl-mem').innerHTML=S.members.map(m=>`<option value="${esc(mFull(m))}">`).join('');
  $('dl-pos').innerHTML=t('pos').map(p=>`<option value="${esc(p)}">`).join('');
  document.title=(lang==='es'?'Obispado':'Bishopric')+' YSA 14';
 }
 function render(){shell();document.querySelector('main').classList.toggle('wide',!EXT[view]&&!!BOARDS[view]);if(EXT[view])return EXT[view].render($('view'),{lang,esc,toast});({agendas:rAgendas,callings:()=>rBoard('callings'),missionaries:()=>rBoard('missionaries'),converts:()=>rBoard('converts'),talks:rTalks,programs:rPrograms,directory:rDir,members:rMembers,birthdays:rBirthdays,catalog:rCatalog,lcrsync:rLcr,appts:rAppts,notes:rNotes,goals:rMyGoals})[view]()}
-function route(){const h=location.hash.slice(1).split('/')[0];view=VIEWS.includes(h)||((h==='catalog'||h==='lcrsync')&&canWrite&&VIEWS.includes('callings'))?h:VIEWS[0];editingAg=false;if(pgT)savePg(true);editingPg=false;render()}
+function route(){navOpen=null;const h=location.hash.slice(1).split('/')[0];view=VIEWS.includes(h)||((h==='catalog'||h==='lcrsync')&&canWrite&&VIEWS.includes('callings'))?h:VIEWS[0];editingAg=false;if(pgT)savePg(true);editingPg=false;render()}
 
 /* ---------- agendas ---------- */
 function rAgendas(){
