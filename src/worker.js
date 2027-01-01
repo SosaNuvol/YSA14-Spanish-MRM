@@ -108,7 +108,7 @@ async function appPage(req, url, env) {
   if (noahEnabled(env)) {
     const session = await currentSession(req, env);
     if (session.error) return new Response('El servidor de identidad no responde. Inténtalo en un momento.', { status: 503, headers: { 'Cache-Control': 'no-store' } });
-    if (!session.accessToken) return redirectWith(loginUrl('/app'), session.setCookies);
+    if (!session.accessToken) return redirectWith(loginUrl('/app' + url.search), session.setCookies); // keeps ?agenda= (a shared agenda link)
     setCookies = session.setCookies;
   }
   const res = await env.ASSETS.fetch(new Request(new URL('/', url), req));

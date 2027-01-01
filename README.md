@@ -53,6 +53,10 @@ A member can keep their phone, email or address private (migration `20261226_180
 - **The secretaries and the bishopric** see and change the 🔒 *Privado* boxes next to the phone, the email and the address in the member's dialog in Miembros.
 - A Leader saving a member keeps the hidden values as they are, and can not lift the privacy.
 
+### Agenda links
+
+Each agenda has its own link: **🔗 Copiar enlace** at the bottom of the agenda copies `https://ysa14.nuvol9.com/app?agenda={id}`. It still needs a sign-in, and it opens only for people the app lets see agendas (SuperAdmin, Admin, Leader): the API decides, so a Member or someone not on the list never sees it. The link uses a query, not a hash, because a hash is lost on the way through the sign-in; the Worker keeps the query in `returnTo`, and the page turns it into `#agendas/{id}`, which is also what the address bar shows while an agenda is open (a reload keeps it).
+
 ### Ward calendar
 
 The **Calendario** tab (`public/calendar.js`, API `/api/calendar`, table `YSA.CalendarEvents`, proxy `YSCE`, `CalendarFacade`) is the ward's activities calendar, in a month view and a list view (the default on phones).

@@ -213,7 +213,7 @@ pgReady:'Marcar listo para revisión',pgApprove:'Aprobar',pgReopen:'Reabrir',pgB
  sub:'Barrio YSA 14 de Orem',bish:'Reunión de obispado',council:'Consejo de barrio',newBish:'+ Obispado',newCouncil:'+ Consejo',
  date:'Fecha',presiding:'Preside',conducting:'Dirige',attend:'Asistentes',op:'Oración inicial',cp:'Oración final',thought:'Pensamiento espiritual',
  items:'Temas',actions:'Asignaciones',addItem:'+ Tema',addAct:'+ Asignación',task:'Asignación',who:'Responsable',notes:'Notas',
- copy:'Copiar como texto',copied:'Copiado',del:'Eliminar',sure:'¿Seguro? Eliminar',noAg:'Aún no hay agendas. Crea la primera con los botones de arriba.',
+ copy:'Copiar como texto',copyLink:'Copiar enlace',linkCopied:'Enlace copiado. Solo lo abre quien tiene acceso a las agendas en la app.',agLinkWho:'Solo lo abre quien tiene acceso a las agendas en la app.',agNotFound:'No se encontró esa agenda, o no tienes acceso a ella.',copied:'Copiado',del:'Eliminar',sure:'¿Seguro? Eliminar',noAg:'Aún no hay agendas. Crea la primera con los botones de arriba.',
  pickAg:'Elige una agenda o crea una nueva.',fromBoard:'Del tablero',toDiscuss:'Por considerar',toSustain:'Por sostener',toSetApart:'Por apartar',toExtend:'Por extender',noReplyFeed:'Sin respuesta (no los hemos podido contactar)',noReplyMv:'Sin respuesta',noReplyBack:'Volver a «Por extender»',flagNoReply:'🔕 Sin respuesta',flagNoReplyHelp:'Marcar: no los hemos podido contactar o no contestan',flagTag:'Sin respuesta',flagOff:'Quitar la marca «Sin respuesta»',flagMove:'Pasar a «Sin respuesta»',flagBox:'Sin respuesta: no los hemos podido contactar o no contestan',hist:'Historial',histLoading:'Cargando el historial…',histNone:'No se pudo cargar el historial.',histBefore:'Los cambios anteriores al {d} no quedaron registrados.',histWho:'por {n}',histUnknown:'no registrado',histA:{created:'Creado',stage:'Movido',flagged:'Marcado sin respuesta',unflagged:'Quitada la marca sin respuesta',completed:'Completado',released:'Relevado',reopened:'Reabierto',deleted:'Eliminado'},
  add:'+ Agregar',search:'Buscar…',save:'Guardar',cancel:'Cancelar',edit:'Editar',name:'Nombre',member:'Miembro',stage:'Etapa',
  position:'Llamamiento',org:'Organización',kind:'Tipo',call:'Llamamiento',release:'Relevo',extender:'Quién lo extiende',target:'Fecha',
@@ -252,7 +252,7 @@ pgReady:'Mark ready for review',pgApprove:'Approve',pgReopen:'Reopen',pgBackDraf
  sub:'Orem YSA 14th Ward',bish:'Bishopric meeting',council:'Ward council',newBish:'+ Bishopric',newCouncil:'+ Council',
  date:'Date',presiding:'Presiding',conducting:'Conducting',attend:'Attending',op:'Opening prayer',cp:'Closing prayer',thought:'Spiritual thought',
  items:'Topics',actions:'Assignments',addItem:'+ Topic',addAct:'+ Assignment',task:'Assignment',who:'Who',notes:'Notes',
- copy:'Copy as text',copied:'Copied',del:'Delete',sure:'Sure? Delete',noAg:'No agendas yet. Start one with the buttons above.',
+ copy:'Copy as text',copyLink:'Copy link',linkCopied:'Link copied. Only people with access to agendas in the app can open it.',agLinkWho:'Only people with access to agendas in the app can open it.',agNotFound:'That agenda was not found, or you do not have access to it.',copied:'Copied',del:'Delete',sure:'Sure? Delete',noAg:'No agendas yet. Start one with the buttons above.',
  pickAg:'Pick an agenda or start a new one.',fromBoard:'From the board',toDiscuss:'To discuss',toSustain:'To sustain',toSetApart:'To set apart',toExtend:'To extend',noReplyFeed:'Unresponsive (we could not reach them)',noReplyMv:'Unresponsive',noReplyBack:'Back to «To extend»',flagNoReply:'🔕 Unresponsive',flagNoReplyHelp:'Flag: we could not reach them or they are not answering',flagTag:'Unresponsive',flagOff:'Remove the «Unresponsive» flag',flagMove:'Move to «Unresponsive»',flagBox:'Unresponsive: we could not reach them or they are not answering',hist:'History',histLoading:'Loading the history…',histNone:'Could not load the history.',histBefore:'Changes before {d} were not recorded.',histWho:'by {n}',histUnknown:'not recorded',histA:{created:'Created',stage:'Moved',flagged:'Flagged unresponsive',unflagged:'Unresponsive flag removed',completed:'Completed',released:'Released',reopened:'Reopened',deleted:'Deleted'},
  add:'+ Add',search:'Search…',save:'Save',cancel:'Cancel',edit:'Edit',name:'Name',member:'Member',stage:'Stage',
  position:'Calling',org:'Organization',kind:'Type',call:'Calling',release:'Release',extender:'Who extends it',target:'Date',
@@ -297,7 +297,7 @@ const fmtD=s=>{if(!s)return'';const d=new Date(s+'T12:00:00');return isNaN(d)?s:
 const S={members:[],callings:[],missionaries:[],converts:[],agendas:[],talks:[],programs:[],topics:[],appointments:[],notes:[]};
 const COLS=['members','callings','missionaries','converts','agendas','talks','programs','topics','appointments','notes'];
 let db=null,assets=null,canWrite=true,view='agendas',agId=null,q={},filt='all',draft=null,saveT=null,editingAg=false;
-const loaded={};
+const loaded={};let agMissing=null;
 function toast(m){const e=$('toast');e.textContent=m;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),1800)}
 const chains={};
 function put(path,data){if(!db||!canWrite)return Promise.resolve();chains[path]=(chains[path]||Promise.resolve()).then(()=>db.doc(path).set(data)).catch(e=>{toast(t('err'));if(e&&e.code==='invalid_argument'){canWrite=false;render()}});return chains[path]}
@@ -370,6 +370,9 @@ function route(){navOpen=null;const h=location.hash.slice(1).split('/')[0];view=
 /* ---------- agendas ---------- */
 function rAgendas(){
  const list=[...S.agendas].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+ // #agendas/{id}: open that agenda (a shared link, or a reload).
+ const want=agHashId();
+ if(want&&want!==agId&&!editingAg){if(list.find(a=>a.id===want))agId=want;else if(loaded.agendas&&agMissing!==want){agMissing=want;toast(t('agNotFound'));agSetHash(null)}}
  if(agId&&!list.find(a=>a.id===agId))agId=null;
  if(!agId&&list.length)agId=list[0].id;
  const cur=list.find(a=>a.id===agId);
@@ -378,6 +381,11 @@ function rAgendas(){
  ${list.length?`<div class="ag"><div class="aglist">${list.map(a=>`<button data-act="pickag" data-id="${esc(a.id)}" class="${a.id===agId?'on':''}"><b>${esc(fmtD(a.date))}</b><span class="small mut">${esc(t(a.type==='council'?'council':'bish'))}</span></button>`).join('')}</div><div id="sheet">${draft?sheet():''}</div></div>`:`<div class="empty">${esc(t('noAg'))}</div>`}`;
  agGrowAll();
 }
+function agHashId(){const p=location.hash.slice(1).split('/');return p[0]==='agendas'&&p[1]?decodeURIComponent(p[1]):null}
+function agSetHash(id){const h=id?'#agendas/'+encodeURIComponent(id):'#agendas';if(location.hash!==h)history.replaceState(null,'',location.pathname+h)}
+// The link to send: /app?agenda={id}. A query, not a hash, so it survives the sign-in (the browser never sends a hash
+// to the server); the page turns it into #agendas/{id} when it opens. It opens only for people the app lets see agendas.
+function agLink(id){return location.origin+'/app?agenda='+encodeURIComponent(id)}
 function sheet(){
  const a=draft,ro=canWrite?'':'disabled';
  const fld=(k,l,type)=>`<label class="f">${esc(t(l))}<input ${ro} data-f="${k}" ${type?`type="${type}"`:''} value="${esc(a[k])}"></label>`;
@@ -389,7 +397,7 @@ function sheet(){
  <h4 class="sec">${esc(t('actions'))}</h4>
  ${(a.actions||[]).map((x,i)=>`<div class="act"><input ${ro} type="checkbox" data-ac="${i}" data-k="done" ${x.done?'checked':''} aria-label="✓"><input ${ro} data-ac="${i}" data-k="t" value="${esc(x.t)}" placeholder="${esc(t('task'))}"><input ${ro} class="who2" data-ac="${i}" data-k="who" value="${esc(x.who)}" placeholder="${esc(t('who'))}" list="dl-mem">${canWrite?`<button class="ghost sm" data-act="acdel" data-i="${i}" aria-label="${esc(t('del'))}">✕</button>`:''}</div>`).join('')}
  ${canWrite?`<button class="sm" data-act="acadd">${esc(t('addAct'))}</button>`:''}
- <div class="bar" style="margin-top:26px"><span style="flex:1"></span><button data-act="copyag">${esc(t('copy'))}</button><button data-act="printag">${esc(t('pgPrint'))}</button>${canWrite?`<button class="danger" data-act="delag">${esc(t('del'))}</button>`:''}</div></div>`;
+ <div class="bar" style="margin-top:26px"><span style="flex:1"></span><button data-act="linkag">🔗 ${esc(t('copyLink'))}</button><button data-act="copyag">${esc(t('copy'))}</button><button data-act="printag">${esc(t('pgPrint'))}</button>${canWrite?`<button class="danger" data-act="delag">${esc(t('del'))}</button>`:''}</div></div>`;
 }
 function feedList(arr,fn){return arr.length?`<ul>${arr.map(fn).join('')}</ul>`:`<div class="mut small">${esc(t('empty'))}</div>`}
 function feed(title,type){
@@ -429,7 +437,7 @@ function saveAg(now){editingAg=true;clearTimeout(saveT);const go=()=>{const d=JS
 function newAgenda(type){
  const prev=[...S.agendas].filter(a=>a.type===type).sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];
  const a={id:uid('agendas'),type,date:today(),presiding:prev?.presiding||'',conducting:'',attend:prev?.attend||'',op:'',cp:'',items:t(type==='council'?'councilItems':'bishItems').map(x=>({t:x,n:''})),actions:(prev?.actions||[]).filter(x=>!x.done).map(x=>({...x})),created:Date.now()};
- S.agendas.push(a);agId=a.id;editingAg=false;put('agendas/'+a.id,strip(a));render();
+ S.agendas.push(a);agId=a.id;agSetHash(a.id);editingAg=false;put('agendas/'+a.id,strip(a));render();
 }
 
 /* ---------- boards ---------- */
@@ -1988,7 +1996,7 @@ document.addEventListener('click',e=>{
  const a=el.dataset.act,b=el.dataset.b,id=el.dataset.id,i=+el.dataset.i;
  if(a==='close')closeDlg();
  else if(a==='newag')newAgenda(el.dataset.type);
- else if(a==='pickag'){if(saveT)saveAg(true);agId=id;editingAg=false;rAgendas()}
+ else if(a==='pickag'){if(saveT)saveAg(true);agId=id;agSetHash(id);editingAg=false;rAgendas()}
  else if(a==='itadd'){draft.items.push({t:'',n:''});saveAg(true);rSheet()}
  else if(a==='itdel'){draft.items.splice(i,1);saveAg(true);rSheet()}
  else if(a==='itup'&&i>0){const x=draft.items.splice(i,1)[0];draft.items.splice(i-1,0,x);saveAg(true);rSheet()}
@@ -1996,7 +2004,8 @@ document.addEventListener('click',e=>{
  else if(a==='acdel'){draft.actions.splice(i,1);saveAg(true);rSheet()}
  else if(a==='copyag'){navigator.clipboard.writeText(agText()).then(()=>toast(t('copied')),()=>{$('dlg').innerHTML=`<h3>${esc(t('copy'))}</h3><textarea rows="14" readonly>${esc(agText())}</textarea><div class="row"><button data-act="close">OK</button></div>`;openDlg()})}
  else if(a==='printag'){if(draft)agPrint()}
- else if(a==='delag'){if(el.dataset.sure){S.agendas=S.agendas.filter(x=>x.id!==draft.id);drop('agendas/'+draft.id);clearTimeout(saveT);saveT=null;agId=null;editingAg=false;render()}else{el.dataset.sure=1;el.textContent=t('sure')}}
+ else if(a==='linkag'){if(!draft)return;const url=agLink(draft.id);(navigator.clipboard?navigator.clipboard.writeText(url):Promise.reject()).then(()=>toast(t('linkCopied')),()=>{$('dlg').innerHTML=`<h3>${esc(t('copyLink'))}</h3><input id="ag-url" readonly value="${esc(url)}"><p class="small mut">${esc(t('agLinkWho'))}</p><div class="row"><button data-act="close">OK</button></div>`;openDlg()})}
+ else if(a==='delag'){if(el.dataset.sure){S.agendas=S.agendas.filter(x=>x.id!==draft.id);drop('agendas/'+draft.id);clearTimeout(saveT);saveT=null;agId=null;agSetHash(null);editingAg=false;render()}else{el.dataset.sure=1;el.textContent=t('sure')}}
  else if(a==='newcard')cardDlg(b);
  else if(a==='editcard')cardDlg(b,id);
  else if(a==='delcard'){if(el.dataset.sure){S[b]=S[b].filter(x=>x.id!==id);drop(b+'/'+id);closeDlg();render()}else{el.dataset.sure=1;el.textContent=t('sure')}}
@@ -2058,6 +2067,7 @@ window.addEventListener('hashchange',route);
 /* ---------- data ---------- */
 function setStatus(m){$('status').textContent=m||''}
 async function boot(){
+ {const sp=new URLSearchParams(location.search),ag=sp.get('agenda');if(ag){sp.delete('agenda');const qs=sp.toString();history.replaceState(null,'',location.pathname+(qs?'?'+qs:'')+'#agendas/'+encodeURIComponent(ag))}}
  route();
  let u0=null;try{u0=await claude.use('user')}catch(_){}
  if(u0&&u0.role==='none'&&EXT.noaccess){VIEWS=['noaccess'];canWrite=false;route();setStatus('');return}
